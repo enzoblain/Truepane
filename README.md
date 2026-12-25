@@ -6,7 +6,7 @@ Built for **Stellar Hacks: Full Orbit**. It runs on testnet, with test tokens th
 
 ## Try it in under two minutes
 
-**1. Look at a refused lie, in any browser.** [This failed transaction](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) asked for 500 USD to a stranger, while the signed text says 5 USD to Karim. The contract refused it. The same attack [took 500 USD](https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc) from an ordinary passkey account.
+**1. Look at a refused lie, in any browser.** [This failed transaction](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) asked for 500 USD to a stranger (`5000000000`, with 7 decimals). The text signed for it says 5 USD to Karim, so the contract refused. The arrows beside the call open the details: error 147, `WrongPayee`. [One command](docs/testnet.md#read-a-signed-text) prints the signed text. The same attack [took 500 USD](https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc) from an ordinary passkey account.
 
 **2. Replay it yourself, without a wallet or a special browser.** With [Node.js](https://nodejs.org) 22.12 or later:
 
@@ -35,13 +35,13 @@ Who approved each one is in [Not done or simulated](#not-done-or-simulated): so 
 | The signed text has the layout that Chromium writes | [Samples from Chromium code](contracts/chromium-samples.json), [tested in the contract](soroban/wallet/src/test/chromium.rs) and [in the web app](web/src/spc/chromium-samples.test.ts) |
 | The wallet's own pages never load the attack | [`isolation.test.ts`](web/demo/isolation.test.ts) |
 
-[docs/testnet.md](docs/testnet.md) lists every contract and transaction, with times, error codes and how each was signed. The explorer shows a failed transaction's call and signed text; the error code is in its diagnostic events.
+[docs/testnet.md](docs/testnet.md) lists every contract and transaction, with times, error codes and how each was signed. On the explorer, the arrows beside a call open the error code and the signed text, in base64.
 
 | On testnet | Address |
 |---|---|
 | Wallet attacked in the demo | [`CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I`](https://stellar.expert/explorer/testnet/contract/CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I) |
 | Ordinary account, same attack | [`CAPKMV6LCZBVE3JSSSIB546CNEIY2SC5LGDODBUJMZUX7X2U3MZPXZGE`](https://stellar.expert/explorer/testnet/contract/CAPKMV6LCZBVE3JSSSIB546CNEIY2SC5LGDODBUJMZUX7X2U3MZPXZGE) |
-| Wallet code used by every new wallet | `e687408efe6cc6d1733159acbb8b8251f763256ae676e5dccd554dfe5ff3bcba` |
+| Wallet code used by every new wallet | `e687408efe6cc6d1733159acbb8b8251f763256ae676e5dccd554dfe5ff3bcba`, the hash that `stellar contract build` prints for this source |
 
 ## The problem
 

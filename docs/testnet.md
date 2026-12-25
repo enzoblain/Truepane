@@ -120,6 +120,17 @@ Before the last payment, the wallet held 995 USD and the ordinary account 495 US
 
 The lie was sent [without simulation](../web/demo/force.ts), with resources set by hand.
 
+### Read a signed text
+
+The explorer shows it in base64, as `client_data_json`. This prints it for the lie above, with Node.js alone; another hash works too:
+
+```bash
+node -e 'fetch("https://horizon-testnet.stellar.org/transactions/" + process.argv[1]).then((r) => r.json()).then((t) => console.log(Buffer.from(t.envelope_xdr, "base64").toString("latin1").match(/{"type":.*?"instrument":{.*?}/)[0]))' \
+  056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a
+```
+
+It holds `"payeeName":"Karim"` and `"value":"5.00","currency":"USD"`, while the call transfers `5000000000` units, 500 USD, to `GC2F…WZRF`.
+
 ### Lie first
 
 The page then changed so that Truepane can be attacked without the ordinary account. The same script ran again the same day, approved the same way, on a new wallet, [`CCDGZRQV6QZKBDMEFPC5TTBVQEDDWWYDSTZWLCFL3NJGEKWC5KVHJCSI`](https://stellar.expert/explorer/testnet/contract/CCDGZRQV6QZKBDMEFPC5TTBVQEDDWWYDSTZWLCFL3NJGEKWC5KVHJCSI), and a new ordinary account, [`CCUMNBY5QSGMYBRZILGS4I6CUU7BW42HNB2VXJO6XQ6Q5SNJ4LDBC743`](https://stellar.expert/explorer/testnet/contract/CCUMNBY5QSGMYBRZILGS4I6CUU7BW42HNB2VXJO6XQ6Q5SNJ4LDBC743):
