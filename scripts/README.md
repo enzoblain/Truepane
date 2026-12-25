@@ -69,12 +69,16 @@ npm run lint
 npm test
 ```
 
-The tests need no network. They compare the generated text with [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), which the contract and the web app also use, and the error names with the contract's source. CI runs them, not the replay.
+The tests need no network. They compare the generated text with [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), which the contract and the web app also use, and the error names with the contract's source. Testnet's answers are replaced by fixed ones. CI runs them, not the replay.
 
-| File                                                         | Role                                          |
-| ------------------------------------------------------------ | --------------------------------------------- |
-| [`replay.mjs`](replay.mjs), [`lifetimes.mjs`](lifetimes.mjs) | The two commands                              |
-| [`src/cases.mjs`](src/cases.mjs)                             | The cases and their expected results          |
-| [`src/dialog.mjs`](src/dialog.mjs)                           | The dialog's text and the generated signature |
-| [`src/calls.mjs`](src/calls.mjs)                             | Contract calls and their authorizations       |
-| [`src/chain.mjs`](src/chain.mjs)                             | Testnet: simulation, transactions, retries    |
+| File                                                                         | Role                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [`replay.mjs`](replay.mjs), [`lifetimes.mjs`](lifetimes.mjs)                 | The two commands                                       |
+| [`src/cases.mjs`](src/cases.mjs)                                             | The cases and their expected results                   |
+| [`src/run.mjs`](src/run.mjs), [`src/report.mjs`](src/report.mjs)             | Runs the cases, prints them, sets the exit code        |
+| [`src/wallet.mjs`](src/wallet.mjs)                                           | Creates the wallet, its money and its contact          |
+| [`src/approval.mjs`](src/approval.mjs)                                       | Signs a call, and records how testnet answers          |
+| [`src/dialog.mjs`](src/dialog.mjs)                                           | The dialog's text and the generated signature          |
+| [`src/calls.mjs`](src/calls.mjs)                                             | Contract calls and their authorizations                |
+| [`src/payer.mjs`](src/payer.mjs), [`src/contracts.mjs`](src/contracts.mjs)   | Throwaway accounts that send, contracts and their code |
+| [`src/rpc.mjs`](src/rpc.mjs), [`src/transactions.mjs`](src/transactions.mjs) | Testnet: retries, simulation                           |

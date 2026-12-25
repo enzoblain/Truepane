@@ -58,7 +58,7 @@ export const exitCodeAfter = (current, error) =>
 export class Refusal extends Error {
   /**
    * @param {string} name
-   * @param {import("./chain.mjs").Included} [failed] transaction that recorded it
+   * @param {import("./payer.mjs").Included} [failed] transaction that recorded it
    */
   constructor(name, failed) {
     super(name);
@@ -85,4 +85,18 @@ export function refusalName(text) {
   if (text.includes("Error(Auth, ExistingValue)")) return REUSED;
   if (codes.length > 0) return `token error ${codes[0]}`;
   return /Error\(\w+, \w+\)/.exec(text)?.[0] ?? "refused without a known error";
+}
+
+/** Text form of the errors found in diagnostic events. */
+export function eventErrors(events = []) {
+  const pascal = (name) => name.replace(/^sc(e|ec)(?=[A-Z])/, "");
+  return events
+    .flatMap(({ event }) => [...event.body.value.topics, event.body.value.data])
+    .filter((value) => value.type === "scvError")
+    .map(({ value }) =>
+      value.type === "sceContract"
+        ? `Error(Contract, #${value.value})`
+        : `Error(${pascal(value.type)}, ${pascal(value.value.name)})`,
+    )
+    .join(" ");
 }
