@@ -21,15 +21,17 @@ Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets: 
 ## Shared groundwork (blocks everything else)
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
-| T1 | **UI** Repository skeleton, CI, and a page that opens the real payment dialog and records what is signed (hard) | Dec 25 | — | `feat/skeleton` | /, web/spike/ | The user has opened it in Chrome; docs/dialog-spike.md holds the captured clientDataJSON samples, what is visible for a 56-character address, and the format decision | ⬜ |
+| T1 | **UI** Repository skeleton, CI, and a page that opens the real payment dialog and records what is signed (hard) | Dec 25 | — | `feat/skeleton` | /, web/spike/ | The user has opened it in Chrome; docs/dialog-spike.md holds the captured clientDataJSON samples, what is visible for a 56-character address, and the format decision; UI skills from docs/agents/ui.md applied, ux-audit clean | ⬜ |
 
 ## Track A — build · enzoblain, single account
+Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `feature/attacks` (T4, T5). T1 and T6 go straight to `main`.
+
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
-| T2 | Smart account contract: display check, default deny, contacts, recovery (hard) | Dec 26 | T1 | `feat/account` | soroban/ | Tests use the captured samples and refuse: wrong amount, wrong payee, other call, two transfers, approve, plain passkey, replay, lookalike contact names, altered instrument | ⬜ |
-| T3 | **UI** Wallet web app: create account, pay, contacts (hard) | Dec 27 | T2 | `feat/wallet` | web/ | A payment made with the real dialog lands on testnet | ⬜ |
-| T4 | **UI** Hacked-page switch and ordinary passkey account for comparison | Dec 27 | T3 | `feat/hacked-page` | web/, soroban/plain/ | Both attacks fail on Truepane and succeed on the ordinary account, with transaction links | ⬜ |
-| T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ⬜ |
+| T2 | Smart account contract: display check, default deny, contacts, recovery (hard) | Dec 26 | T1 | `feat/wallet-account` | soroban/ | Tests use the captured samples and refuse: wrong amount, wrong payee, other call, two transfers, approve, plain passkey, replay, lookalike contact names, altered instrument | ⬜ |
+| T3 | **UI** Wallet web app: create account, pay, contacts (hard) | Dec 27 | T2 | `feat/wallet-web` | web/ | A payment made with the real dialog lands on testnet; UI skills from docs/agents/ui.md applied, ux-audit clean | ⬜ |
+| T4 | **UI** Hacked-page switch and ordinary passkey account for comparison | Dec 27 | T3 | `feat/attacks-hacked-page` | web/, soroban/plain/ | Both attacks fail on Truepane and succeed on the ordinary account, with transaction links; UI skills from docs/agents/ui.md applied, ux-audit clean | ⬜ |
+| T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/attacks-replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ⬜ |
 
 ## Assembly and submission
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
