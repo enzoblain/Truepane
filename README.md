@@ -36,7 +36,9 @@ sequenceDiagram
     Wallet-->>Token: Yes, or refused
 ```
 
-The page is never trusted: the contract decides what the dialog had to show from the transfer itself and from its own contact list. Any other call is refused. [soroban/README.md](soroban/README.md) describes the contract, [docs/dialog-spike.md](docs/dialog-spike.md) the signed text, and [web/README.md](web/README.md) the app.
+Once a wallet exists, the page is not trusted with payments: the contract decides what the dialog had to show from the transfer itself and from its own contact list, and refuses any other call signed with the passkey. The page that creates a wallet chooses its settings, so it must be trusted at that moment: see the [limits](soroban/README.md#limits).
+
+[soroban/README.md](soroban/README.md) describes the contract, [docs/dialog-spike.md](docs/dialog-spike.md) the signed text, and [web/README.md](web/README.md) the app.
 
 **State:** the app creates wallets and pays on testnet. So far its payments were approved by a [browser's automatic test mode](docs/testnet.md#through-the-web-app), with real browser code but no person and no fingerprint. What the dialog displays has not been observed yet.
 
@@ -91,6 +93,8 @@ docs/       Roadmap, dialog format, working rules
 ```
 
 ## Roadmap
+
+See [docs/roadmap.md](docs/roadmap.md).
 
 ## Team
 
