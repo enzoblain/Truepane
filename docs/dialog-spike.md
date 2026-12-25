@@ -93,7 +93,7 @@ The rule is implemented twice: [`dialog.rs`](../soroban/wallet/src/dialog.rs) in
 
 ## Samples from Chromium code (T1d)
 
-On 2026-12-25 the test page ran in Chromium 159.0.8154.112 code (Helium 0.23.4.1 on macOS), headless, with the approval automated (`Page.setSPCTransactionMode`), a virtual authenticator and a throwaway key. It signed 12 payments, and all passed every check of the page. Five are kept in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json):
+On 2026-12-25 the test page ran in Chromium 159.0.8154.112 code (Helium 0.23.4.1 on macOS), headless, with the approval automated (`Page.setSPCTransactionMode`), a virtual authenticator and a throwaway key. Helium turns these payment APIs off, so the run enabled them with `--enable-features=SecurePaymentConfirmationBrowser,WebPayments`. It signed 12 payments, and all passed every check of the page. Five are kept in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json):
 
 | Payee | Without the extra member | With it | Contract |
 |---|---|---|---|
@@ -103,7 +103,7 @@ On 2026-12-25 the test page ran in Chromium 159.0.8154.112 code (Helium 0.23.4.1
 
 The [contract's tests](../soroban/wallet/src/test/chromium.rs) use the captured key, authenticator data and signature, with the random challenge in place of the authorization hash. They also refuse each accepted sample for another amount or payee. The [web app's tests](../web/src/spc/chromium-samples.test.ts) accept all five and refuse altered copies.
 
-**This proves** that real Chromium code writes the text in the layout above, byte for byte, and that both implementations accept its text and signature.
+**This proves** that real Chromium code writes the text in the layout above, byte for byte, that the contract accepts the text and signature of the contact and split-address samples, and that the web app accepts all five. The contract refuses the full address on its text, before it checks the signature.
 
 **This does not prove:**
 
