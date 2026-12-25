@@ -582,7 +582,15 @@ function submitPayment(): void {
             return problem === null;
           },
         ]
-      : [payAddress, checkPayAddress],
+      : [
+          payAddress,
+          () => {
+            const valid = checkPayAddress();
+            // The address is the payee now: nothing is left to choose again.
+            if (valid) setFieldError(payTo, null);
+            return valid;
+          },
+        ],
     [payAmount, checkPayAmount],
   ]);
   const amount = parsedAmount();
@@ -745,6 +753,12 @@ function connect(): void {
   onClick("#cancel-recovery", cancelRecovery);
   onClick("#retry", () => whileBusy(find("#retry"), "Trying again…", retry));
   payToken.addEventListener("change", () => setFieldError(payToken, null));
+  // Typing a valid address chooses the payee without touching the list.
+  payAddress.addEventListener("input", () => {
+    if (!addressProblem(cleanAddress(payAddress.value), page.id)) {
+      setFieldError(payTo, null);
+    }
+  });
   payTo.addEventListener("change", () => {
     setFieldError(payTo, null);
     find("#pay-address-field").hidden = payTo.value !== OTHER;

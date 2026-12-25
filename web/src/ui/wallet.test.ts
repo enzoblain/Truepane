@@ -282,6 +282,24 @@ it("does not pick another contact when the chosen one is removed", async () => {
   expect($("pay-to-error").textContent).toContain("Choose who to pay again");
 });
 
+it.each(["typed", "kept"])(
+  "stops asking who to pay once a valid address is %s",
+  async (how) => {
+    const gone = contract(4);
+    draft(gone, usd.address, "5", how === "kept" ? STRANGER : "");
+    await open();
+    expect($("pay-to-error").textContent).toContain("Choose who to pay again");
+    if (how === "typed") {
+      $("pay-address").value = STRANGER;
+      $("pay-address").dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      await click("pay-review");
+    }
+    expect($("pay-to-error").textContent).toBe("");
+    expect($("pay-to").getAttribute("aria-invalid")).toBeNull();
+  },
+);
+
 it("keeps the focus in the review after an unknown result", async () => {
   const hash = "cd".repeat(32);
   network(hash, () => {
