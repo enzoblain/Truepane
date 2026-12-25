@@ -1,6 +1,6 @@
-const COORDINATE_BYTES = 32;
-const CURVE_ORDER =
-  0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+import { COORDINATE_BYTES } from "../shared/signature.mjs";
+
+export { toLowS } from "../shared/signature.mjs";
 
 /**
  * Converts the DER signature returned by an authenticator to the 64-byte
@@ -33,23 +33,4 @@ export function derToRaw(der: Uint8Array): Uint8Array<ArrayBuffer> {
     throw new Error("The signature has trailing bytes");
   }
   return raw;
-}
-
-/**
- * Returns the equivalent signature with `s` in the lower half of the curve
- * order. Authenticators may return either form; Soroban accepts only this one.
- */
-export function toLowS(raw: Uint8Array): Uint8Array<ArrayBuffer> {
-  const result = new Uint8Array(raw);
-  let s = 0n;
-  for (const byte of raw.subarray(COORDINATE_BYTES))
-    s = (s << 8n) | BigInt(byte);
-  if (s > CURVE_ORDER / 2n) {
-    s = CURVE_ORDER - s;
-    for (let i = result.length - 1; i >= COORDINATE_BYTES; i -= 1) {
-      result[i] = Number(s & 0xffn);
-      s >>= 8n;
-    }
-  }
-  return result;
 }

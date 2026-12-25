@@ -53,4 +53,4 @@ The second one clicks through the web app with automatic approval, in about four
 
 ## Change
 
-[CLAUDE.md](CLAUDE.md) has the rules for contributing: branches, commits, reviews and documentation. The text rule exists twice, in [`dialog.rs`](soroban/wallet/src/dialog.rs) and [`client-data.ts`](web/src/spc/client-data.ts): change both, and the shared examples in [`contracts/`](contracts/).
+[CLAUDE.md](CLAUDE.md) has the rules for contributing: branches, commits, reviews and documentation. The text rule exists twice, in [`dialog.rs`](soroban/wallet/src/dialog.rs) and [`shared/dialog.mjs`](web/src/shared/dialog.mjs), which the web app and the scripts use, with the comparison in [`client-data.ts`](web/src/spc/client-data.ts): change both, and the shared examples in [`contracts/`](contracts/).

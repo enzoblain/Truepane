@@ -69,7 +69,7 @@ npm run lint
 npm test
 ```
 
-The tests need no network. They compare the generated text with [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), which the contract and the web app also use, and the error names with the contract's source. Testnet's answers are replaced by fixed ones. CI runs them, not the replay.
+The tests need no network. They compare the generated text with [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), which the contract and the web app also use, and the error names with the contract's source. The authorizations must equal those of [`contracts/authorization-examples.json`](../contracts/authorization-examples.json), which the web app's tests read too. Testnet's answers are replaced by fixed ones. CI runs them, not the replay.
 
 | File                                                                         | Role                                                   |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
@@ -82,3 +82,5 @@ The tests need no network. They compare the generated text with [`contracts/dial
 | [`src/calls.mjs`](src/calls.mjs)                                             | Contract calls and their authorizations                |
 | [`src/payer.mjs`](src/payer.mjs), [`src/contracts.mjs`](src/contracts.mjs)   | Throwaway accounts that send, contracts and their code |
 | [`src/rpc.mjs`](src/rpc.mjs), [`src/transactions.mjs`](src/transactions.mjs) | Testnet: retries, simulation                           |
+
+The dialog's lines and text, the error names and the testnet settings come from [`web/src/shared/`](../web/src/shared/), so that the replay and the web app cannot differ. Those modules import no package.

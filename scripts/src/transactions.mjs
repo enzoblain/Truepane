@@ -8,15 +8,13 @@ import {
 import { Api } from "@stellar/stellar-sdk/rpc";
 import { toOperation } from "./calls.mjs";
 import { eventErrors, Refusal, refusalName } from "./errors.mjs";
-import { NETWORK_PASSPHRASE } from "./network.mjs";
+import { NETWORK_PASSPHRASE, NOBODY } from "./network.mjs";
 import { server, upToDate } from "./rpc.mjs";
 
 /** Seconds during which the network may include a transaction. */
 export const TRANSACTION_LIFETIME = 90;
 /** Paid in testnet XLM: high enough to be included when testnet is busy. */
 const FEE = String(Number(BASE_FEE) * 100);
-/** Reads are simulated, so their source account does not have to exist. */
-const NOBODY = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 /**
  * Builds a transaction, to simulate or to sign.

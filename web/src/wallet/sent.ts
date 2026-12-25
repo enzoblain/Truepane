@@ -3,6 +3,7 @@
  * one is saved before it is sent, so a reload or a slow network cannot hide a
  * payment that may still arrive.
  */
+import { LIFETIME_LEDGERS } from "../shared/network.mjs";
 import type { OwnerCall } from "./calls";
 import type { Lookup } from "./chain";
 import { WalletError } from "./errors";
@@ -14,8 +15,7 @@ import {
   syncActivity,
 } from "./store";
 
-/** Ledgers between the preparation of a call and its expiration. */
-export const LIFETIME_LEDGERS = 60;
+export { LIFETIME_LEDGERS };
 
 /** Identifies a payment: the same payee, token and amount. */
 export function paymentKey(call: OwnerCall): string | undefined {

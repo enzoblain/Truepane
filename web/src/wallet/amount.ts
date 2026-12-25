@@ -1,19 +1,4 @@
-/** Fewest decimals written, as in the contract. */
-const MIN_DECIMALS = 2;
-
-/**
- * Writes an amount exactly as the contract does: in full, never rounded, and
- * without the zeros that follow the second decimal.
- */
-export function amountText(units: bigint, decimals: number): string {
-  const digits = units.toString().padStart(decimals + 1, "0");
-  const point = digits.length - decimals;
-  let fraction = digits.slice(point);
-  while (fraction.length > MIN_DECIMALS && fraction.endsWith("0")) {
-    fraction = fraction.slice(0, -1);
-  }
-  return `${digits.slice(0, point)}.${fraction.padEnd(MIN_DECIMALS, "0")}`;
-}
+export { amountText } from "../shared/dialog.mjs";
 
 export type ParsedAmount =
   { ok: true; units: bigint } | { ok: false; message: string };

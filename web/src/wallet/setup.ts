@@ -33,7 +33,7 @@ import {
 } from "./chain";
 import type { Site } from "./display";
 import { WalletError } from "./errors";
-import { NETWORK_PASSPHRASE, WALLET_CODE_HASH, XLM_CONTRACT } from "./network";
+import { NETWORK_PASSPHRASE, WALLET_CODE_HASH, XLM } from "./network";
 import { addActivity, type SavedWallet } from "./store";
 
 /** Seconds. The shortest the contract allows, so that a demo can wait for it. */
@@ -168,7 +168,7 @@ export function constructorArgs(
     }),
     nativeToScVal([
       struct({ address: address(usdContract), currency: text("USD") }),
-      struct({ address: address(XLM_CONTRACT), currency: text("XLM") }),
+      struct({ address: address(XLM.address), currency: text(XLM.currency) }),
     ]),
     address(recovery),
     u64(CONTACT_DELAY),
@@ -275,7 +275,7 @@ export async function createWallet(
   onStep("funds");
   const [usdBalance, xlmBalance] = await Promise.all([
     balance(usdContract, wallet),
-    balance(XLM_CONTRACT, wallet),
+    balance(XLM.address, wallet),
   ]);
   await Promise.all([
     usdBalance > 0n ||

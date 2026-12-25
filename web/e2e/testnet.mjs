@@ -26,12 +26,11 @@ import {
   TransactionBuilder,
 } from "@stellar/stellar-sdk/base";
 import { Server } from "@stellar/stellar-sdk/rpc";
+import { FRIENDBOT_URL, RPC_URL } from "../src/shared/network.mjs";
 
 const PORT = 5174;
 const DEBUG_PORT = 9392;
 const PAGE = `http://localhost:${PORT}/`;
-const RPC = "https://soroban-testnet.stellar.org";
-const FRIENDBOT = "https://friendbot.stellar.org";
 /** Longest wait for one answer of the browser. */
 const ANSWER_MS = 10_000;
 const TOTAL_MS = 12 * 60 * 1000;
@@ -125,8 +124,8 @@ async function connect() {
 /** Starts a recovery with the key the page showed, as its holder would. */
 async function startRecovery(wallet, secret) {
   const key = Keypair.fromSecret(secret);
-  await fetch(`${FRIENDBOT}/?addr=${key.publicKey()}`);
-  const server = new Server(RPC);
+  await fetch(`${FRIENDBOT_URL}/?addr=${key.publicKey()}`);
+  const server = new Server(RPC_URL);
   const transaction = new TransactionBuilder(
     await server.getAccount(key.publicKey()),
     { fee: "10000", networkPassphrase: Networks.TESTNET },

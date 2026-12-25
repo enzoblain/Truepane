@@ -46,7 +46,7 @@ export const HONEST_TOTAL = FIVE + SMALL;
  *
  * @param {object} at
  * @param {string} at.wallet
- * @param {import("./dialog.mjs").Site} at.site
+ * @param {import("../../web/src/shared/dialog.mjs").Site} at.site
  * @param {string} at.karim address of the contact
  * @param {string} at.stranger an address that is not a contact
  * @param {string} at.thief who a hacked page works for

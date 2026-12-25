@@ -8,6 +8,7 @@ import {
 import { ACCEPTED } from "./cases.mjs";
 import { generateAssertion } from "./dialog.mjs";
 import { Refusal } from "./errors.mjs";
+import { LIFETIME_LEDGERS } from "./network.mjs";
 import { ledgerClock } from "./rpc.mjs";
 import { simulate } from "./transactions.mjs";
 
@@ -17,8 +18,6 @@ export const SITE = {
   rpId: "enzoblain.github.io",
   icon: "https://enzoblain.github.io/Truepane/instrument.png",
 };
-/** Ledgers an approval lasts, about five minutes, as in the web app. */
-const APPROVAL_LEDGERS = 60;
 
 /**
  * A signed call.
@@ -56,7 +55,7 @@ export async function approve(wallet, owner, call, sign, hidden) {
     wallet,
     call,
     recorded.result.auth[0].credentials.value.nonce,
-    sequence + APPROVAL_LEDGERS,
+    sequence + LIFETIME_LEDGERS,
     hidden,
   );
   const assertion = generateAssertion(

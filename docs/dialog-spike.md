@@ -89,7 +89,7 @@ Two optional parts come **after** everything the user saw:
 
 The scan needs one pass, a depth counter and no JSON parser. It does not prove that a skipped value is valid JSON, and does not need to: the browser wrote it, the signature covers it, and no decision depends on it.
 
-The rule is implemented twice: [`dialog.rs`](../soroban/wallet/src/dialog.rs) in the contract, which also refuses a text over 2,048 bytes, and [`client-data.ts`](../web/src/spc/client-data.ts) in the web app. Both are tested on the same generated examples, [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), and on the samples below.
+The rule is implemented twice: [`dialog.rs`](../soroban/wallet/src/dialog.rs) in the contract, which also refuses a text over 2,048 bytes, and JavaScript for the web app and the replay script, where [`shared/dialog.mjs`](../web/src/shared/dialog.mjs) builds the text and [`client-data.ts`](../web/src/spc/client-data.ts) compares it. Both are tested on the same generated examples, [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), and on the samples below.
 
 ## Samples from Chromium code (T1d)
 

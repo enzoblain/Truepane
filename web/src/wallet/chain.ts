@@ -12,13 +12,13 @@ import {
 } from "@stellar/stellar-sdk/base";
 import { Api, assembleTransaction, Server } from "@stellar/stellar-sdk/rpc";
 import {
-  type DiagnosticEvent,
   LedgerKey,
   LedgerKeyAccount,
   LedgerKeyContractCode,
   type ScVal,
   type SorobanTransactionData,
 } from "@stellar/stellar-sdk/xdr";
+import { eventErrors } from "../shared/contract-errors.mjs";
 import { fromHex, toHex } from "../spc/encoding";
 import type { Token } from "./calls";
 import type { Contact, Site } from "./display";
@@ -26,6 +26,7 @@ import { findContractError, WalletError } from "./errors";
 import {
   FRIENDBOT_URL,
   NETWORK_PASSPHRASE,
+  NOBODY,
   RPC_URL,
   WALLET_CODE_HASH,
 } from "./network";
@@ -45,8 +46,6 @@ const PAUSE_MS = 1_000;
 const POLL_ATTEMPTS = TRANSACTION_LIFETIME + 15;
 /** Paid from testnet XLM: high enough to be included when testnet is busy. */
 const FEE = String(Number(BASE_FEE) * 100);
-/** Reads are simulated, so their source account does not have to exist. */
-const NOBODY = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 /** The RPC client throws plain objects as well as errors. */
 function describe(error: unknown): string {
@@ -167,20 +166,6 @@ export function build(
   for (const operation of operations) builder.addOperation(operation);
   if (resources) builder.setSorobanData(resources);
   return builder.setTimeout(TRANSACTION_LIFETIME).build();
-}
-
-/** Lists the contract errors found in diagnostic events, as text. */
-function eventErrors(events: readonly DiagnosticEvent[] = []): string {
-  return events
-    .flatMap(({ event }) => {
-      const { topics, data } = event.body.value;
-      return [...topics, data].map((value) =>
-        value.type === "scvError" && value.value.type === "sceContract"
-          ? `Error(Contract, #${value.value.value})`
-          : "",
-      );
-    })
-    .join(" ");
 }
 
 /** Simulates one contract call. Throws what the contract answers. */

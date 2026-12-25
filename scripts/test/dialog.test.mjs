@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createPublicKey, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { toLowS } from "../../web/src/shared/signature.mjs";
 import {
   addressLines,
   amountText,
@@ -12,7 +13,6 @@ import {
   messageLines,
   passkeyText,
   paymentText,
-  toLowS,
 } from "../src/dialog.mjs";
 
 const examples = JSON.parse(
@@ -96,7 +96,7 @@ test("lowering s keeps the signature valid", () => {
     signature.subarray(0, 32),
     Buffer.from((CURVE_ORDER - s).toString(16).padStart(64, "0"), "hex"),
   ]);
-  assert.deepEqual(toLowS(high), signature);
+  assert.deepEqual(Buffer.from(toLowS(high)), signature);
   const digest = (data) => crypto.subtle.digest("SHA-256", data);
   return digest(clientDataJSON).then((hash) =>
     assert.ok(
