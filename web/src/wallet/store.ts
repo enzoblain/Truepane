@@ -6,6 +6,8 @@
 import type { StoredCredential } from "../spc/browser";
 
 const STORAGE_KEY = "truepane.wallet.v1";
+/** Kept by the hacked-page demo (`demo/`) about the same wallet. */
+export const DEMO_STORAGE_KEY = "truepane.demo.v1";
 const MAX_ACTIVITY = 20;
 
 /** One transaction sent from this browser. */
@@ -67,6 +69,7 @@ export function saveWallet(saved: SavedWallet): boolean {
 /** Forgets the wallet. Its contract stays on testnet. */
 export function forgetWallet(): void {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(DEMO_STORAGE_KEY);
 }
 
 /**

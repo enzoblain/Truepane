@@ -8,6 +8,7 @@ import type { Contact } from "../wallet/display";
 import { WalletError } from "../wallet/errors";
 import { nameProblem } from "../wallet/names";
 import { addressUrl, explorerUrl } from "../wallet/network";
+import { APPROVAL_LIFE, checkPayee } from "../wallet/payee";
 import { nextRead } from "../wallet/refresh";
 import {
   LIFETIME_LEDGERS,
@@ -47,8 +48,6 @@ export interface WalletPage {
   support: Support;
 }
 
-/** An approval given now may arrive up to this many seconds later. */
-const APPROVAL_LIFE = 5 * 60;
 const OTHER = "other";
 
 const payTo = find<HTMLSelectElement>("#pay-to");
@@ -543,17 +542,6 @@ function firstWrong(
   );
 }
 
-/** Refuses a contact that entered the end of its delay during the review. */
-function checkPayee(to: string): (wallet: WalletState) => void {
-  return ({ contacts, ledgerTime }) => {
-    const contact = contacts.find(({ address }) => address === to);
-    const left = contact ? contact.activeAt - ledgerTime : 0;
-    if (contact && left > 0 && left < APPROVAL_LIFE) {
-      throw new WalletError({ kind: "contact-too-new", name: contact.name });
-    }
-  };
-}
-
 /** The payment now in the form, or undefined when it is not complete. */
 function draftedPayment(): string | undefined {
   const amount = parsedAmount();
@@ -612,7 +600,7 @@ function submitPayment(): void {
     success: `Paid ${payment}.`,
     label: `Pay ${payment}`,
     call: () => ({ kind: "pay", token, to, units: amount.units }),
-    check: checkPayee(to),
+    check: (wallet) => checkPayee(to, wallet),
     payment: paymentKey({ kind: "pay", token, to, units: amount.units }),
     onDone: clearPayment,
   });

@@ -17,6 +17,7 @@ import {
   LedgerKeyAccount,
   LedgerKeyContractCode,
   type ScVal,
+  type SorobanTransactionData,
 } from "@stellar/stellar-sdk/xdr";
 import { fromHex, toHex } from "../spc/encoding";
 import type { Token } from "./calls";
@@ -123,13 +124,16 @@ export function contractExists(id: string): Promise<boolean> {
   return entryExists(new Contract(id).getFootprint());
 }
 
-/** Tells whether the wallet's code is still installed on testnet. */
-export function walletCodeExists(): Promise<boolean> {
-  return entryExists(
-    LedgerKey.contractCode(
-      new LedgerKeyContractCode({ hash: fromHex(WALLET_CODE_HASH) }),
-    ),
+/** Ledger key of a contract's code. */
+export function codeKey(hash: string): LedgerKey {
+  return LedgerKey.contractCode(
+    new LedgerKeyContractCode({ hash: fromHex(hash) }),
   );
+}
+
+/** Tells whether a contract's code is still installed on testnet. */
+export function codeExists(hash: string): Promise<boolean> {
+  return entryExists(codeKey(hash));
 }
 
 /** Asks Friendbot, testnet's faucet, for 10,000 XLM. */
@@ -145,12 +149,23 @@ export async function fund(address: string): Promise<void> {
   }
 }
 
-function build(source: Account, operations: XdrOperation[]): Transaction {
+/**
+ * Builds a transaction to simulate or to sign.
+ *
+ * @param resources what the call may read, write and spend, when no simulation
+ *   fills it in
+ */
+export function build(
+  source: Account,
+  operations: XdrOperation[],
+  resources?: SorobanTransactionData,
+): Transaction {
   const builder = new TransactionBuilder(source, {
     fee: FEE,
     networkPassphrase: NETWORK_PASSPHRASE,
   });
   for (const operation of operations) builder.addOperation(operation);
+  if (resources) builder.setSorobanData(resources);
   return builder.setTimeout(TRANSACTION_LIFETIME).build();
 }
 
@@ -204,7 +219,7 @@ export async function balance(token: string, address: string): Promise<bigint> {
 }
 
 /** The account that signs and pays for transactions. */
-async function loadPayer(payer: Keypair): Promise<Account> {
+export async function loadPayer(payer: Keypair): Promise<Account> {
   if (!(await accountExists(payer.publicKey()))) {
     throw new WalletError({ kind: "payer-missing" });
   }
@@ -212,7 +227,7 @@ async function loadPayer(payer: Keypair): Promise<Account> {
 }
 
 /** Sends a signed transaction and waits for its result. Returns its hash. */
-async function send(transaction: Transaction): Promise<string> {
+export async function send(transaction: Transaction): Promise<string> {
   const id = toHex(transaction.hash());
   for (let attempt = 0; ; attempt += 1) {
     let sent: Api.SendTransactionResponse;

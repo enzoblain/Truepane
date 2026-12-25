@@ -13,7 +13,7 @@ const chain = vi.hoisted(() => ({
   fund: vi.fn(),
   submitClassic: vi.fn(),
   submitContractCall: vi.fn(),
-  walletCodeExists: vi.fn(),
+  codeExists: vi.fn(),
 }));
 vi.mock("./chain", () => chain);
 
@@ -39,7 +39,7 @@ beforeEach(() => {
   balances = new Map();
   steps = [];
   recoveries = [];
-  chain.walletCodeExists.mockResolvedValue(true);
+  chain.codeExists.mockResolvedValue(true);
   chain.accountExists.mockImplementation(async (id) => accounts.has(id));
   chain.accountFlags.mockResolvedValue(0);
   chain.contractExists.mockImplementation(async (id) => contracts.has(id));

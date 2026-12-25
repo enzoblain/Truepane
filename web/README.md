@@ -13,6 +13,7 @@ npm run e2e:testnet -- "/Applications/Google Chrome.app/Contents/MacOS/Google Ch
 | ------------- | -------------------------------------------------------- |
 | `/`           | Create a wallet, pay, manage contacts, cancel a recovery |
 | `/?wallet=C…` | Look at any Truepane wallet, in any browser              |
+| `/demo/`      | [Hacked-page demo](#hacked-page-demo)                    |
 | `/spike/`     | [Payment dialog test](../docs/dialog-spike.md)           |
 
 Creating and paying need Secure Payment Confirmation: Chrome or Edge on macOS, Windows or Android.
@@ -55,6 +56,23 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 - **No accidental second payment.** The transaction is saved in the browser just before it is sent, as "Sent, result unknown". After a reload, a closed dialog or a slow network, the page looks its hash up. Until the result is known, it refuses the same payment (same payee, token and amount). It checks this again right before the dialog opens and right before sending, in case another tab paid meanwhile. Once the approval has expired, about five minutes later, a transaction that testnet does not know can no longer arrive, and the payment is offered again. Testnet's RPC forgets transactions after about seven days: for a payment older than that, the page says that it cannot tell, once, then allows it.
 
 - **Drafts.** What was typed comes back after a reload, once the wallet has been read. If its contact or token is gone, the page says so and never picks another one.
+
+## Hacked-page demo
+
+`/demo/` attacks the wallet of this browser and an [ordinary passkey account](../soroban/README.md#ordinary-account), with the same test USD and the same transaction. The page always says "5.00 USD to Karim".
+
+| Choice                      | Transaction           | Truepane's dialog is asked to show | Truepane                                               | Ordinary account                                   |
+| --------------------------- | --------------------- | ---------------------------------- | ------------------------------------------------------ | -------------------------------------------------- |
+| Healthy, the default        | 5 USD to Karim        | 5 USD to Karim                     | Pays                                                   | Pays                                               |
+| Hacked                      | 500 USD to a stranger | 500 USD to the stranger's address  | Pays **only if the user confirms that in the dialog**  | Pays, and its prompt showed no amount and no payee |
+| Hacked, with a lying dialog | 500 USD to a stranger | 5 USD to Karim                     | **Refused by the contract**, with a failed transaction | Same as above                                      |
+
+- **What is proven:** the contract refuses a payment that differs from the text the dialog was asked to show. **What is not:** that the user reads the dialog. Someone who confirms 500 USD to a stranger really pays it.
+- **Off by default.** The page opens healthy each time, even after a reload. Only a choice made there turns an attack on, and a banner stays on screen until the page is restored.
+- **Separate from the wallet.** The attack lives in [`demo/`](demo/), which no file of the wallet imports: [`isolation.test.ts`](demo/isolation.test.ts) follows every import to check it. The wallet's own path always takes the dialog's lines from the call, and sends nothing that the simulation refuses.
+- **The failed transaction.** The lie already fails in simulation, where an honest page stops. [`force.ts`](demo/force.ts) sends it anyway, to leave a proof on chain.
+- **The ordinary account** needs a second passkey, a normal one that cannot open the payment dialog. The page says so before asking. Its throwaway account, the one that pays the wallet's fees, also opens the stranger's account, whose key is not kept, and brings both sides to 1,000 USD.
+- Balances come from the contracts' current state, and the list of results from `localStorage`, so neither needs the RPC's seven days of history.
 
 ## Reading testnet
 
@@ -105,9 +123,10 @@ These calls were run once on testnet: see [docs/testnet.md](../docs/testnet.md#r
 
 ## What the browser keeps
 
-`localStorage` holds the wallet's address, the passkey's public half, the throwaway key and the last 20 transactions. Removing the wallet from the browser erases them. Sites published by the same GitHub account share this storage and the passkey's domain, so a real wallet would need its own domain.
+`localStorage` holds the wallet's address, the passkey's public half, the throwaway key and the last 20 transactions. The demo adds its own accounts, passkey and results. Removing the wallet from the browser erases them. Sites published by the same GitHub account share this storage and the passkey's domain, so a real wallet would need its own domain.
 
 ## Tests
 
 - `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The wallet page also runs in a simulated browser (happy-dom), with testnet and the dialog replaced, to cover second tabs, old payments and drafts. The examples are [shared with the contract](../contracts/dialog-examples.json).
-- [`e2e/testnet.mjs`](e2e/testnet.mjs) drives the real pages on testnet with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.
+- The demo page is tested the same way, together with its isolation from the wallet.
+- [`e2e/testnet.mjs`](e2e/testnet.mjs) drives the real pages on testnet, the demo included, with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.

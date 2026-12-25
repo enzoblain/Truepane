@@ -25,11 +25,11 @@ import {
   accountExists,
   accountFlags,
   balance,
+  codeExists,
   contractExists,
   fund,
   submitClassic,
   submitContractCall,
-  walletCodeExists,
 } from "./chain";
 import type { Site } from "./display";
 import { WalletError } from "./errors";
@@ -41,11 +41,18 @@ export const CONTACT_DELAY = 60;
 /** Seconds (one day): time to notice, and still short enough to try. */
 export const RECOVERY_DELAY = 24 * 60 * 60;
 /** Test dollars given to a new wallet, in units of 7 decimals. */
-const STARTING_USD = 1_000n * 10_000_000n;
+export const STARTING_USD = 1_000n * 10_000_000n;
 /** XLM lent to the example payee: its account and one trustline need 1.5. */
 const PAYEE_XLM = "10";
 /** An uncompressed P-256 point ends every SPKI encoding of the key. */
 const PUBLIC_KEY_BYTES = 65;
+
+/** The passkey as a contract reads it. */
+export function ownerKey({ publicKeySpki }: StoredCredential): ScVal {
+  return nativeToScVal(fromBase64Url(publicKeySpki).slice(-PUBLIC_KEY_BYTES), {
+    type: "bytes",
+  });
+}
 
 export const STEPS = [
   { id: "account", label: "Fund a throwaway account that pays the fees" },
@@ -101,6 +108,50 @@ function struct(members: Record<string, ScVal>): ScVal {
   });
 }
 
+/**
+ * Opens an account that accepts the test dollars. Its key is needed for this one
+ * transaction and is then forgotten.
+ *
+ * @param before operations to run first in the same transaction
+ */
+export async function openTestAccount(
+  payer: Keypair,
+  usd: Asset,
+  before: Parameters<typeof submitClassic>[1] = [],
+): Promise<{ address: string; hash: string }> {
+  const key = Keypair.random();
+  const hash = await submitClassic(
+    payer,
+    [
+      ...before,
+      Operation.createAccount({
+        destination: key.publicKey(),
+        startingBalance: PAYEE_XLM,
+      }),
+      Operation.changeTrust({ asset: usd, source: key.publicKey() }),
+    ],
+    [key],
+  );
+  return { address: key.publicKey(), hash };
+}
+
+/** Issues test dollars to an account or a contract. */
+export function mint(
+  payer: Keypair,
+  usdContract: string,
+  to: string,
+  units: bigint,
+): Promise<string> {
+  return submitContractCall(
+    payer,
+    Operation.invokeContractFunction({
+      contract: usdContract,
+      function: "mint",
+      args: [address(to), nativeToScVal(units, { type: "i128" })],
+    }),
+  );
+}
+
 /** Arguments of the wallet's constructor, in order. */
 export function constructorArgs(
   credential: StoredCredential,
@@ -109,10 +160,7 @@ export function constructorArgs(
   recovery: string,
 ): ScVal[] {
   return [
-    nativeToScVal(
-      fromBase64Url(credential.publicKeySpki).slice(-PUBLIC_KEY_BYTES),
-      { type: "bytes" },
-    ),
+    ownerKey(credential),
     struct({
       icon: text(site.icon),
       origin: text(site.origin),
@@ -129,7 +177,7 @@ export function constructorArgs(
 }
 
 /** Address of a contract, known before it is created. */
-function contractAddress(deployer: Address, salt: Uint8Array): string {
+export function contractAddress(deployer: Address, salt: Uint8Array): string {
   const preimage = HashIdPreimage.envelopeTypeContractId(
     new HashIdPreimageContractId({
       networkId: hash(new TextEncoder().encode(NETWORK_PASSPHRASE)),
@@ -176,34 +224,23 @@ export async function createWallet(
   };
 
   onStep("account");
-  if (!(await walletCodeExists())) {
+  if (!(await codeExists(WALLET_CODE_HASH))) {
     throw new WalletError({ kind: "code-missing" });
   }
   if (!(await accountExists(payer.publicKey()))) await fund(payer.publicKey());
 
   onStep("payee");
   if (!saved.karim) {
-    // Its key is needed for this one transaction and is then forgotten.
-    const karim = Keypair.random();
     // Without this flag, the issuer could later freeze the wallet's USD. Once
     // set, asking for it again is an error.
     const locked = (await accountFlags(payer.publicKey())) & AuthImmutableFlag;
-    const opened = await submitClassic(
+    const karim = await openTestAccount(
       payer,
-      [
-        ...(locked
-          ? []
-          : [Operation.setOptions({ setFlags: AuthImmutableFlag })]),
-        Operation.createAccount({
-          destination: karim.publicKey(),
-          startingBalance: PAYEE_XLM,
-        }),
-        Operation.changeTrust({ asset: usd, source: karim.publicKey() }),
-      ],
-      [karim],
+      usd,
+      locked ? [] : [Operation.setOptions({ setFlags: AuthImmutableFlag })],
     );
-    saved.karim = karim.publicKey();
-    record("Open Karim's test account", opened);
+    saved.karim = karim.address;
+    record("Open Karim's test account", karim.hash);
   }
 
   onStep("token");
@@ -242,17 +279,9 @@ export async function createWallet(
   ]);
   await Promise.all([
     usdBalance > 0n ||
-      submitContractCall(
-        payer,
-        Operation.invokeContractFunction({
-          contract: usdContract,
-          function: "mint",
-          args: [
-            address(wallet),
-            nativeToScVal(STARTING_USD, { type: "i128" }),
-          ],
-        }),
-      ).then((hash) => record("Send 1,000 test USD to the wallet", hash)),
+      mint(payer, usdContract, wallet, STARTING_USD).then((hash) =>
+        record("Send 1,000 test USD to the wallet", hash),
+      ),
     xlmBalance > 0n || fund(wallet),
   ]);
   saved.wallet = wallet;
