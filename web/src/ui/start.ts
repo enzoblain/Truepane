@@ -11,9 +11,15 @@ import {
   STEPS,
   type StepId,
 } from "../wallet/setup";
-import { type SavedWallet, saveWallet } from "../wallet/store";
+import {
+  loadWallet,
+  type SavedWallet,
+  type SaveProblem,
+  saveNewWallet,
+  saveWallet,
+} from "../wallet/store";
 import { checkField, create, externalLink, find, say, whileBusy } from "./dom";
-import { explain, wasCancelled } from "./messages";
+import { explain, failureText, wasCancelled } from "./messages";
 import { showRecoveryKey } from "./recovery-key";
 import { showWallet } from "./wallet";
 
@@ -24,6 +30,8 @@ const recoveryField = find<HTMLInputElement>("#recovery-address");
 const lookField = find<HTMLInputElement>("#look-id");
 
 let saved: SavedWallet | null = null;
+/** Whether `saved` was stored once. Before that, it must not replace another. */
+let stored = false;
 
 const checkRecovery = checkField(recoveryField, () =>
   addressProblem(cleanAddress(recoveryField.value)),
@@ -63,6 +71,15 @@ function showSteps(current: StepId | "done", failed = false): void {
 const STORAGE_REFUSED =
   "The browser refused to store the wallet, so it would be lost on reload. Allow storage for this site, then try again.";
 
+function save(wallet: SavedWallet): SaveProblem | null {
+  const problem = stored ? saveWallet(wallet) : saveNewWallet(wallet);
+  if (!problem) stored = true;
+  return problem;
+}
+
+const problemText = (problem: SaveProblem) =>
+  problem === "storage" ? STORAGE_REFUSED : failureText({ kind: problem });
+
 /**
  * Asks for the passkey if there is none yet, then for the recovery key to be
  * saved, then runs the steps left. The contract is created last, so that it
@@ -70,6 +87,11 @@ const STORAGE_REFUSED =
  */
 async function createFromForm(): Promise<void> {
   if (!saved) {
+    // Before the prompt, so that no passkey is made for nothing.
+    if (loadWallet()) {
+      say(message, problemText("wallet-replaced"), "error");
+      return;
+    }
     say(message, "Confirm the new passkey in the browser's prompt.");
     const date = new Date().toISOString().slice(0, 10);
     const credential = await registerCredential(`Test wallet ${date}`);
@@ -79,8 +101,9 @@ async function createFromForm(): Promise<void> {
   if (!hasRecovery(current) && own.checked) {
     current.ownRecovery = cleanAddress(recoveryField.value);
   }
-  if (!saveWallet(current)) {
-    say(message, STORAGE_REFUSED, "error");
+  const problem = save(current);
+  if (problem) {
+    say(message, problemText(problem), "error");
     return;
   }
   if (!hasRecovery(current)) {
@@ -104,9 +127,10 @@ function askToSaveKey(current: SavedWallet): void {
     find("#create-form").hidden = false;
     button.focus();
     run(() => {
-      if (saveWallet(current)) return finishCreation(current);
+      const problem = save(current);
+      if (!problem) return finishCreation(current);
       delete current.savedRecovery;
-      say(message, STORAGE_REFUSED, "error");
+      say(message, problemText(problem), "error");
       return Promise.resolve();
     });
   });
@@ -125,7 +149,11 @@ async function finishCreation(current: SavedWallet): Promise<void> {
         step = next;
         showSteps(step);
       },
-      () => saveWallet(current),
+      () => {
+        if (save(current) === "wallet-replaced") {
+          throw new WalletError({ kind: "wallet-replaced" });
+        }
+      },
     );
   } catch (error) {
     showSteps(step, true);
@@ -210,6 +238,7 @@ export function showStart(
   supported: boolean,
 ): void {
   saved = unfinished;
+  stored = saved !== null;
   find("#create-form").hidden = !supported;
   if (!supported) {
     say(

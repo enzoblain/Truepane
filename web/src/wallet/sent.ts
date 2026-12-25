@@ -104,7 +104,9 @@ export async function sentBefore(
   );
   if (!lost[0]) return null;
   for (const sent of lost) addActivity(saved, { ...sent, warned: true });
-  saveWallet(saved);
+  if (saveWallet(saved) === "wallet-replaced") {
+    throw new WalletError({ kind: "wallet-replaced" });
+  }
   return { reason: "lost", sent: lost[0] };
 }
 

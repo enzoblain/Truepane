@@ -1,8 +1,8 @@
 /**
  * Drives the real app on testnet: creates a wallet, adds Karim, waits for the
- * delay, pays him USD 5.00, then cancels a recovery. It also reloads the page at
- * the two worst moments: before the recovery key is confirmed, and right after
- * a payment is sent.
+ * delay, pays him USD 5.00, goes through the hacked-page demo, then cancels a
+ * recovery. It also reloads the page at the two worst moments: before the
+ * recovery key is confirmed, and right after a payment is sent.
  *
  *   npm run e2e:testnet -- <path to a Chrome, Edge or Chromium binary>
  *
@@ -34,7 +34,7 @@ const RPC = "https://soroban-testnet.stellar.org";
 const FRIENDBOT = "https://friendbot.stellar.org";
 /** Longest wait for one answer of the browser. */
 const ANSWER_MS = 10_000;
-const TOTAL_MS = 8 * 60 * 1000;
+const TOTAL_MS = 12 * 60 * 1000;
 
 const browserPath = process.argv[2];
 if (!browserPath) {
@@ -104,8 +104,10 @@ async function connect() {
       automaticPresenceSimulation: true,
     },
   });
-  await send("Page.setSPCTransactionMode", { mode: "autoAccept" });
-  return async (expression) => {
+  /** Answers the next payment dialogs: `autoAccept` or `autoReject`. */
+  const answerDialogs = (mode) => send("Page.setSPCTransactionMode", { mode });
+  await answerDialogs("autoAccept");
+  const inPage = async (expression) => {
     const { result, exceptionDetails } = await send("Runtime.evaluate", {
       expression,
       awaitPromise: true,
@@ -117,6 +119,7 @@ async function connect() {
     }
     return result.value;
   };
+  return { inPage, answerDialogs };
 }
 
 /** Starts a recovery with the key the page showed, as its holder would. */
@@ -145,7 +148,91 @@ async function startRecovery(wallet, secret) {
   return hash;
 }
 
-async function run(inPage) {
+/**
+ * Goes through the hacked-page demo, from the wallet page and back. The dialog
+ * is refused once, as a person who reads it would, then always accepted.
+ */
+async function runDemo(inPage, answerDialogs) {
+  const text = (selector) =>
+    inPage(`document.querySelector(${JSON.stringify(selector)}).innerText`);
+  const click = (selector) =>
+    inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const shown = (selector) =>
+    inPage(
+      `Boolean(document.querySelector(${JSON.stringify(selector)})?.checkVisibility())`,
+    );
+  /** Pays from one account and returns what the page says of it. */
+  const pay = async (account, expected) => {
+    const button = `#${account}-pay`;
+    const message = `#${account}-message`;
+    await click(button);
+    await until(`${account} ready`, async () =>
+      (await text(button)).startsWith("Open"),
+    );
+    const mode = await inPage(
+      `document.querySelector('input[name="mode"]:checked').value`,
+    );
+    const lines = (await text("#behind-shown")).replace(/\n+/g, " | ");
+    await click(button);
+    await until(`${account} paid`, () =>
+      inPage(
+        `document.querySelector("${button}").getAttribute("aria-busy") !== "true" && document.querySelector("${button}").textContent.startsWith("Pay")`,
+      ),
+    );
+    const said = await text(message);
+    const url = await inPage(`document.querySelector("${message} a")?.href`);
+    console.log(
+      `Demo, ${account}, ${mode}\n  ${account === "truepane" ? `dialog lines: ${lines}` : "ordinary passkey prompt"}\n  ${said}\n  ${url ?? "no transaction"}`,
+    );
+    if (!said.includes(expected)) throw new Error(`Expected: ${expected}`);
+  };
+  const balances = async () =>
+    console.log(
+      `  Truepane ${await text("#truepane-balance")}, ordinary ${await text("#plain-balance")}`,
+    );
+  const choose = (mode) => click(`input[value="${mode}"]`);
+
+  await click('a[href="demo/"]');
+  await until("demo", () => shown("#truepane-pay"));
+  if (await shown("#hacked")) throw new Error("The page starts hacked");
+
+  // As a person in a hurry: the lie first, without the ordinary account.
+  await choose("lying-dialog");
+  await pay("truepane", "The proof is a failed transaction");
+
+  await choose("healthy");
+  await click("#create-plain");
+  await until("ordinary account", () => shown("#plain-pay"), 120);
+  console.log(`Demo accounts\n  ${await text("#who-title + dl")}`);
+  await balances();
+
+  await pay("truepane", "Paid 5.00 USD to Karim");
+  await pay("plain", "Paid 5.00 USD to Karim");
+  await balances();
+
+  await choose("honest-dialog");
+  if (!(await shown("#hacked"))) throw new Error("No banner on a hacked page");
+  await answerDialogs("autoReject");
+  await pay("truepane", "Nothing was sent");
+  await answerDialogs("autoAccept");
+
+  await choose("lying-dialog");
+  await pay("truepane", "WrongPayee");
+  await pay("plain", "The stranger received 500.00 USD");
+  await balances();
+
+  // What the demo says of a person who confirms without reading.
+  await choose("honest-dialog");
+  await pay("truepane", "The stranger received 500.00 USD");
+  await balances();
+
+  await click("#restore");
+  if (await shown("#hacked")) throw new Error("The banner stayed");
+  await click(".brand");
+  await until("wallet page", () => shown("#wallet-body"), 60);
+}
+
+async function run(inPage, answerDialogs) {
   const text = (selector) =>
     inPage(`document.querySelector(${JSON.stringify(selector)}).innerText`);
   const click = (selector) =>
@@ -247,6 +334,8 @@ async function run(inPage) {
   }
   console.log(`Reloaded right after sending: found again\n  ${hash}`);
 
+  await runDemo(inPage, answerDialogs);
+
   console.log(`Recovery started\n  ${await startRecovery(wallet, secret)}`);
   // A reload also proves that the wallet comes back from storage.
   await reload();
@@ -295,9 +384,9 @@ try {
   const limit = sleep(TOTAL_MS).then(() => {
     throw new Error("The run took too long");
   });
-  const inPage = await connect();
+  const { inPage, answerDialogs } = await connect();
   await Promise.race([
-    run(inPage).catch(async (error) => {
+    run(inPage, answerDialogs).catch(async (error) => {
       // Only the messages: the page itself may be showing the recovery key.
       const messages = await inPage(
         `[...document.querySelectorAll(".message, .step, .field-error, .contact-state")].map((m) => m.innerText).filter(Boolean).join("\\n")`,

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["wallet"]
+members = ["plain", "wallet"]
 
 [workspace.package]
 edition = "2021"
