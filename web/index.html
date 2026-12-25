@@ -33,6 +33,28 @@
         </p>
         <p id="support" class="message" role="status"></p>
 
+        <section class="panel" aria-labelledby="hacked-title">
+          <h2 id="hacked-title">See a hacked page fail</h2>
+          <p>
+            A page asked for 500 USD to a stranger while the dialog was made to show 5 USD to Karim.
+            The contract refused it on testnet, during a test approved automatically by the browser.
+          </p>
+          <div class="actions">
+            <a
+              class="action secondary"
+              href="https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a"
+              target="_blank"
+              rel="noreferrer"
+              >View the refused transaction</a
+            >
+            <a class="action secondary" href="demo/">Try the hacked-page demo</a>
+          </div>
+          <p class="hint">
+            The transaction opens in any browser. The demo attacks your own test wallet, so create one
+            first.
+          </p>
+        </section>
+
         <section aria-labelledby="create-title">
           <h2 id="create-title">Create a test wallet</h2>
           <form id="create-form" novalidate>

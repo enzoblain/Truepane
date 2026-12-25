@@ -129,13 +129,15 @@ button:hover:not(:disabled),
   background: color-mix(in srgb, var(--accent) 88%, var(--text));
 }
 
-button.secondary:not(:disabled) {
+button.secondary:not(:disabled),
+.action.secondary {
   border-color: var(--control-border);
   background: var(--raised);
   color: var(--text);
 }
 
-button.secondary:hover:not(:disabled) {
+button.secondary:hover:not(:disabled),
+.action.secondary:hover {
   background: var(--canvas);
 }
 

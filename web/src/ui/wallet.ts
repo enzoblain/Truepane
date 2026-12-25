@@ -25,6 +25,7 @@ import {
   type SavedWallet,
   saveWallet,
   syncActivity,
+  walletProblem,
 } from "../wallet/store";
 import {
   checkField,
@@ -37,7 +38,7 @@ import {
   setFieldError,
   whileBusy,
 } from "./dom";
-import { explain } from "./messages";
+import { explain, failureText } from "./messages";
 import { type Approval, review } from "./review";
 
 /** What the page needs to show a wallet. */
@@ -70,6 +71,10 @@ let failures = 0;
 let gone = false;
 
 const canApprove = () => page.own !== null && page.support.ok;
+
+/** Whether another tab removed this wallet, or stored another one. */
+const isReplaced = () =>
+  page.own !== null && walletProblem(page.own) === "wallet-replaced";
 
 /** Ledger time now, estimated from the last read. In seconds. */
 function ledgerNow(): number {
@@ -310,7 +315,12 @@ async function refresh(): Promise<void> {
     readAt = Date.now();
     failures = 0;
     gone = false;
-    say(message, "");
+    const replaced = isReplaced();
+    say(
+      message,
+      replaced ? failureText({ kind: "wallet-replaced" }) : "",
+      replaced ? "error" : undefined,
+    );
     find("#wallet-title").textContent = "Test wallet";
     find("#wallet-note").hidden = canApprove();
     find("#wallet-retry").hidden = true;
@@ -365,7 +375,7 @@ async function retry(): Promise<void> {
 }
 
 function leave(): void {
-  forgetWallet();
+  if (page.own) forgetWallet(page.own);
   location.assign("./");
 }
 
@@ -457,7 +467,11 @@ function ask(
     const { own } = page;
     if (!own) return;
     say(message, "");
+    const refuseReplaced = () => {
+      if (isReplaced()) throw new WalletError({ kind: "wallet-replaced" });
+    };
     try {
+      refuseReplaced();
       const before = await sentBefore(own, payment, settleSent);
       if (before) {
         renderActivity();
@@ -470,7 +484,10 @@ function ask(
         walletId: own.wallet,
         payer: Keypair.fromSecret(own.payerSecret),
         credentialId: own.credential.id,
-        refuseTwin: () => refuseTwin(own, payment, started),
+        refuseTwin: () => {
+          refuseReplaced();
+          refuseTwin(own, payment, started);
+        },
         record: (activity) => {
           // The last moment before sending: another tab may have been faster.
           if (activity.result === "unknown") {
@@ -478,10 +495,10 @@ function ask(
           }
           syncActivity(own);
           addActivity(own, activity);
-          const stored = saveWallet(own);
+          const problem = saveWallet(own);
           renderActivity();
           if (activity.result === "unknown") {
-            if (!stored) throw new WalletError({ kind: "storage" });
+            if (problem) throw new WalletError({ kind: problem });
             return;
           }
           if (activity.result === "done") onDone?.();

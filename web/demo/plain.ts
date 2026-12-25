@@ -39,9 +39,21 @@ function usdOf({ payerSecret }: SavedWallet) {
   return { payer, asset, contract: asset.contractId(NETWORK_PASSPHRASE) };
 }
 
+/** Opens the attacker's account, once. Its key is not kept. */
+export async function openStranger(
+  own: OwnWallet,
+  demo: Demo,
+  save: () => void,
+): Promise<void> {
+  if (demo.stranger) return;
+  const { payer, asset } = usdOf(own);
+  demo.stranger = (await openTestAccount(payer, asset)).address;
+  save();
+}
+
 /**
- * Prepares the comparison: the stranger's account, the ordinary account, and
- * the same funds on both sides. Steps already done are skipped, so a failed
+ * Prepares the comparison: the ordinary account, then the same funds on both
+ * sides. Steps already done are skipped, so a failed
  * setup can be resumed. Must be called from a click.
  *
  * @param onStep receives what is going on, for the page to say it
@@ -53,22 +65,17 @@ export async function setUp(
   onStep: (text: string) => void,
   save: () => void,
 ): Promise<void> {
-  const { payer, asset } = usdOf(own);
+  const { payer } = usdOf(own);
   if (!demo.credential) {
     onStep("Confirm the new passkey in the browser's prompt.");
     const date = new Date().toISOString().slice(0, 10);
     demo.credential = await createPasskey(`Ordinary account ${date}`);
     save();
   }
-  onStep("Step 1 of 3: opening the stranger's account…");
+  onStep("Step 1 of 2: creating the ordinary account…");
   if (!(await codeExists(PLAIN_CODE_HASH))) {
     throw new WalletError({ kind: "code-missing" });
   }
-  if (!demo.stranger) {
-    demo.stranger = (await openTestAccount(payer, asset)).address;
-    save();
-  }
-  onStep("Step 2 of 3: creating the ordinary account…");
   // The passkey fixes the address, so that a creation whose answer was lost is
   // found again instead of being repeated.
   const salt = hash(fromBase64Url(demo.credential.publicKeySpki));
@@ -89,17 +96,21 @@ export async function setUp(
       }),
     );
   }
-  onStep("Step 3 of 3: bringing both accounts to 1,000 test USD…");
+  onStep("Step 2 of 2: bringing both accounts to 1,000 test USD…");
   await refill(own, plain);
   demo.plain = plain;
   save();
 }
 
-/** Issues what each account lacks to hold 1,000 test dollars. */
-export async function refill(own: OwnWallet, plain: string): Promise<void> {
+/**
+ * Issues what each account lacks to hold 1,000 test dollars.
+ *
+ * @param plain the ordinary account, once it exists
+ */
+export async function refill(own: OwnWallet, plain?: string): Promise<void> {
   const { payer, contract } = usdOf(own);
   // One after the other: both transactions leave from the same account.
-  for (const account of [own.wallet, plain]) {
+  for (const account of plain ? [own.wallet, plain] : [own.wallet]) {
     const missing = STARTING_USD - (await balance(contract, account));
     if (missing > 0n) await mint(payer, contract, account, missing);
   }

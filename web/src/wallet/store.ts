@@ -56,18 +56,53 @@ export function loadWallet(): SavedWallet | null {
   }
 }
 
-/** Saves the wallet. Returns false when the browser refuses to store it. */
-export function saveWallet(saved: SavedWallet): boolean {
+/** Why something was not stored, as the kind of a `WalletError`. */
+export type SaveProblem = "storage" | "wallet-replaced";
+
+/**
+ * Tells whether the browser still stores this wallet. Every write asks first: a
+ * tab left open must not write its old wallet over the one made since, whose
+ * only copy of the passkey's id and of the throwaway key is there.
+ */
+export function walletProblem(saved: SavedWallet): SaveProblem | null {
+  try {
+    // Unlike `loadWallet`, tells a refused read from an empty storage.
+    localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return "storage";
+  }
+  const stored = loadWallet();
+  if (stored?.payerSecret !== saved.payerSecret) return "wallet-replaced";
+  // The salt changes until the recovery is confirmed, then fixes the address.
+  const settled = stored.ownRecovery ?? stored.savedRecovery ?? stored.wallet;
+  return stored.salt === saved.salt || !settled ? null : "wallet-replaced";
+}
+
+function write(saved: SavedWallet): SaveProblem | null {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    return true;
+    return null;
   } catch {
-    return false;
+    return "storage";
   }
 }
 
-/** Forgets the wallet. Its contract stays on testnet. */
-export function forgetWallet(): void {
+/** Saves a wallet for the first time, unless the browser already has one. */
+export function saveNewWallet(saved: SavedWallet): SaveProblem | null {
+  return loadWallet() ? "wallet-replaced" : write(saved);
+}
+
+/** Saves the wallet again. Returns why it could not, or null. */
+export function saveWallet(saved: SavedWallet): SaveProblem | null {
+  return walletProblem(saved) ?? write(saved);
+}
+
+/**
+ * Forgets this wallet, but never another one stored since. Its contract stays on
+ * testnet.
+ */
+export function forgetWallet(saved: SavedWallet): void {
+  if (walletProblem(saved)) return;
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(DEMO_STORAGE_KEY);
 }
@@ -89,5 +124,5 @@ export function addActivity(saved: SavedWallet, activity: Activity): void {
 /** Takes in what another tab recorded for the same wallet. */
 export function syncActivity(saved: SavedWallet): void {
   const stored = loadWallet();
-  if (stored?.salt === saved.salt) saved.activity = stored.activity;
+  if (stored && !walletProblem(saved)) saved.activity = stored.activity;
 }

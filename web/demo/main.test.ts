@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Failure } from "../src/wallet/errors";
-import { loadWallet, saveWallet } from "../src/wallet/store";
+import {
+  forgetWallet,
+  loadWallet,
+  type SavedWallet,
+  saveNewWallet,
+} from "../src/wallet/store";
 import { loadDemo, saveDemo } from "./store";
 
 /** The real page; only the browser and testnet are fake. */
@@ -21,6 +26,7 @@ const authorization = vi.hoisted(() => ({
 const force = vi.hoisted(() => ({ sendWithoutSimulation: vi.fn() }));
 const plain = vi.hoisted(() => ({
   openPrompt: vi.fn(),
+  openStranger: vi.fn(),
   refill: vi.fn(),
   setUp: vi.fn(),
 }));
@@ -52,6 +58,35 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
 const modeInput = (mode: string) =>
   document.querySelector(`input[value="${mode}"]`) as HTMLInputElement;
 
+let own: SavedWallet;
+
+/** What another tab does: remove this wallet, and maybe store another one. */
+function otherTabRemoves(replaced: boolean): SavedWallet | null {
+  forgetWallet(own);
+  if (!replaced) return null;
+  const other = {
+    ...own,
+    wallet: contract(9),
+    payerSecret: Keypair.random().secret(),
+  };
+  saveNewWallet(other);
+  return other;
+}
+
+/** The network refuses what is sent, with this error. */
+function refuseWith(code: number, name: string): void {
+  const refuse = async (...args: unknown[]) => {
+    (args.at(-1) as (hash: string) => void)(HASH);
+    throw await failure({
+      kind: "refused",
+      error: { code, name },
+      hash: HASH,
+    });
+  };
+  force.sendWithoutSimulation.mockImplementation(refuse);
+  authorization.submitCall.mockImplementation(refuse);
+}
+
 async function open(): Promise<void> {
   document.body.innerHTML = html.slice(
     html.indexOf("<body>") + 6,
@@ -73,15 +108,16 @@ async function choose(mode: string): Promise<void> {
 beforeEach(() => {
   vi.resetAllMocks();
   localStorage.clear();
-  saveWallet({
+  own = {
     wallet: WALLET,
     karim: KARIM,
     credential,
     payerSecret: Keypair.random().secret(),
     salt: "salt",
     activity: [],
-  });
-  saveDemo({
+  };
+  saveNewWallet(own);
+  saveDemo(own, {
     wallet: WALLET,
     stranger: STRANGER,
     credential: { ...credential, id: "ordinary" },
@@ -161,16 +197,7 @@ it.each([
 });
 
 it("sends the lie and shows why the contract refused it", async () => {
-  force.sendWithoutSimulation.mockImplementation(
-    async (_wallet, _call, _assertion, _payer, beforeSend) => {
-      beforeSend(HASH);
-      throw await failure({
-        kind: "refused",
-        error: { code: 147, name: "WrongPayee" },
-        hash: HASH,
-      });
-    },
-  );
+  refuseWith(147, "WrongPayee");
   await open();
   await choose("lying-dialog");
   await click("truepane-pay");
@@ -182,10 +209,95 @@ it("sends the lie and shows why the contract refused it", async () => {
   });
   expect(authorization.submitCall).not.toHaveBeenCalled();
   expect($("truepane-message").textContent).toContain("WrongPayee, 147");
+  expect($("truepane-message").textContent).toContain("The proof");
+  expect($("truepane-message").dataset.tone).toBe("success");
   expect($("truepane-message").querySelector("a")?.href).toContain(HASH);
   expect(loadDemo(WALLET).results).toMatchObject([
     { result: "refused", refusal: "WrongPayee (147)" },
   ]);
+});
+
+it.each([
+  ["lying-dialog", "truepane", 150, "UnexpectedMember"],
+  ["lying-dialog", "truepane", 142, "UserNotVerified"],
+  ["honest-dialog", "truepane", 147, "WrongPayee"],
+  ["healthy", "truepane", 148, "WrongAmount"],
+  ["lying-dialog", "plain", 145, "WrongChallenge"],
+])(
+  "never calls another refusal a proof: %s, %s, %i",
+  async (mode, account, code, name) => {
+    refuseWith(code, name);
+    await open();
+    await choose(mode);
+    await click(`${account}-pay`);
+    await click(`${account}-pay`);
+    const message = $(`${account}-message`);
+    expect(message.dataset.tone).toBe("error");
+    expect(message.textContent).toContain("proves nothing");
+    expect(message.textContent).toContain(`${name}, ${code}`);
+    expect(message.textContent).not.toContain("The proof");
+    expect(loadDemo(WALLET).results[0]?.refusal).toBe(
+      `${name} (${code}), unexpected`,
+    );
+  },
+);
+
+it.each([true, false])(
+  "never writes over what another tab did to the wallet (replaced: %s)",
+  async (replaced) => {
+    await open();
+    await click("truepane-pay");
+    let other: SavedWallet | null = null;
+    // The worst moment: the check before the dialog has passed.
+    spc.openDialog.mockImplementation(async () => {
+      other = otherTabRemoves(replaced);
+      return { assertion: {} };
+    });
+    await click("truepane-pay");
+    expect(spc.openDialog).toHaveBeenCalledTimes(1);
+    expect($("truepane-message").textContent).toContain("Another tab");
+    expect(loadWallet()).toEqual(other);
+    expect(localStorage.getItem("truepane.demo.v1")).toBeNull();
+    // And nothing more is prepared or created from here.
+    await click("truepane-pay");
+    await click("refill");
+    expect(spc.openDialog).toHaveBeenCalledTimes(1);
+    expect(plain.refill).not.toHaveBeenCalled();
+    expect(loadWallet()).toEqual(other);
+  },
+);
+
+it("keeps the result of a payment when the wallet is replaced meanwhile", async () => {
+  await open();
+  await click("truepane-pay");
+  let other: SavedWallet | null = null;
+  authorization.submitCall.mockImplementation(async (...args: unknown[]) => {
+    (args.at(-1) as (hash: string) => void)(HASH);
+    other = otherTabRemoves(true);
+    return HASH;
+  });
+  await click("truepane-pay");
+  expect($("truepane-message").textContent).toContain("Paid 5.00 USD");
+  expect(loadWallet()).toEqual(other);
+});
+
+it("keeps the ordinary account that another tab created", async () => {
+  localStorage.removeItem("truepane.demo.v1");
+  await open();
+  const theirs = { ...credential, id: "theirs" };
+  saveDemo(own, {
+    wallet: WALLET,
+    credential: theirs,
+    plain: PLAIN,
+    results: [],
+  });
+  await click("truepane-pay");
+  await click("truepane-pay");
+  expect(loadDemo(WALLET)).toMatchObject({
+    credential: theirs,
+    plain: PLAIN,
+    results: [{ hash: HASH }],
+  });
 });
 
 it("takes the money of the ordinary account in the same mode", async () => {
@@ -207,7 +319,10 @@ it("sends nothing when the dialog is closed", async () => {
   await click("truepane-pay");
   await click("truepane-pay");
   expect(authorization.submitCall).not.toHaveBeenCalled();
-  expect($("truepane-message").textContent).toContain("nothing was sent");
+  const text = $("truepane-message").textContent;
+  expect(text).toContain("Nothing was sent");
+  // The browser does not say whether the dialog ever opened.
+  expect(text).toContain("If the dialog opened");
 });
 
 it("does not ask again for a payment that may still arrive", async () => {
@@ -230,12 +345,47 @@ it("does not ask again for a payment that may still arrive", async () => {
   expect($("truepane-message").textContent).toContain("may still arrive");
 });
 
-it("explains the second passkey before asking for it", async () => {
+it("attacks Truepane before the ordinary account exists", async () => {
   localStorage.removeItem("truepane.demo.v1");
+  plain.openStranger.mockImplementation(async (_own, demo, save) => {
+    demo.stranger = STRANGER;
+    save();
+  });
+  refuseWith(147, "WrongPayee");
   await open();
-  expect($("demo").hidden).toBe(true);
-  expect($("setup").textContent).toContain("second passkey");
+  await choose("honest-dialog");
+  expect($("behind-shown").textContent).toContain("The stranger's address");
+  await choose("lying-dialog");
+  await click("truepane-pay");
+  await click("truepane-pay");
+  expect(authorization.prepareCall.mock.calls[0]?.[1].to).toBe(STRANGER);
+  expect($("truepane-message").dataset.tone).toBe("success");
   expect(plain.setUp).not.toHaveBeenCalled();
+  // The second passkey is explained next to the button that asks for it.
+  expect($("plain-ready").hidden).toBe(true);
+  expect($("plain-setup").textContent).toContain("second passkey");
+});
+
+it("shows the ordinary account once it is created", async () => {
+  localStorage.removeItem("truepane.demo.v1");
+  plain.setUp.mockImplementation(async (_own, demo, _onStep, save) => {
+    demo.credential = credential;
+    demo.plain = PLAIN;
+    save();
+  });
+  await open();
+  await click("create-plain");
+  expect($("plain-setup").hidden).toBe(true);
+  expect($("plain-pay").textContent).toBe("Pay 5.00 USD to Karim");
+  expect(document.activeElement).toBe($("plain-title"));
+});
+
+it("offers a recorded refusal to a browser without the dialog", async () => {
+  spc.checkSupport.mockResolvedValue({ ok: false, message: "No dialog" });
+  await open();
+  expect($("demo-leave").hidden).toBe(false);
+  expect($("demo-leave").innerHTML).toContain("stellar.expert");
+  expect($("demo-recorded").textContent).toContain("nobody saw the dialog");
 });
 
 it("sends people without a wallet to create one", async () => {

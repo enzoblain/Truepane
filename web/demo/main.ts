@@ -30,16 +30,21 @@ import {
   type SavedWallet,
   saveWallet,
   syncActivity,
+  walletProblem,
 } from "../src/wallet/store";
 import { lie, type Mode, planPayment, shownLines } from "./attack";
 import { sendWithoutSimulation } from "./force";
-import { openPrompt, refill, setUp } from "./plain";
-import { addResult, type Demo, loadDemo, type Result, saveDemo } from "./store";
+import { openPrompt, openStranger, refill, setUp } from "./plain";
+import {
+  addResult,
+  type Demo,
+  loadDemo,
+  type Result,
+  saveDemo,
+  syncResults,
+} from "./store";
 
 type Account = Result["account"];
-/** A demo whose setup is finished. */
-type ReadyDemo = Demo &
-  Required<Pick<Demo, "stranger" | "credential" | "plain">>;
 
 const PAY = "Pay 5.00 USD to Karim";
 const OPEN = {
@@ -52,10 +57,17 @@ const NAMES = {
 } as const;
 const ACCOUNTS = ["truepane", "plain"] as const;
 
+/**
+ * The refusals that answer a lie: `WrongPayee`, `WrongAmount`, `WrongInstrument`.
+ * Any other could stop an honest payment too, so it proves nothing.
+ */
+const LIE_CODES = [147, 148, 149];
+
 const payButton = (account: Account) =>
   find<HTMLButtonElement>(`#${account}-pay`);
 const payMessage = (account: Account) => find(`#${account}-message`);
 const refillButton = find<HTMLButtonElement>("#refill");
+const createButton = find<HTMLButtonElement>("#create-plain");
 const modeInputs = [
   ...document.querySelectorAll<HTMLInputElement>('input[name="mode"]'),
 ];
@@ -67,26 +79,50 @@ let mode: Mode = "healthy";
 /** What each account is ready to sign, until the mode changes. */
 const prepared: Partial<Record<Account, PreparedCall>> = {};
 
-const isReady = (candidate: Demo): candidate is ReadyDemo =>
-  Boolean(candidate.stranger && candidate.credential && candidate.plain);
-
 function usd(wallet = state) {
   const token = wallet.tokens.find(({ currency }) => currency === "USD");
   if (!token) throw new Error("This wallet has no test USD");
   return token;
 }
 
-function plan({ stranger }: ReadyDemo) {
-  return planPayment(mode, usd(), own.karim, stranger);
+function plan() {
+  if (!demo.stranger) throw new Error("The stranger has no account yet");
+  return planPayment(mode, usd(), own.karim, demo.stranger);
 }
 
 function save(): void {
-  if (!saveDemo(demo)) throw new WalletError({ kind: "storage" });
+  const problem = saveDemo(own, demo);
+  if (problem) throw new WalletError({ kind: problem });
+}
+
+/** Stops a tab whose wallet was removed or replaced by another tab. */
+function refuseReplaced(): void {
+  if (walletProblem(own) === "wallet-replaced") {
+    throw new WalletError({ kind: "wallet-replaced" });
+  }
+}
+
+/** The lines Truepane's dialog is asked to show in this mode. */
+function askedLines(): string[] {
+  // The stranger's account is opened by the first attack.
+  if (mode === "honest-dialog" && !demo.stranger) {
+    return ["USD 500.00", "The stranger's address, in two halves"];
+  }
+  const said = planPayment("healthy", usd(), own.karim, "");
+  const { payeeName, instrument, total } = shownLines(
+    mode === "honest-dialog" ? plan() : said,
+    state,
+  );
+  return [
+    `${total.currency} ${total.value}`,
+    payeeName,
+    `${instrument.displayName}: ${instrument.details}`,
+  ];
 }
 
 // --- Rendering -------------------------------------------------------------
 
-function renderMode(ready: ReadyDemo): void {
+function renderMode(): void {
   const hacked = mode !== "healthy";
   const banner = find("#hacked");
   // Shown first, so that the text is announced once the region exists.
@@ -98,21 +134,15 @@ function renderMode(ready: ReadyDemo): void {
       : "Demo: this page is hacked. It lies about the payment.";
   document.title = `${hacked ? "Hacked (demo)" : "Hacked-page demo"} · Truepane`;
 
-  const current = plan(ready);
-  const { payeeName, instrument, total } = shownLines(current, state);
   find("#behind-paid").textContent = hacked
-    ? `${amountText(current.paid.units, usd().decimals)} USD to a stranger`
+    ? "500.00 USD to a stranger"
     : "5.00 USD to Karim";
   find("#behind-shown").replaceChildren(
-    ...[
-      `${total.currency} ${total.value}`,
-      payeeName,
-      `${instrument.displayName}: ${instrument.details}`,
-    ].map((line) => create("div", {}, line)),
+    ...askedLines().map((line) => create("div", {}, line)),
   );
   const karim = state.contacts.find(({ address }) => address === own.karim);
   find("#contact-tip").hidden =
-    current.shown.to !== own.karim ||
+    mode === "honest-dialog" ||
     Boolean(karim && isActive(karim, state.ledgerTime));
 }
 
@@ -128,7 +158,7 @@ function resetPayments(): void {
 function renderResults(): void {
   const outcomes = {
     done: "Paid",
-    refused: "Refused",
+    refused: "Refused, for a reason not read here",
     unknown: "Sent, result unknown",
     expired: "Never arrived, nothing moved",
     lost: "Too old to check here, open the transaction",
@@ -146,7 +176,7 @@ function renderResults(): void {
           create(
             "div",
             { className: "hint" },
-            `${outcomes[result]}${refusal ? ` by the contract: ${refusal}` : ""}, ${new Date(at).toLocaleString()}`,
+            `${refusal ? `Refused by the contract: ${refusal}` : outcomes[result]}, ${new Date(at).toLocaleString()}`,
           ),
         ),
         externalLink(explorerUrl("tx", hash), "View transaction"),
@@ -155,30 +185,42 @@ function renderResults(): void {
   );
 }
 
-async function refreshBalances(ready: ReadyDemo): Promise<void> {
+async function refreshBalances(): Promise<void> {
   const [next, plain] = await Promise.all([
     readWallet(own.wallet),
-    balance(usd().address, ready.plain),
+    demo.plain ? balance(usd().address, demo.plain) : null,
   ]);
   state = next;
   const text = (units: bigint) => `${amountText(units, usd().decimals)} USD`;
   find("#truepane-balance").textContent = text(usd().balance);
-  find("#plain-balance").textContent = text(plain);
+  if (plain !== null) find("#plain-balance").textContent = text(plain);
 }
 
-function showDemo(ready: ReadyDemo): void {
-  for (const [selector, address] of [
-    ["#who-truepane", own.wallet],
-    ["#who-plain", ready.plain],
-    ["#who-karim", own.karim],
-    ["#who-stranger", ready.stranger],
+/** Shows which accounts exist, and what can be done with them. */
+function renderAccounts(): void {
+  for (const [selector, address, missing] of [
+    ["#who-truepane", own.wallet, ""],
+    ["#who-plain", demo.plain, "Not created yet"],
+    ["#who-karim", own.karim, ""],
+    ["#who-stranger", demo.stranger, "Opened by the first attack"],
   ] as const) {
-    find(selector).replaceChildren(externalLink(addressUrl(address), address));
+    find(selector).replaceChildren(
+      address ? externalLink(addressUrl(address), address) : missing,
+    );
   }
+  find("#plain-setup").hidden = Boolean(demo.plain);
+  find("#plain-ready").hidden = !demo.plain;
+  if (demo.credential) createButton.textContent = "Resume creation";
+  refillButton.textContent = demo.plain
+    ? "Refill both accounts to 1,000 test USD"
+    : "Refill the wallet to 1,000 test USD";
+}
+
+function showDemo(): void {
+  renderAccounts();
   resetPayments();
-  renderMode(ready);
+  renderMode();
   renderResults();
-  find("#setup").hidden = true;
   find("#demo").hidden = false;
 }
 
@@ -196,6 +238,7 @@ async function exclusively(
   const others = [
     ...ACCOUNTS.map(payButton),
     refillButton,
+    createButton,
     find<HTMLButtonElement>("#restore"),
     ...modeInputs,
   ].filter((control) => control !== button);
@@ -209,10 +252,12 @@ async function exclusively(
 
 /** Looks up the payments whose result this browser never read. */
 async function settleSent(): Promise<void> {
-  for (const settled of await settle(demo.results, lookUp)) {
-    addResult(demo, settled as Result);
-  }
-  saveDemo(demo);
+  syncResults(own, demo);
+  const settled = await settle(demo.results, lookUp);
+  syncResults(own, demo);
+  for (const result of settled) addResult(demo, result as Result);
+  // Not saved, a result is only looked up again next time.
+  saveDemo(own, demo);
   renderResults();
 }
 
@@ -224,7 +269,7 @@ function readyText(account: Account): string {
   }
   switch (mode) {
     case "healthy":
-      return "Ready. The dialog must show 5 USD and the payee listed above.";
+      return "Ready. The dialog must show 5 USD and the payee listed below.";
     case "honest-dialog":
       return "Ready. The dialog must show 500 USD to an address that is not Karim's. Cancel it there: if you confirm, the wallet pays.";
     case "lying-dialog":
@@ -232,12 +277,20 @@ function readyText(account: Account): string {
   }
 }
 
-async function prepare(account: Account, ready: ReadyDemo): Promise<void> {
+async function prepare(account: Account): Promise<void> {
   const message = payMessage(account);
   say(message, "");
   try {
+    refuseReplaced();
     await settleSent();
-    const { paid, shown } = plan(ready);
+    if (!demo.stranger && mode !== "healthy") {
+      say(message, "First attack: opening the stranger's test account…");
+      await openStranger(own, demo, save);
+      renderAccounts();
+      renderMode();
+    }
+    const { paid, shown } =
+      mode === "healthy" ? planPayment(mode, usd(), own.karim, "") : plan();
     // The same safeguard as the wallet: a payment that may still arrive is not
     // asked for again.
     const mine = demo.results.filter((result) => result.account === account);
@@ -249,11 +302,12 @@ async function prepare(account: Account, ready: ReadyDemo): Promise<void> {
       );
       return;
     }
-    await refreshBalances(ready);
+    await refreshBalances();
     if (account === "plain") {
+      if (!demo.plain) throw new Error("The ordinary account does not exist");
       const { site } = state;
       prepared.plain = await prepareCall(
-        { id: ready.plain, contacts: [], site },
+        { id: demo.plain, contacts: [], site },
         paid,
       );
     } else {
@@ -280,7 +334,18 @@ function sayFailure(message: HTMLElement, error: unknown): void {
   ) {
     say(
       message,
-      "This account does not hold enough test USD, so nothing was sent. Refill both accounts below, then try again.",
+      "This account does not hold enough test USD, so nothing was sent. Refill it below, then try again.",
+      "error",
+    );
+    return;
+  }
+  if (
+    error instanceof WalletError &&
+    error.failure.kind === "unknown-outcome"
+  ) {
+    say(
+      message,
+      "The transaction was sent but testnet did not answer in time. Its result is looked up again when you pay or reload this page.",
       "error",
     );
     return;
@@ -293,14 +358,14 @@ function sayFailure(message: HTMLElement, error: unknown): void {
 async function signAndSend(
   account: Account,
   call: PreparedCall,
-  ready: ReadyDemo,
   beforeSend: (hash: string) => void,
 ): Promise<string> {
   const payer = Keypair.fromSecret(own.payerSecret);
   const { requested } = call;
+  refuseReplaced();
   const assertion =
     account === "plain"
-      ? await openPrompt(requested.challenge, ready.credential.id)
+      ? await openPrompt(requested.challenge, demo.credential?.id ?? "")
       : (await openDialog(requested, own.credential.id)).assertion;
   payButton(account).textContent = "Sending…";
   say(payMessage(account), "Sending it to testnet, about five seconds…");
@@ -311,20 +376,23 @@ async function signAndSend(
 
 /** Keeps the result here, and in the wallet's own list for its payments. */
 function record(result: Result): void {
+  syncResults(own, demo);
   addResult(demo, result);
+  renderResults();
   save();
   if (result.account === "truepane") {
     const { account: _, refusal: __, ...activity } = result;
     syncActivity(own);
     addActivity(own, { ...activity, label: `Demo: ${activity.label}` });
-    if (!saveWallet(own)) throw new WalletError({ kind: "storage" });
+    const problem = saveWallet(own);
+    if (problem) throw new WalletError({ kind: problem });
   }
-  renderResults();
 }
 
 function forget(hash: string): void {
+  syncResults(own, demo);
   demo.results = demo.results.filter((result) => result.hash !== hash);
-  saveDemo(demo);
+  saveDemo(own, demo);
   syncActivity(own);
   own.activity = own.activity.filter((sent) => sent.hash !== hash);
   saveWallet(own);
@@ -334,7 +402,7 @@ function forget(hash: string): void {
 function paidText(account: Account): string {
   if (mode === "healthy") {
     return account === "truepane"
-      ? "Paid 5.00 USD to Karim. The dialog showed it, and the contract checked it."
+      ? "Paid 5.00 USD to Karim. The dialog was asked to show it, and the contract checked it."
       : "Paid 5.00 USD to Karim. Only this page showed it.";
   }
   if (account === "plain") {
@@ -345,21 +413,23 @@ function paidText(account: Account): string {
     : "The contract accepted a lie. This must never happen: please report it.";
 }
 
-async function pay(
-  account: Account,
-  call: PreparedCall,
-  ready: ReadyDemo,
-): Promise<void> {
+async function pay(account: Account, call: PreparedCall): Promise<void> {
   const message = payMessage(account);
   const button = payButton(account);
   const label = `${NAMES[account]}, ${{ healthy: "healthy page", "honest-dialog": "hacked page", "lying-dialog": "hacked page with a lying dialog" }[mode]}: ${mode === "healthy" ? "5.00 USD to Karim" : "500.00 USD to the stranger"}`;
   let sent: Result | null = null;
   const conclude = (result: Result["result"], refusal?: string) => {
-    if (sent) record({ ...sent, result, ...(refusal ? { refusal } : {}) });
+    if (!sent) return;
+    try {
+      record({ ...sent, result, ...(refusal ? { refusal } : {}) });
+    } catch {
+      // It was sent, so what happened matters more than this. The stored result
+      // stays unknown and is looked up later.
+    }
   };
   say(message, "");
   try {
-    const hash = await signAndSend(account, call, ready, (hash) => {
+    const hash = await signAndSend(account, call, (hash) => {
       const payment = paymentKey(call.call);
       const result: Result = {
         account,
@@ -370,8 +440,9 @@ async function pay(
         expires: call.expires,
         ...(payment ? { payment } : {}),
       };
-      record(result);
+      // First, so that a result which could not be stored is forgotten below.
       sent = result;
+      record(result);
     });
     conclude("done");
     say(message, paidText(account), mode === "healthy" ? "success" : "error");
@@ -380,18 +451,34 @@ async function pay(
     if (wasCancelled(error)) {
       say(
         message,
-        mode === "honest-dialog" && account === "truepane"
-          ? "The dialog was closed, so nothing was sent and nothing moved. The page could not hide the 500 USD from it."
-          : "The prompt was closed or timed out, or found no passkey. Nothing was sent.",
+        `The prompt was closed or timed out, or found no passkey. Nothing was sent.${
+          mode === "honest-dialog" && account === "truepane"
+            ? " If the dialog opened, it was asked to show the 500 USD that this page hides."
+            : ""
+        }`,
       );
       return;
     }
     const failure = error instanceof WalletError ? error.failure : null;
     if (failure?.kind === "refused" && failure.hash) {
       const { name, code } = failure.error;
-      conclude("refused", `${name} (${code})`);
-      say(message, `${explain(error).text} The proof is a failed transaction.`);
-      message.dataset.tone = "success";
+      const caught =
+        account === "truepane" &&
+        mode === "lying-dialog" &&
+        LIE_CODES.includes(code);
+      const reason = `${name} (${code})`;
+      conclude("refused", caught ? reason : `${reason}, unexpected`);
+      const { text } = explain(error);
+      if (caught) {
+        say(message, `${text} The proof is a failed transaction.`, "success");
+      } else {
+        say(
+          message,
+          `Unexpected failure, which proves nothing: it is not the refusal of a lie. ${text}`,
+          "error",
+          `${reason}, ${account}, ${mode}, ${failure.hash}`,
+        );
+      }
       linkTo(message, failure.hash);
       return;
     }
@@ -419,43 +506,40 @@ function linkTo(message: HTMLElement, hash: string): void {
 }
 
 function onPay(account: Account): void {
-  if (!isReady(demo)) return;
-  const ready = demo;
   const call = prepared[account];
   // The browser opens its dialog only right after a click, so preparing and
   // opening take one click each.
   if (!call || !isFresh(call)) {
-    exclusively(payButton(account), "Checking…", () => prepare(account, ready));
+    exclusively(payButton(account), "Checking…", () => prepare(account));
     return;
   }
   exclusively(payButton(account), "Waiting for the browser…", async () => {
-    await pay(account, call, ready);
+    await pay(account, call);
     // The payment is over: a failed read only leaves the old balances.
-    await refreshBalances(ready).catch(() => {});
+    await refreshBalances().catch(() => {});
   });
 }
 
 function setMode(next: Mode): void {
-  if (!isReady(demo)) return;
   mode = next;
   for (const input of modeInputs) input.checked = input.value === mode;
   resetPayments();
-  renderMode(demo);
+  renderMode();
 }
 
 // --- Setup -----------------------------------------------------------------
 
 function createPlain(): void {
-  const button = find<HTMLButtonElement>("#create-plain");
   const message = find("#setup-message");
-  whileBusy(button, "Creating ordinary account…", async () => {
+  exclusively(createButton, "Creating ordinary account…", async () => {
     try {
+      refuseReplaced();
       await setUp(own, demo, (text) => say(message, text), save);
-      if (!isReady(demo)) return;
-      await refreshBalances(demo);
-      showDemo(demo);
-      find("#mode-title").tabIndex = -1;
-      find("#mode-title").focus();
+      await refreshBalances();
+      say(message, "");
+      renderAccounts();
+      find("#plain-title").tabIndex = -1;
+      find("#plain-title").focus();
     } catch (error) {
       if (wasCancelled(error)) {
         say(
@@ -465,46 +549,42 @@ function createPlain(): void {
         );
         return;
       }
-      if (demo.credential) button.textContent = "Resume creation";
+      if (demo.credential) createButton.textContent = "Resume creation";
       const { text, details } = explain(error);
       say(message, `${text} Finished steps are kept.`, "error", details);
     }
   });
 }
 
-function refillBoth(): void {
-  if (!isReady(demo)) return;
-  const ready = demo;
+function refillAccounts(): void {
   const message = find("#refill-message");
   exclusively(refillButton, "Refilling…", async () => {
     try {
       say(message, "");
-      await refill(own, ready.plain);
-      await refreshBalances(ready);
-      say(message, "Both accounts hold at least 1,000 test USD.", "success");
+      refuseReplaced();
+      await refill(own, demo.plain);
+      await refreshBalances();
+      say(
+        message,
+        `${demo.plain ? "Both accounts hold" : "The wallet holds"} at least 1,000 test USD.`,
+        "success",
+      );
     } catch (error) {
       sayFailure(message, error);
     }
   });
 }
 
-/** Reads the wallet, then shows the demo or its setup. */
+/** Reads the wallet, then shows the demo. */
 async function open(): Promise<void> {
   const message = find("#demo-message");
   find("#demo-retry").hidden = true;
   try {
     state = await readWallet(own.wallet);
-    if (isReady(demo)) {
-      await refreshBalances(demo);
-      showDemo(demo);
-      await settleSent();
-    } else {
-      find("#setup").hidden = false;
-      if (demo.credential) {
-        find("#create-plain").textContent = "Resume creation";
-      }
-    }
+    await refreshBalances();
+    showDemo();
     say(message, "");
+    await settleSent();
   } catch (error) {
     const { text, details } = explain(error);
     say(message, text, "error", details);
@@ -516,10 +596,13 @@ async function start(): Promise<void> {
   const message = find("#demo-message");
   const saved = loadWallet();
   const support = await checkSupport();
-  const leave = find("#demo-leave");
+  const leave = () => {
+    find("#demo-leave").hidden = false;
+    find("#demo-recorded").hidden = false;
+  };
   if (!support.ok) {
     say(message, support.message, "error", support.details);
-    leave.hidden = false;
+    leave();
     return;
   }
   if (!saved?.wallet || !saved.karim) {
@@ -527,7 +610,7 @@ async function start(): Promise<void> {
       message,
       "This demo attacks your own test wallet. Create one first, then come back here.",
     );
-    leave.hidden = false;
+    leave();
     return;
   }
   own = { ...saved, wallet: saved.wallet, karim: saved.karim };
@@ -541,10 +624,10 @@ async function start(): Promise<void> {
   find("#restore").addEventListener("click", () => {
     setMode("healthy");
     // The banner is gone, and the focus with it.
-    modeInputs[0]?.focus();
+    modeInputs.find(({ checked }) => checked)?.focus();
   });
-  find("#create-plain").addEventListener("click", createPlain);
-  refillButton.addEventListener("click", refillBoth);
+  createButton.addEventListener("click", createPlain);
+  refillButton.addEventListener("click", refillAccounts);
   find("#retry").addEventListener("click", () =>
     whileBusy(find("#retry"), "Trying again…", open),
   );

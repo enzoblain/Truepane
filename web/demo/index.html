@@ -36,25 +36,23 @@
       </div>
       <div class="actions" id="demo-leave" hidden>
         <a class="action" href="../">Go to the wallet page</a>
+        <a
+          class="action secondary"
+          href="https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a"
+          target="_blank"
+          rel="noreferrer"
+          >View a refused lie</a
+        >
       </div>
-
-      <section id="setup" aria-labelledby="setup-title" hidden>
-        <h2 id="setup-title">Create the ordinary account</h2>
-        <p>
-          Your browser will ask for a <strong>second passkey</strong>. This one is an ordinary
-          passkey, like those used to sign in: it cannot open the payment dialog, and it has no right
-          over your Truepane wallet. You can delete it after the demo.
-        </p>
-        <p>
-          It takes one fingerprint or device password, then about 20 seconds. The page also opens a
-          test account for a stranger, who plays the attacker, and brings both of your accounts to
-          1,000 test USD.
-        </p>
-        <div class="actions">
-          <button type="button" id="create-plain">Create ordinary account</button>
-        </div>
-        <p id="setup-message" class="message" role="status"></p>
-      </section>
+      <p id="demo-recorded" class="hint" hidden>
+        That transaction is one of
+        <a
+          href="https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#hacked-page-demo"
+          target="_blank"
+          rel="noreferrer"
+          >a recorded run of this demo</a
+        >. The browser's automatic test mode approved it: nobody saw the dialog.
+      </p>
 
       <div id="demo" hidden>
         <section aria-labelledby="mode-title">
@@ -62,28 +60,73 @@
           <fieldset id="modes" class="modes panel">
             <legend class="visually-hidden">State of this page</legend>
             <label class="choice">
-              <input type="radio" name="mode" value="healthy" autocomplete="off" checked />
-              <span><strong>Healthy</strong><br />It asks for the payment it shows.</span>
+              <input type="radio" name="mode" value="lying-dialog" autocomplete="off" />
+              <span
+                ><strong>Hacked, with a lying dialog: try this first</strong><br />It asks for 500 USD
+                to a stranger, and makes the payment dialog show 5 USD to Karim.</span
+              >
             </label>
             <label class="choice">
               <input type="radio" name="mode" value="honest-dialog" autocomplete="off" />
               <span
-                ><strong>Hacked</strong><br />It says 5 USD to Karim, but asks for 500 USD to a
-                stranger.</span
+                ><strong>Hacked</strong><br />It asks for 500 USD to a stranger, and the payment dialog
+                shows it.</span
               >
             </label>
             <label class="choice">
-              <input type="radio" name="mode" value="lying-dialog" autocomplete="off" />
-              <span
-                ><strong>Hacked, with a lying dialog</strong><br />It also makes the payment dialog
-                show 5 USD to Karim.</span
-              >
+              <input type="radio" name="mode" value="healthy" autocomplete="off" checked />
+              <span><strong>Healthy</strong><br />It asks for the payment it shows.</span>
             </label>
           </fieldset>
         </section>
 
+        <section aria-labelledby="pay-title">
+          <h2 id="pay-title">2. Pay from each account</h2>
+          <div class="accounts">
+            <section class="panel" aria-labelledby="truepane-title">
+              <h3 id="truepane-title">Truepane wallet</h3>
+              <p class="amount" id="truepane-balance"></p>
+              <div class="actions">
+                <button type="button" id="truepane-pay" aria-describedby="truepane-title"></button>
+              </div>
+              <p id="truepane-message" class="message" role="status"></p>
+            </section>
+            <section class="panel" aria-labelledby="plain-title">
+              <h3 id="plain-title">Ordinary passkey account</h3>
+              <div id="plain-setup" hidden>
+                <p>
+                  To compare, your browser will ask for a <strong>second passkey</strong>. This one is
+                  ordinary, like those used to sign in: it cannot open the payment dialog and has no
+                  right over your wallet. You can delete it after the demo.
+                </p>
+                <p>
+                  It takes one fingerprint or device password, then about 15 seconds. Both accounts
+                  then hold 1,000 test USD.
+                </p>
+                <div class="actions">
+                  <button type="button" id="create-plain" class="secondary">
+                    Create ordinary account
+                  </button>
+                </div>
+              </div>
+              <p id="setup-message" class="message" role="status"></p>
+              <div id="plain-ready" hidden>
+                <p class="amount" id="plain-balance"></p>
+                <div class="actions">
+                  <button type="button" id="plain-pay" aria-describedby="plain-title"></button>
+                </div>
+                <p id="plain-message" class="message" role="status"></p>
+              </div>
+            </section>
+          </div>
+          <div class="actions">
+            <button type="button" id="refill" class="secondary"></button>
+          </div>
+          <p id="refill-message" class="message" role="status"></p>
+        </section>
+
         <section aria-labelledby="behind-title">
-          <h2 id="behind-title">2. Compare what is shown and what is paid</h2>
+          <h2 id="behind-title">3. Compare what is shown and what is paid</h2>
           <dl class="panel" id="behind">
             <dt>This page says</dt>
             <dd>5.00 USD to Karim</dd>
@@ -100,34 +143,6 @@
           </p>
         </section>
 
-        <section aria-labelledby="pay-title">
-          <h2 id="pay-title">3. Pay from each account</h2>
-          <div class="accounts">
-            <section class="panel" aria-labelledby="truepane-title">
-              <h3 id="truepane-title">Truepane wallet</h3>
-              <p class="amount" id="truepane-balance"></p>
-              <div class="actions">
-                <button type="button" id="truepane-pay" aria-describedby="truepane-title"></button>
-              </div>
-              <p id="truepane-message" class="message" role="status"></p>
-            </section>
-            <section class="panel" aria-labelledby="plain-title">
-              <h3 id="plain-title">Ordinary passkey account</h3>
-              <p class="amount" id="plain-balance"></p>
-              <div class="actions">
-                <button type="button" id="plain-pay" aria-describedby="plain-title"></button>
-              </div>
-              <p id="plain-message" class="message" role="status"></p>
-            </section>
-          </div>
-          <div class="actions">
-            <button type="button" id="refill" class="secondary">
-              Refill both accounts to 1,000 test USD
-            </button>
-          </div>
-          <p id="refill-message" class="message" role="status"></p>
-        </section>
-
         <section id="results-section" aria-labelledby="results-title" hidden>
           <h2 id="results-title">Results</h2>
           <p class="hint">The last 20 payments of this demo, as this browser saw them.</p>
@@ -139,13 +154,13 @@
           <ul class="notes">
             <li>
               <strong>A lying dialog is refused.</strong> The signature covers what the dialog was
-              asked to show. The contract compares it with the payment and refuses any difference.
+              asked to show. The contract compares it with the payment and refuses any difference. Pay once with the healthy page to
+              check that an honest payment passes.
             </li>
             <li>
               <strong>An honest dialog must be read.</strong> If you confirm 500 USD to a stranger in
-              the dialog, the wallet pays it. Truepane
-              makes sure that the wallet pays only what the dialog was asked to show, not that someone
-              reads it.
+              the dialog, the wallet pays it. Truepane makes sure that the wallet pays only what the
+              dialog was asked to show, not that someone reads it.
             </li>
             <li>
               <strong>The ordinary account is not broken.</strong> It checks the key, the site, the

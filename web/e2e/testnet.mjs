@@ -193,10 +193,16 @@ async function runDemo(inPage, answerDialogs) {
   const choose = (mode) => click(`input[value="${mode}"]`);
 
   await click('a[href="demo/"]');
-  await until("demo setup", () => shown("#create-plain"));
+  await until("demo", () => shown("#truepane-pay"));
   if (await shown("#hacked")) throw new Error("The page starts hacked");
+
+  // As a person in a hurry: the lie first, without the ordinary account.
+  await choose("lying-dialog");
+  await pay("truepane", "The proof is a failed transaction");
+
+  await choose("healthy");
   await click("#create-plain");
-  await until("ordinary account", () => shown("#truepane-pay"), 120);
+  await until("ordinary account", () => shown("#plain-pay"), 120);
   console.log(`Demo accounts\n  ${await text("#who-title + dl")}`);
   await balances();
 
@@ -207,7 +213,7 @@ async function runDemo(inPage, answerDialogs) {
   await choose("honest-dialog");
   if (!(await shown("#hacked"))) throw new Error("No banner on a hacked page");
   await answerDialogs("autoReject");
-  await pay("truepane", "nothing was sent");
+  await pay("truepane", "Nothing was sent");
   await answerDialogs("autoAccept");
 
   await choose("lying-dialog");
