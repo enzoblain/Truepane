@@ -596,13 +596,11 @@ async function start(): Promise<void> {
   const message = find("#demo-message");
   const saved = loadWallet();
   const support = await checkSupport();
-  const leave = () => {
-    find("#demo-leave").hidden = false;
-    find("#demo-recorded").hidden = false;
-  };
   if (!support.ok) {
-    say(message, support.message, "error", support.details);
-    leave();
+    // Not an error: the recorded run shows here what this browser cannot play.
+    const tone = support.details ? "error" : "neutral";
+    say(message, support.message, tone, support.details);
+    find("#demo-recorded").hidden = false;
     return;
   }
   if (!saved?.wallet || !saved.karim) {
@@ -610,7 +608,10 @@ async function start(): Promise<void> {
       message,
       "This demo attacks your own test wallet. Create one first, then come back here.",
     );
-    leave();
+    find("#demo-leave").hidden = false;
+    find("#demo-recorded").hidden = false;
+    // Here the main action is to create a wallet.
+    find("#recorded-refused").classList.add("secondary");
     return;
   }
   own = { ...saved, wallet: saved.wallet, karim: saved.karim };

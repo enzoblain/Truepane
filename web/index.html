@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="A Stellar smart wallet that only pays what the browser's payment dialog showed you."
+      content="A Stellar smart wallet that pays only what the browser's payment dialog was asked to show."
     />
     <title>Truepane</title>
     <link rel="icon" href="/instrument.png" />
@@ -29,7 +29,7 @@
         <h1>A wallet that only pays what you saw</h1>
         <p>
           Your browser shows each payment in its own dialog, which this page cannot draw or change.
-          The wallet is a contract that refuses any payment the dialog was not asked to show.
+          The wallet is a contract that pays only what the dialog was asked to show.
         </p>
         <p id="support" class="message" role="status"></p>
 
@@ -231,7 +231,8 @@
                   aria-describedby="pay-address-hint pay-address-error"
                 />
                 <p id="pay-address-hint" class="hint">
-                  The payment dialog will show it in two halves, for you to compare.
+                  Compare the address with one you got from the payee outside this page. The payment
+                  dialog is asked to show it in two halves.
                 </p>
                 <p id="pay-address-error" class="field-error" role="alert"></p>
               </div>
@@ -301,8 +302,12 @@
                   autocomplete="off"
                   autocapitalize="characters"
                   spellcheck="false"
-                  aria-describedby="contact-address-error"
+                  aria-describedby="contact-address-hint contact-address-error"
                 />
+                <p id="contact-address-hint" class="hint">
+                  Compare the address with one you got from the payee outside this page. Later, the
+                  payment dialog is asked to show only the name.
+                </p>
                 <p id="contact-address-error" class="field-error" role="alert"></p>
               </div>
               <div class="actions">
@@ -366,16 +371,17 @@
       <div>
         <a href="https://github.com/enzoblain/Truepane">Read the source code</a>
         <a href="demo/">Try the hacked-page demo</a>
-        <a href="spike/">Test the payment dialog alone</a>
+        <a href="spike/">Check your browser's payment dialog</a>
       </div>
     </footer>
 
-    <dialog id="review" aria-labelledby="review-title" aria-describedby="review-intro">
+    <dialog id="review" aria-labelledby="review-title" aria-describedby="review-intro review-address-hint">
       <h2 id="review-title">Check this approval</h2>
       <p id="review-intro">
         Your browser will open its own dialog. Confirm there only if it shows exactly these lines.
       </p>
       <dl id="review-lines" class="panel"></dl>
+      <p id="review-address-hint"></p>
       <p id="review-total-hint" class="hint"></p>
       <p id="review-message" class="message" role="status"></p>
       <div class="actions end">

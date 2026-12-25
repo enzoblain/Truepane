@@ -73,8 +73,11 @@ export async function checkSupport(): Promise<Support> {
   return {
     ok: false,
     message:
-      "The payment dialog is turned off in this browser. Open this page in Chrome or Edge on macOS, Windows or Android, outside a guest window.",
-    details: availability,
+      "This browser does not offer the payment dialog. Open this page in Chrome or Edge on macOS, Windows or Android, outside a guest window.",
+    // An unsupported browser is not an error to report.
+    ...(availability === "unavailable-feature-not-enabled"
+      ? {}
+      : { details: availability }),
   };
 }
 

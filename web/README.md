@@ -68,7 +68,7 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 | Healthy, the default        | 5 USD to Karim        | 5 USD to Karim                     | Pays                                                   | Pays                                               |
 
 - **The shortest path:** create a wallet, open the demo, choose the lying dialog, pay. The ordinary account is only needed for the comparison, and can be created later from its own panel. The first attack opens the stranger's account.
-- **Without a wallet or the payment dialog,** the start page and the demo link to an [already refused transaction](../docs/testnet.md#hacked-page-demo).
+- **Without a wallet or the payment dialog,** the demo shows a [recorded run](../docs/testnet.md#hacked-page-demo), labelled with its date, its automatic approval and its local origin. It is fixed text with links to both transactions, not a simulation. The start page links to the refused one.
 - **What is proven:** the contract refuses a payment that differs from the text the dialog was asked to show. **What is not:** that the user reads the dialog. Someone who confirms 500 USD to a stranger really pays it.
 - **Off by default.** The page opens healthy each time, even after a reload. Only a choice made there turns an attack on, and a banner stays on screen until the page is restored.
 - **Separate from the wallet.** The attack lives in [`demo/`](demo/), which no file of the wallet imports: [`isolation.test.ts`](demo/isolation.test.ts) follows every import to check it. The wallet's own path always takes the dialog's lines from the call, and sends nothing that the simulation refuses.
@@ -131,4 +131,4 @@ These calls were run once on testnet: see [docs/testnet.md](../docs/testnet.md#r
 
 - `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The wallet page also runs in a simulated browser (happy-dom), with testnet and the dialog replaced, to cover second tabs, old payments and drafts. The examples are [shared with the contract](../contracts/dialog-examples.json).
 - The demo page is tested the same way, together with its isolation from the wallet.
-- [`e2e/testnet.mjs`](e2e/testnet.mjs) drives the real pages on testnet, the demo included, with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.
+- [`e2e/testnet.mjs`](e2e/testnet.mjs) drives a local copy of the pages on testnet, the demo included, with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.
