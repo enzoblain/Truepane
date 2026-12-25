@@ -6,7 +6,7 @@ Built for **Stellar Hacks: Full Orbit**.
 
 ## Demo
 
-- Live app: _coming soon_
+- Live: [payment dialog test page](https://enzoblain.github.io/Truepane/spike/) (testnet only; the wallet itself is not available yet)
 - Demo video: _coming soon_
 
 ## The problem
