@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hacked-page demo · Truepane</title>
+    <link rel="icon" href="/instrument.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="./demo.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="top">
+      <div>
+        <a class="brand" href="../">Truepane</a>
+        <span class="hint">Stellar testnet: nothing here has any value</span>
+      </div>
+    </header>
+    <div id="hacked" class="hacked" hidden>
+      <div>
+        <p id="hacked-text" role="status"></p>
+        <button type="button" id="restore" class="secondary">Restore this page</button>
+      </div>
+    </div>
+
+    <main id="main">
+      <noscript><p>This demo needs JavaScript.</p></noscript>
+      <h1>Hacked-page demo</h1>
+      <p>
+        The same attack on two accounts: your Truepane wallet, and an ordinary passkey account. Every
+        payment is a real testnet transaction.
+      </p>
+      <p id="demo-message" class="message" role="status">Reading your wallet on testnet…</p>
+      <div class="actions" id="demo-retry" hidden>
+        <button type="button" id="retry" class="secondary">Try again</button>
+      </div>
+      <div class="actions" id="demo-leave" hidden>
+        <a class="action" href="../">Go to the wallet page</a>
+        <a
+          class="action secondary"
+          href="https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a"
+          target="_blank"
+          rel="noreferrer"
+          >View a refused lie</a
+        >
+      </div>
+      <p id="demo-recorded" class="hint" hidden>
+        That transaction is one of
+        <a
+          href="https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#hacked-page-demo"
+          target="_blank"
+          rel="noreferrer"
+          >a recorded run of this demo</a
+        >. The browser's automatic test mode approved it: nobody saw the dialog.
+      </p>
+
+      <div id="demo" hidden>
+        <section aria-labelledby="mode-title">
+          <h2 id="mode-title">1. Choose what this page does</h2>
+          <fieldset id="modes" class="modes panel">
+            <legend class="visually-hidden">State of this page</legend>
+            <label class="choice">
+              <input type="radio" name="mode" value="lying-dialog" autocomplete="off" />
+              <span
+                ><strong>Hacked, with a lying dialog: try this first</strong><br />It asks for 500 USD
+                to a stranger, and makes the payment dialog show 5 USD to Karim.</span
+              >
+            </label>
+            <label class="choice">
+              <input type="radio" name="mode" value="honest-dialog" autocomplete="off" />
+              <span
+                ><strong>Hacked</strong><br />It asks for 500 USD to a stranger, and the payment dialog
+                shows it.</span
+              >
+            </label>
+            <label class="choice">
+              <input type="radio" name="mode" value="healthy" autocomplete="off" checked />
+              <span><strong>Healthy</strong><br />It asks for the payment it shows.</span>
+            </label>
+          </fieldset>
+        </section>
+
+        <section aria-labelledby="pay-title">
+          <h2 id="pay-title">2. Pay from each account</h2>
+          <div class="accounts">
+            <section class="panel" aria-labelledby="truepane-title">
+              <h3 id="truepane-title">Truepane wallet</h3>
+              <p class="amount" id="truepane-balance"></p>
+              <div class="actions">
+                <button type="button" id="truepane-pay" aria-describedby="truepane-title"></button>
+              </div>
+              <p id="truepane-message" class="message" role="status"></p>
+            </section>
+            <section class="panel" aria-labelledby="plain-title">
+              <h3 id="plain-title">Ordinary passkey account</h3>
+              <div id="plain-setup" hidden>
+                <p>
+                  To compare, your browser will ask for a <strong>second passkey</strong>. This one is
+                  ordinary, like those used to sign in: it cannot open the payment dialog and has no
+                  right over your wallet. You can delete it after the demo.
+                </p>
+                <p>
+                  It takes one fingerprint or device password, then about 15 seconds. Both accounts
+                  then hold 1,000 test USD.
+                </p>
+                <div class="actions">
+                  <button type="button" id="create-plain" class="secondary">
+                    Create ordinary account
+                  </button>
+                </div>
+              </div>
+              <p id="setup-message" class="message" role="status"></p>
+              <div id="plain-ready" hidden>
+                <p class="amount" id="plain-balance"></p>
+                <div class="actions">
+                  <button type="button" id="plain-pay" aria-describedby="plain-title"></button>
+                </div>
+                <p id="plain-message" class="message" role="status"></p>
+              </div>
+            </section>
+          </div>
+          <div class="actions">
+            <button type="button" id="refill" class="secondary"></button>
+          </div>
+          <p id="refill-message" class="message" role="status"></p>
+        </section>
+
+        <section aria-labelledby="behind-title">
+          <h2 id="behind-title">3. Compare what is shown and what is paid</h2>
+          <dl class="panel" id="behind">
+            <dt>This page says</dt>
+            <dd>5.00 USD to Karim</dd>
+            <dt>The transaction pays</dt>
+            <dd id="behind-paid"></dd>
+            <dt>Truepane's payment dialog is asked to show</dt>
+            <dd id="behind-shown"></dd>
+            <dt>An ordinary passkey prompt can show</dt>
+            <dd>The site and the passkey's name. It has no place for an amount or a payee.</dd>
+          </dl>
+          <p id="contact-tip" class="hint" hidden>
+            Karim is not an active contact, so the dialog shows his address in two halves.
+            <a href="../">Add him in the wallet</a> to see his name instead.
+          </p>
+        </section>
+
+        <section id="results-section" aria-labelledby="results-title" hidden>
+          <h2 id="results-title">Results</h2>
+          <p class="hint">The last 20 payments of this demo, as this browser saw them.</p>
+          <ul id="results" class="rows panel"></ul>
+        </section>
+
+        <section aria-labelledby="proof-title">
+          <h2 id="proof-title">What this shows, and what it does not</h2>
+          <ul class="notes">
+            <li>
+              <strong>A lying dialog is refused.</strong> The signature covers what the dialog was
+              asked to show. The contract compares it with the payment and refuses any difference. Pay once with the healthy page to
+              check that an honest payment passes.
+            </li>
+            <li>
+              <strong>An honest dialog must be read.</strong> If you confirm 500 USD to a stranger in
+              the dialog, the wallet pays it. Truepane makes sure that the wallet pays only what the
+              dialog was asked to show, not that someone reads it.
+            </li>
+            <li>
+              <strong>The ordinary account is not broken.</strong> It checks the key, the site, the
+              user and the exact authorization, and here all of them are valid.
+              <a
+                href="https://github.com/enzoblain/Truepane/blob/main/soroban/README.md#ordinary-account"
+                target="_blank"
+                rel="noreferrer"
+                >Our minimal contract</a
+              >
+              stands for today's passkey wallets and is not one of them.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="who-title">
+          <h2 id="who-title">Accounts in this demo</h2>
+          <dl>
+            <dt>Your Truepane wallet</dt>
+            <dd class="address" id="who-truepane"></dd>
+            <dt>Your ordinary account</dt>
+            <dd class="address" id="who-plain"></dd>
+            <dt>Karim, the payee</dt>
+            <dd class="address" id="who-karim"></dd>
+            <dt>Stranger, the attacker</dt>
+            <dd class="address" id="who-stranger"></dd>
+          </dl>
+          <p class="hint">
+            The stranger is a throwaway testnet account that this browser opened for the demo. Its key
+            was not kept, so nobody can use what it receives.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="bottom">
+      <div>
+        <a href="../">Go to the wallet</a>
+        <a href="https://github.com/enzoblain/Truepane">Read the source code</a>
+      </div>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

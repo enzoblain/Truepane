@@ -5,7 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { WalletState } from "../wallet/chain";
 import { WalletError } from "../wallet/errors";
 import { LIFETIME_LEDGERS, paymentKey } from "../wallet/sent";
-import { type Activity, loadWallet, saveWallet } from "../wallet/store";
+import {
+  type Activity,
+  forgetWallet,
+  loadWallet,
+  saveNewWallet,
+  saveWallet,
+} from "../wallet/store";
 
 /** The real page and its real modules; only the browser and testnet are fake. */
 const chain = vi.hoisted(() => ({ lookUp: vi.fn(), readWallet: vi.fn() }));
@@ -92,7 +98,7 @@ async function open(activity: Activity[] = []): Promise<void> {
   vi.resetModules();
   const { showWallet } = await import("./wallet");
   const saved = own(activity);
-  saveWallet(saved);
+  saveNewWallet(saved);
   await showWallet({ id: ID, own: saved, support: { ok: true } });
 }
 
@@ -165,6 +171,61 @@ it("sends a payment once and records it", async () => {
     { hash: "cd".repeat(32), result: "done" },
   ]);
   expect($("pay-amount").value).toBe("");
+});
+
+/** Another tab removes this wallet, and maybe stores another one. */
+function otherTabRemoves(replaced: boolean) {
+  const saved = loadWallet();
+  if (!saved) throw new Error("No wallet");
+  forgetWallet(saved);
+  if (!replaced) return null;
+  const other = {
+    ...saved,
+    payerSecret: Keypair.random().secret(),
+    activity: [],
+  };
+  saveNewWallet(other);
+  return other;
+}
+
+it.each([true, false])(
+  "never writes over what another tab did to the wallet (replaced: %s)",
+  async (replaced) => {
+    const sent = network("cd".repeat(32));
+    await open();
+    await reviewFiveToKarim();
+    let other: unknown = null;
+    // The worst moment: the check before the dialog has passed.
+    spc.openDialog.mockImplementation(async () => {
+      other = otherTabRemoves(replaced);
+      return { assertion: {} };
+    });
+    await click("review-confirm");
+    expect(sent).toEqual([]);
+    expect($("review-message").textContent).toContain("Another tab");
+    expect(loadWallet()).toEqual(other);
+    await click("review-close");
+    await click("pay-review");
+    expect(review().open).toBe(false);
+    expect($("pay-message").textContent).toContain("Another tab");
+    // The next read says it, and removing this wallet spares the other.
+    await vi.advanceTimersByTimeAsync(32_000);
+    expect($("wallet-message").textContent).toContain("Another tab");
+    $("forget-confirm").click();
+    expect(loadWallet()).toEqual(other);
+  },
+);
+
+it("does not store what it settled over another wallet", async () => {
+  await open([toKarim("unknown")]);
+  const other = otherTabRemoves(true);
+  chain.lookUp.mockResolvedValue({
+    status: "SUCCESS",
+    latestLedger: 1,
+    oldestLedger: 1,
+  });
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(loadWallet()).toEqual(other);
 });
 
 it.each(["unknown", "done"] as const)(

@@ -1928,6 +1928,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "truepane-plain"
+version = "0.0.0"
+dependencies = [
+ "p256",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "truepane-wallet"
 version = "0.0.0"
 dependencies = [

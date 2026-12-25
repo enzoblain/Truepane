@@ -12,7 +12,11 @@ export default defineConfig({
   preview: server,
   build: {
     rollupOptions: {
-      input: { main: page("index.html"), spike: page("spike/index.html") },
+      input: {
+        main: page("index.html"),
+        demo: page("demo/index.html"),
+        spike: page("spike/index.html"),
+      },
     },
   },
   test: { environment: "node" },

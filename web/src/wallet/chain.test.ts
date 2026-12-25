@@ -119,6 +119,23 @@ it("gives the hash before sending, and sends nothing if it cannot be kept", asyn
   expect(server.sendTransaction).toHaveBeenCalledTimes(1);
 });
 
+it("sends nothing when the simulation refuses the call", async () => {
+  server.simulateTransaction.mockResolvedValue({
+    _parsed: true,
+    id: "1",
+    latestLedger: 1,
+    events: [],
+    error: "HostError: Error(Contract, #147)",
+  });
+  const record = vi.fn();
+  const call = Operation.createStellarAssetContract({ asset: Asset.native() });
+  expect(
+    await failureOf(submitContractCall(payer, call, record)),
+  ).toMatchObject({ kind: "refused", error: { name: "WrongPayee" } });
+  expect(record).not.toHaveBeenCalled();
+  expect(server.sendTransaction).not.toHaveBeenCalled();
+});
+
 it("gives no hash for a transaction the network did not take", async () => {
   server.sendTransaction.mockResolvedValue({ status: "ERROR" });
   expect(await failureOf(submit())).toEqual({ kind: "failed" });

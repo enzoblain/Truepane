@@ -8,6 +8,7 @@ import {
   hash,
   type Keypair,
   Operation,
+  type SorobanDataBuilder,
 } from "@stellar/stellar-sdk/base";
 import {
   type HostFunction,
@@ -48,6 +49,8 @@ export interface PreparedCall {
   expires: number;
   /** Browser clock, in milliseconds. */
   preparedAt: number;
+  /** Resources of the call without the check of its signature. */
+  resources: SorobanDataBuilder;
 }
 
 /** Returns the 32 bytes the dialog must sign for an authorization entry. */
@@ -70,7 +73,7 @@ export function authorizationHash(
  * @throws WalletError when the contract refuses the call.
  */
 export async function prepareCall(
-  wallet: WalletState,
+  wallet: Pick<WalletState, "id" | "contacts" | "site">,
   call: OwnerCall,
 ): Promise<PreparedCall> {
   const [{ transaction, result }, ledger] = await Promise.all([
@@ -106,6 +109,7 @@ export async function prepareCall(
     ),
     expires: expiration,
     preparedAt: Date.now(),
+    resources: result.transactionData,
   };
 }
 
@@ -165,6 +169,16 @@ export function signatureValue(assertion: Assertion): ScVal {
   ]);
 }
 
+/** Attaches the signature to the call. */
+export function signedOperation(prepared: PreparedCall, assertion: Assertion) {
+  const signed = withCredentials(
+    prepared.entry,
+    addressCredentials(prepared.entry).signatureExpirationLedger,
+    signatureValue(assertion),
+  );
+  return Operation.invokeHostFunction({ func: prepared.func, auth: [signed] });
+}
+
 /**
  * Attaches the signature and sends the call. `payer` pays the fee; its own
  * signature gives it no right over the wallet.
@@ -180,14 +194,9 @@ export function submitCall(
   payer: Keypair,
   beforeSend: (hash: string) => void,
 ): Promise<string> {
-  const signed = withCredentials(
-    prepared.entry,
-    addressCredentials(prepared.entry).signatureExpirationLedger,
-    signatureValue(assertion),
-  );
   return submitContractCall(
     payer,
-    Operation.invokeHostFunction({ func: prepared.func, auth: [signed] }),
+    signedOperation(prepared, assertion),
     beforeSend,
   );
 }

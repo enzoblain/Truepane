@@ -98,6 +98,19 @@ export async function registerCredential(
   const extensions: AuthenticationExtensionsClientInputs & PaymentExtension = {
     payment: { isPayment: true },
   };
+  return createPasskey(name, extensions);
+}
+
+/**
+ * Creates a passkey for this site. Must be called from a click.
+ *
+ * @throws DOMException when the prompt is cancelled or refused.
+ * @throws Error when the authenticator does not return a P-256 key.
+ */
+export async function createPasskey(
+  name: string,
+  extensions: AuthenticationExtensionsClientInputs = {},
+): Promise<StoredCredential> {
   const credential = (await navigator.credentials.create({
     publicKey: {
       rp: { id: location.hostname, name: "Truepane" },

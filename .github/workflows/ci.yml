@@ -88,6 +88,25 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Replay script: static checks and unit tests. The testnet run is manual.
+  scripts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
   # Smart contracts: static checks, tests and the WebAssembly build.
   soroban:
     runs-on: ubuntu-latest
@@ -132,7 +151,7 @@ jobs:
   # cancelled; skipped jobs (unchanged components, pr-title on push) pass.
   ci:
     if: always()
-    needs: [pr-title, secrets, web, soroban]  # add every component job
+    needs: [pr-title, secrets, web, scripts, soroban]  # add every component job
     runs-on: ubuntu-latest
     steps:
       - name: Check every job passed or was skipped
