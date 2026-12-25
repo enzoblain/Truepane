@@ -1,7 +1,12 @@
+import {
+  checkSupport,
+  openDialog,
+  registerCredential,
+} from "../src/spc/browser";
 import { fromBase64Url } from "../src/spc/encoding";
 import { type Check, verifyAssertion } from "../src/spc/verify";
-import { CASES, type DialogCase, TOTAL } from "./cases";
-import { checkSupport, openDialog, registerCredential } from "./dialog";
+import { find, say } from "../src/ui/dom";
+import { CASES, type DialogCase, requestFor, TOTAL } from "./cases";
 import {
   exportJson,
   loadState,
@@ -10,8 +15,6 @@ import {
   toSample,
   type Visibility,
 } from "./samples";
-
-type Tone = "success" | "error" | "neutral";
 
 const VISIBILITY: readonly { value: Visibility; label: string }[] = [
   { value: "all", label: "Every character" },
@@ -23,45 +26,9 @@ const state = loadState();
 let supported = false;
 let busy = false;
 
-/** Finds an element the page cannot work without. */
-function find<T extends Element = HTMLElement>(
-  selector: string,
-  root: ParentNode = document,
-): T {
-  const element = root.querySelector<T>(selector);
-  if (!element) throw new Error(`Missing element: ${selector}`);
-  return element;
-}
-
 const registerButton = find<HTMLButtonElement>("#register");
 const registerMessage = find("#register-message");
 const exportMessage = find("#export-message");
-
-/** Shows a message, with technical details to copy rather than to read. */
-function say(
-  element: HTMLElement,
-  text: string,
-  tone: Tone = "neutral",
-  details?: string,
-) {
-  element.dataset.tone = tone;
-  element.textContent = text;
-  if (!details) return;
-  const copy = document.createElement("button");
-  copy.type = "button";
-  copy.className = "secondary copy-details";
-  copy.textContent = "Copy error details";
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(`${details}\n${navigator.userAgent}`);
-      copy.textContent = "Error details copied";
-    } catch {
-      // Without clipboard access, showing the text is the only way to pass it on.
-      copy.replaceWith(details);
-    }
-  });
-  element.append(copy);
-}
 
 /** Saves the page state and reports a refusal next to the export buttons. */
 function save() {
@@ -226,7 +193,10 @@ function createCase(dialogCase: DialogCase): Element {
     withPrompt(message, "The payment dialog", async () => {
       const { credential } = state;
       if (!credential) return;
-      const confirmation = await openDialog(dialogCase, credential);
+      const confirmation = await openDialog(
+        requestFor(dialogCase),
+        credential.id,
+      );
       const checks = await verifyAssertion(
         confirmation.assertion,
         fromBase64Url(credential.publicKeySpki),
@@ -269,7 +239,7 @@ function createCase(dialogCase: DialogCase): Element {
 
 registerButton.addEventListener("click", () =>
   withPrompt(registerMessage, "Registration", async () => {
-    state.credential = await registerCredential();
+    state.credential = await registerCredential("Dialog test");
     save();
     say(
       registerMessage,

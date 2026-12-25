@@ -5,11 +5,12 @@ What the browser's payment dialog shows and signs, and the format Truepane's con
 | Part | State |
 |---|---|
 | Field names, order and escaping | Read in the specification and in Chrome's source, linked below |
-| Test page and local verification | Built, tested with **generated** signatures |
-| What the real dialog shows and signs | **Pending**: not opened yet (roadmap task T1b) |
+| Test page and local verification | Built, tested with **generated** signatures and [samples from Chromium code](#samples-from-chromium-code-t1d) |
+| Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d), not yet in Google Chrome or Edge |
+| What the real dialog shows, and a real fingerprint | **Pending**: roadmap task T1b |
 | Payee format | **Provisional** until T1b |
 
-No sample in this repository was captured from a real dialog. Everything under [`web/src/spc/`](../web/src/spc/) named `test-assertion` or `*.test.ts` uses throwaway keys and generated text.
+No sample in this repository comes from a dialog that a person saw. Those in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json) were signed by real Chromium code with automatic approval; every other test uses throwaway keys and generated text.
 
 ## Sources
 
@@ -88,7 +89,30 @@ Two optional parts come **after** everything the user saw:
 
 The scan needs one pass, a depth counter and no JSON parser. It does not prove that a skipped value is valid JSON, and does not need to: the browser wrote it, the signature covers it, and no decision depends on it.
 
-[`client-data.ts`](../web/src/spc/client-data.ts) implements steps 1 to 3 in TypeScript, and its tests list accepted and refused endings.
+The rule is implemented twice: [`dialog.rs`](../soroban/wallet/src/dialog.rs) in the contract, which also refuses a text over 2,048 bytes, and [`client-data.ts`](../web/src/spc/client-data.ts) in the web app. Both are tested on the same generated examples, [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), and on the samples below.
+
+## Samples from Chromium code (T1d)
+
+On 2026-12-25 the test page ran in Chromium 159.0.8154.112 code (Helium 0.23.4.1 on macOS), headless, with the approval automated (`Page.setSPCTransactionMode`), a virtual authenticator and a throwaway key. Helium turns these payment APIs off, so the run enabled them with `--enable-features=SecurePaymentConfirmationBrowser,WebPayments`. It signed 12 payments, and all passed every check of the page. Five are kept in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json):
+
+| Payee | Without the extra member | With it | Contract |
+|---|---|---|---|
+| Contact | Yes | Yes | Accepts |
+| Address split 28 + 28 | Yes | Yes | Accepts |
+| Full address on one line | Yes | Not captured | Refuses: it asks for the split form |
+
+The [contract's tests](../soroban/wallet/src/test/chromium.rs) use the captured key, authenticator data and signature, with the random challenge in place of the authorization hash. They also refuse each accepted sample for another amount or payee. The [web app's tests](../web/src/spc/chromium-samples.test.ts) accept all five and refuse altered copies.
+
+**This proves** that real Chromium code writes the text in the layout above, byte for byte, that the contract accepts the text and signature of the contact and split-address samples, and that the web app accepts all five. The contract refuses the full address on its text, before it checks the signature.
+
+**This does not prove:**
+
+- what the dialog displays, or whether an address is readable: nobody saw it;
+- that a real fingerprint reader or passkey provider works: the authenticator was virtual;
+- that Google Chrome or Edge behave the same: Helium is another build of Chromium;
+- anything about `browserBoundPublicKey`, which was in none of the 12 samples.
+
+The extra member was in 3 of the 12. Its URL reads `https://goo.gl.qjz9zk/yabPex` instead of `https://goo.gl/yabPex` because Helium's build rewrites Google domains. The bytes are kept as captured, since the signature covers them. The rule accepts both, as it does not compare this member's text.
 
 ## What the dialog shows
 
@@ -114,8 +138,21 @@ Read in the desktop source, **not yet observed**. From top to bottom, each row h
 | Unknown address | Characters 1 to 28 | `Payee address, second half` | Characters 29 to 56 |
 
 - The contract picks the row from its own contact list, never from the page.
+- The amount is written in full: at least two decimals, then only the zeros after the second decimal are dropped (`5.00`, `1.2345`, `0.0000001`). The dialog keeps up to [ten decimals](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/core/currency_formatter.cc), so tokens with more are refused.
 - The two rows cannot be confused, because the instrument name differs. A contact name must still never look like half an address.
 - `payeeOrigin` was rejected for the second half: the browser lowercases it and shows it as a website.
+
+### Messages that pay nothing (provisional)
+
+Changes to the wallet are approved in the same dialog. Their total is always `0.00` in `XXX`, the ISO 4217 code for "no currency". A payment is never zero and no token may use `XXX`, so neither can pass for the other.
+
+| Action | `payeeName` | `instrument.displayName` | `instrument.details` |
+|---|---|---|---|
+| Add a contact | `Add contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
+| Remove or cancel a contact | `Remove contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
+| Cancel a recovery | `Cancel recovery <YYYY-MM-DD>`, the UTC day it is ready | Destination, characters 1 to 28 | Destination, characters 29 to 56 |
+
+T1b must also open one of these: how Chrome shows a zero total in `XXX` has only been read in its source.
 
 **Fallback.** If T1b shows that 28 characters are also cut, payments go to contacts only. An unknown address then has to be added as a contact first, through a flow that does not depend on reading it in this dialog. If the full address is readable on one line, the split is dropped.
 

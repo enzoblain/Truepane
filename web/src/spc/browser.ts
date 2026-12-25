@@ -1,10 +1,11 @@
-import type { PaymentFields } from "../src/spc/client-data";
-import { fromBase64Url, toBase64Url, toBytes } from "../src/spc/encoding";
-import type { Assertion } from "../src/spc/verify";
-import { type DialogCase, TOTAL } from "./cases";
+/** The browser's side: registering a payment passkey and opening the dialog. */
+import type { PaymentFields } from "./client-data";
+import { fromBase64Url, toBase64Url, toBytes } from "./encoding";
+import type { Assertion } from "./verify";
 
 const METHOD = "secure-payment-confirmation";
-const TIMEOUT_MS = 5 * 60 * 1000;
+/** Shorter than the five minutes an authorization lives. */
+const TIMEOUT_MS = 3 * 60 * 1000;
 const ES256 = -7;
 
 // Secure Payment Confirmation is missing from TypeScript's DOM types.
@@ -77,22 +78,33 @@ export async function checkSupport(): Promise<Support> {
   };
 }
 
+/** Address of the icon the dialog shows, wherever the site is published. */
+export function iconUrl(): string {
+  return new URL(`${import.meta.env.BASE_URL}instrument.png`, location.origin)
+    .href;
+}
+
 /**
- * Creates a passkey that may be used in the payment dialog.
+ * Creates a passkey that may be used in the payment dialog. Must be called from
+ * a click.
+ *
+ * @param name how the browser and the system list the passkey
  * @throws DOMException when the prompt is cancelled or refused.
  * @throws Error when the authenticator does not return a P-256 key.
  */
-export async function registerCredential(): Promise<StoredCredential> {
+export async function registerCredential(
+  name: string,
+): Promise<StoredCredential> {
   const extensions: AuthenticationExtensionsClientInputs & PaymentExtension = {
     payment: { isPayment: true },
   };
   const credential = (await navigator.credentials.create({
     publicKey: {
-      rp: { id: location.hostname, name: "Truepane dialog test" },
+      rp: { id: location.hostname, name: "Truepane" },
       user: {
         id: crypto.getRandomValues(new Uint8Array(16)),
-        name: "Dialog test",
-        displayName: "Dialog test",
+        name,
+        displayName: name,
       },
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       // Only P-256: it is the one passkey curve a Stellar contract can verify.
@@ -126,35 +138,22 @@ export async function registerCredential(): Promise<StoredCredential> {
 }
 
 /**
- * Opens the payment dialog. Must be called from a click.
+ * Opens the payment dialog. Must be called from a click, with nothing to wait
+ * for in between: the browser refuses to open it otherwise.
+ *
  * @throws DOMException when the dialog is cancelled or cannot open.
  */
 export async function openDialog(
-  dialogCase: DialogCase,
-  credential: StoredCredential,
+  requested: PaymentFields,
+  credentialId: string,
 ): Promise<Confirmation> {
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const requested: PaymentFields = {
-    challenge: toBase64Url(challenge),
-    origin: location.origin,
-    rpId: location.hostname,
-    payeeName: dialogCase.payeeName,
-    total: TOTAL,
-    instrument: {
-      icon: new URL(
-        `${import.meta.env.BASE_URL}instrument.png`,
-        location.origin,
-      ).href,
-      ...dialogCase.instrument,
-    },
-  };
   const request = new PaymentRequest(
     [
       {
         supportedMethods: METHOD,
         data: {
-          challenge,
-          credentialIds: [fromBase64Url(credential.id)],
+          challenge: fromBase64Url(requested.challenge),
+          credentialIds: [fromBase64Url(credentialId)],
           rpId: requested.rpId,
           payeeName: requested.payeeName,
           instrument: requested.instrument,

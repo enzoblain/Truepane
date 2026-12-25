@@ -14,13 +14,21 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e:testnet": "node e2e/testnet.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@types/node": "22.20.8",
+    "happy-dom": "21.0.4",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "overrides": {
+    "axios": "1.22.0"
   }
 }

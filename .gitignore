@@ -42,6 +42,7 @@ test-ledger/
 .sui/
 
 # Tests and coverage
+test_snapshots/
 coverage/
 .nyc_output/
 .pytest_cache/

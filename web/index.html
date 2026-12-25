@@ -3,18 +3,368 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A Stellar smart wallet that only pays what the browser's payment dialog showed you."
+    />
     <title>Truepane</title>
     <link rel="icon" href="/instrument.png" />
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <main>
-      <h1>Truepane</h1>
-      <p>
-        A Stellar smart wallet that only pays what you actually saw. The wallet is not built yet; the
-        payment dialog test is ready.
-      </p>
-      <p><a class="action" href="spike/">Open the payment dialog test</a></p>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="top">
+      <div>
+        <a class="brand" href="./">Truepane</a>
+        <span class="hint">Stellar testnet: nothing here has any value</span>
+      </div>
+    </header>
+
+    <main id="main">
+      <noscript>
+        <p>Truepane needs JavaScript to open the browser's payment dialog and to talk to Stellar.</p>
+      </noscript>
+
+      <div id="start" hidden>
+        <h1>A wallet that only pays what you saw</h1>
+        <p>
+          Your browser shows each payment in its own dialog, which this page cannot draw or change.
+          The wallet is a contract that refuses any payment the dialog did not show.
+        </p>
+        <p id="support" class="message" role="status"></p>
+
+        <section aria-labelledby="create-title">
+          <h2 id="create-title">Create a test wallet</h2>
+          <form id="create-form" novalidate>
+            <p>
+              It takes one fingerprint or device password and about 30 seconds. You get 1,000 test
+              USD, 10,000 test XLM and an example payee named Karim.
+            </p>
+            <details>
+              <summary>Choose the recovery address</summary>
+              <fieldset>
+                <legend>Who can move the funds if you lose your passkey?</legend>
+                <p class="hint">
+                  This address can announce a move of the funds. You then have one day to cancel it.
+                  It cannot be changed later.
+                </p>
+                <label class="choice">
+                  <input type="radio" name="recovery" id="recovery-new" value="new" checked />
+                  A new recovery key, for you to save before the wallet is created
+                </label>
+                <label class="choice">
+                  <input type="radio" name="recovery" id="recovery-own" value="own" />
+                  An address I already have
+                </label>
+                <div class="field" id="recovery-field" hidden>
+                  <label for="recovery-address">Recovery address</label>
+                  <input
+                    id="recovery-address"
+                    class="address"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    aria-describedby="recovery-address-hint recovery-address-error"
+                  />
+                  <p id="recovery-address-hint" class="hint">
+                    An address starting with G or C that can sign on testnet.
+                  </p>
+                  <p id="recovery-address-error" class="field-error" role="alert"></p>
+                </div>
+              </fieldset>
+            </details>
+            <div class="actions">
+              <button type="submit" id="create">Create test wallet</button>
+            </div>
+          </form>
+          <div id="recovery-key" class="panel" hidden>
+            <h3 id="recovery-key-title" tabindex="-1">Save your recovery key first</h3>
+            <p>
+              If you lose the passkey, this key can move the funds after one day. This page never
+              stores it and shows it only now. It is useless without the wallet's address, so keep
+              both together.
+            </p>
+            <p>
+              This app can cancel a recovery, but not start or finish one: that takes the
+              <a
+                href="https://github.com/enzoblain/Truepane/blob/main/web/README.md#recovering-a-wallet"
+                target="_blank"
+                rel="noreferrer"
+                >Stellar command line</a
+              >.
+            </p>
+            <dl id="recovery-shown" tabindex="-1" hidden>
+              <dt>Recovery key</dt>
+              <dd><code id="recovery-secret"></code></dd>
+              <dt>Wallet address</dt>
+              <dd class="address" id="recovery-wallet"></dd>
+            </dl>
+            <div class="actions">
+              <button type="button" id="download-key" class="secondary">Download recovery file</button>
+              <button type="button" id="copy-key" class="secondary">Copy key and address</button>
+              <button type="button" id="show-key" class="secondary">Show recovery key</button>
+            </div>
+            <p id="key-message" class="message" role="status"></p>
+            <form id="key-form" novalidate>
+              <label class="choice">
+                <input type="checkbox" id="key-saved" aria-describedby="key-saved-error" />
+                I saved the recovery key and the wallet address
+              </label>
+              <p id="key-saved-error" class="field-error" role="alert"></p>
+              <div class="actions">
+                <button type="submit" id="key-continue">Create the wallet with this key</button>
+              </div>
+            </form>
+          </div>
+          <ol id="steps" class="steps" hidden></ol>
+          <p id="create-message" class="message" role="status"></p>
+        </section>
+
+        <section aria-labelledby="look-title">
+          <h2 id="look-title">Look at a wallet</h2>
+          <p>
+            Any browser can read a wallet on testnet. The
+            <a href="?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X">example wallet</a> has already paid, and
+            <a
+              href="https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md"
+              target="_blank"
+              rel="noreferrer"
+              >its transactions</a
+            >
+            include two lies the contract refused. A script generated its signatures: no
+            payment dialog was opened.
+          </p>
+          <form id="look-form" novalidate>
+            <div class="field">
+              <label for="look-id">Wallet contract ID</label>
+              <input
+                id="look-id"
+                class="address"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                aria-describedby="look-id-hint look-id-error"
+              />
+              <p id="look-id-hint" class="hint">56 characters, starting with C.</p>
+              <p id="look-id-error" class="field-error" role="alert"></p>
+            </div>
+            <div class="actions">
+              <button type="submit" class="secondary">Open wallet</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div id="wallet" hidden>
+        <h1 id="wallet-title" tabindex="-1">Test wallet</h1>
+        <p id="wallet-id" class="address"></p>
+        <p id="wallet-note" class="message" hidden></p>
+        <p id="wallet-message" class="message" role="status"></p>
+        <div id="wallet-loading" class="rows panel" aria-hidden="true">
+          <div class="placeholder"></div>
+          <div class="placeholder"></div>
+        </div>
+        <div class="actions" id="wallet-retry" hidden>
+          <button type="button" id="retry" class="secondary">Try again</button>
+          <button type="button" id="forget-gone" class="secondary danger" hidden>
+            Remove wallet from this browser
+          </button>
+          <a class="action secondary" href="./" id="wallet-leave">Go to the start page</a>
+        </div>
+
+        <div id="recovery-alert" class="panel alert" hidden>
+          <h2>A recovery is in progress</h2>
+          <p id="recovery-alert-text" role="alert"></p>
+          <div class="actions">
+            <button type="button" id="cancel-recovery">Cancel recovery</button>
+          </div>
+          <p id="cancel-message" class="message" role="status"></p>
+        </div>
+
+        <div id="wallet-body">
+          <section aria-labelledby="balance-title">
+            <h2 id="balance-title">Balance</h2>
+            <ul id="balances" class="rows panel"></ul>
+            <p class="hint">
+              Test tokens without value. The USD here is neither USDC nor dollars.
+            </p>
+          </section>
+
+          <section id="pay" aria-labelledby="pay-title" hidden>
+            <h2 id="pay-title">Pay</h2>
+            <form id="pay-form" novalidate>
+              <div class="field">
+                <label for="pay-to">Pay to</label>
+                <select id="pay-to" aria-describedby="pay-to-error"></select>
+                <p id="pay-to-error" class="field-error" role="alert"></p>
+              </div>
+              <div class="field" id="pay-address-field">
+                <label for="pay-address">Stellar address</label>
+                <input
+                  id="pay-address"
+                  class="address"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  aria-describedby="pay-address-hint pay-address-error"
+                />
+                <p id="pay-address-hint" class="hint">
+                  The payment dialog will show it in two halves, for you to compare.
+                </p>
+                <p id="pay-address-error" class="field-error" role="alert"></p>
+              </div>
+              <div class="pair">
+                <div class="field">
+                  <label for="pay-amount">Amount</label>
+                  <input
+                    id="pay-amount"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder="5.00"
+                    aria-describedby="pay-amount-error"
+                  />
+                </div>
+                <div class="field">
+                  <label for="pay-token">Token</label>
+                  <select id="pay-token" aria-describedby="pay-token-error"></select>
+                </div>
+                <p id="pay-amount-error" class="field-error" role="alert"></p>
+                <p id="pay-token-error" class="field-error" role="alert"></p>
+              </div>
+              <div class="actions">
+                <button type="submit" id="pay-review">Review payment</button>
+                <button type="button" id="pay-example" class="secondary">
+                  Fill in 5 USD to Karim
+                </button>
+              </div>
+              <p id="pay-message" class="message" role="status"></p>
+            </form>
+          </section>
+
+          <section aria-labelledby="contacts-title">
+            <h2 id="contacts-title">Contacts</h2>
+            <p id="contacts-intro">
+              The payment dialog shows a contact by name instead of an address. A new contact takes
+              effect after <span id="contact-delay"></span>, so that one added behind your back can
+              still be removed.
+            </p>
+            <div id="contacts-empty" class="panel">
+              <h3>No contacts yet</h3>
+              <p>Add someone you pay, and check their address only once.</p>
+            </div>
+            <ul id="contacts" class="rows panel" hidden></ul>
+            <p id="contacts-message" class="message" role="status"></p>
+            <form id="contact-form" novalidate hidden>
+              <h3>Add a contact</h3>
+              <div class="field">
+                <label for="contact-name">Name</label>
+                <input
+                  id="contact-name"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-describedby="contact-name-hint contact-name-error"
+                />
+                <p id="contact-name-hint" class="hint">1 to 16 letters, A to Z.</p>
+                <p id="contact-name-error" class="field-error" role="alert"></p>
+              </div>
+              <div class="field">
+                <label for="contact-address">Stellar address of the contact</label>
+                <input
+                  id="contact-address"
+                  class="address"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  aria-describedby="contact-address-error"
+                />
+                <p id="contact-address-error" class="field-error" role="alert"></p>
+              </div>
+              <div class="actions">
+                <button type="submit" id="contact-review">Review contact</button>
+                <button type="button" id="contact-example" class="secondary">
+                  Fill in Karim's test address
+                </button>
+              </div>
+              <p id="contact-message" class="message" role="status"></p>
+            </form>
+          </section>
+
+          <section id="activity-section" aria-labelledby="activity-title" hidden>
+            <h2 id="activity-title">Transactions from this browser</h2>
+            <p class="hint">
+              Not a full history: only the last 20 sent from here. For the others, open the wallet's
+              address at the top of the page.
+            </p>
+            <ul id="activity" class="rows panel"></ul>
+          </section>
+
+          <section aria-labelledby="recovery-title">
+            <h2 id="recovery-title">Recovery</h2>
+            <p id="recovery-text"></p>
+            <p>
+              <a
+                href="https://github.com/enzoblain/Truepane/blob/main/web/README.md#recovering-a-wallet"
+                target="_blank"
+                rel="noreferrer"
+                >Read how to recover a wallet</a
+              >
+            </p>
+            <dl>
+              <dt>State</dt>
+              <dd id="recovery-state"></dd>
+              <dt>Recovery address</dt>
+              <dd id="recovery-link" class="address"></dd>
+              <dt>Time to cancel</dt>
+              <dd id="recovery-delay"></dd>
+            </dl>
+          </section>
+
+          <section id="browser-section" aria-labelledby="browser-title" hidden>
+            <h2 id="browser-title">In this browser</h2>
+            <p>
+              A throwaway testnet account made here (<span id="payer-link"></span>) pays the fees and issued the test USD. It can issue more of it, but it cannot
+              move, freeze or approve anything for the wallet. Its key is kept in this browser's
+              storage.
+            </p>
+            <div class="actions">
+              <button type="button" id="forget" class="secondary danger">
+                Remove wallet from this browser
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
+
+    <footer class="bottom">
+      <div>
+        <a href="https://github.com/enzoblain/Truepane">Read the source code</a>
+        <a href="spike/">Test the payment dialog alone</a>
+      </div>
+    </footer>
+
+    <dialog id="review" aria-labelledby="review-title" aria-describedby="review-intro">
+      <h2 id="review-title">Check this approval</h2>
+      <p id="review-intro">
+        Your browser will open its own dialog. Confirm there only if it shows exactly these lines.
+      </p>
+      <dl id="review-lines" class="panel"></dl>
+      <p id="review-total-hint" class="hint"></p>
+      <p id="review-message" class="message" role="status"></p>
+      <div class="actions end">
+        <button type="button" id="review-close" class="secondary">Cancel</button>
+        <button type="button" id="review-confirm">Open payment dialog</button>
+      </div>
+    </dialog>
+
+    <dialog id="forget-dialog" role="alertdialog" aria-labelledby="forget-title" aria-describedby="forget-text">
+      <h2 id="forget-title">Remove this wallet from the browser?</h2>
+      <p id="forget-text"></p>
+      <div class="actions end">
+        <button type="button" id="forget-cancel" class="secondary">Keep wallet</button>
+        <button type="button" id="forget-confirm" class="danger">Remove wallet</button>
+      </div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

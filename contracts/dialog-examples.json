@@ -1,0 +1,497 @@
+{
+  "note": "GENERATED from the layout in docs/dialog-spike.md. Nothing here was captured from a browser. Addresses belong to no one; amounts are in units of 0.0000001. Each edit replaces one part of an accepted text; its error is the contract's, or null when the text is still accepted.",
+  "authorizationHash": "0707070707070707070707070707070707070707070707070707070707070707",
+  "site": {
+    "origin": "http://localhost:5173",
+    "rpId": "localhost",
+    "icon": "http://localhost:5173/instrument.png"
+  },
+  "contact": {
+    "name": "Karim",
+    "address": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ"
+  },
+  "accepted": [
+    {
+      "name": "payment to a contact",
+      "call": {
+        "function": "transfer",
+        "to": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
+        "amount": "50000000"
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "Karim",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}}}"
+    },
+    {
+      "name": "payment to an unknown address",
+      "call": {
+        "function": "transfer",
+        "to": "GCEEIVLY2MKLOO4JMYIOH5VDOPPGF4BB65NMR6LACMJSNK3A6M4NMU5H",
+        "amount": "5000000000"
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "GCEEIVLY2MKLOO4JMYIOH5VDOPPG",
+        "total": {
+          "value": "500.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "Payee address, second half",
+          "details": "F4BB65NMR6LACMJSNK3A6M4NMU5H"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"GCEEIVLY2MKLOO4JMYIOH5VDOPPG\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"500.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"Payee address, second half\",\"details\":\"F4BB65NMR6LACMJSNK3A6M4NMU5H\"}}}"
+    },
+    {
+      "name": "smallest amount",
+      "call": {
+        "function": "transfer",
+        "to": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
+        "amount": "1"
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "Karim",
+        "total": {
+          "value": "0.0000001",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"0.0000001\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}}}"
+    },
+    {
+      "name": "amount with every decimal",
+      "call": {
+        "function": "transfer",
+        "to": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
+        "amount": "12345678901234567"
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "Karim",
+        "total": {
+          "value": "1234567890.1234567",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"1234567890.1234567\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}}}"
+    },
+    {
+      "name": "amount with one zero dropped",
+      "call": {
+        "function": "transfer",
+        "to": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
+        "amount": "12345000"
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "Karim",
+        "total": {
+          "value": "1.2345",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"1.2345\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}}}"
+    },
+    {
+      "name": "new contact",
+      "call": {
+        "function": "add_contact",
+        "name": "Lea",
+        "address": "CC5JYXZR4YMBFKZ2WXJT3ZAZOAKPFQR2RYVJFTV4UQDCFRHSF5OE5DRO",
+        "revision": "14507846105731229531"
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "Add contact Lea",
+        "total": {
+          "value": "0.00",
+          "currency": "XXX"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "CC5JYXZR4YMBFKZ2WXJT3ZAZOAKP",
+          "details": "FQR2RYVJFTV4UQDCFRHSF5OE5DRO"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Add contact Lea\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"0.00\",\"currency\":\"XXX\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"CC5JYXZR4YMBFKZ2WXJT3ZAZOAKP\",\"details\":\"FQR2RYVJFTV4UQDCFRHSF5OE5DRO\"}}}"
+    },
+    {
+      "name": "removed contact",
+      "call": {
+        "function": "remove_contact",
+        "address": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
+        "revision": "14507846105731229531"
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "Remove contact Karim",
+        "total": {
+          "value": "0.00",
+          "currency": "XXX"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "GAURU36VE7SI6CIM35PVFC5P5IBR",
+          "details": "4VAMNNKDF7YPGFDY2COQL3ZAM2JJ"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Remove contact Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"0.00\",\"currency\":\"XXX\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"GAURU36VE7SI6CIM35PVFC5P5IBR\",\"details\":\"4VAMNNKDF7YPGFDY2COQL3ZAM2JJ\"}}}"
+    },
+    {
+      "name": "cancelled recovery",
+      "call": {
+        "function": "cancel_recovery",
+        "to": "GCEEIVLY2MKLOO4JMYIOH5VDOPPGF4BB65NMR6LACMJSNK3A6M4NMU5H",
+        "readyAt": 1798578000
+      },
+      "fields": {
+        "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+        "origin": "http://localhost:5173",
+        "rpId": "localhost",
+        "payeeName": "Cancel recovery 2026-12-29",
+        "total": {
+          "value": "0.00",
+          "currency": "XXX"
+        },
+        "instrument": {
+          "icon": "http://localhost:5173/instrument.png",
+          "displayName": "GCEEIVLY2MKLOO4JMYIOH5VDOPPG",
+          "details": "F4BB65NMR6LACMJSNK3A6M4NMU5H"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Cancel recovery 2026-12-29\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"0.00\",\"currency\":\"XXX\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"GCEEIVLY2MKLOO4JMYIOH5VDOPPG\",\"details\":\"F4BB65NMR6LACMJSNK3A6M4NMU5H\"}}}"
+    }
+  ],
+  "edits": [
+    {
+      "name": "Chromium's added member",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"other_keys_can_be_added_here\":\"do not compare clientDataJSON against a template. See https://goo.gl/yabPex\"}",
+      "error": null
+    },
+    {
+      "name": "a browser-bound key",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "},\"browserBoundPublicKey\":\"pQECAyYgASFYIA\"}}",
+      "error": null
+    },
+    {
+      "name": "a browser-bound key and an added member",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "},\"browserBoundPublicKey\":\"pQECAyYgASFYIA\"},\"other_keys_can_be_added_here\":\"do not compare clientDataJSON against a template. See https://goo.gl/yabPex\"}",
+      "error": null
+    },
+    {
+      "name": "an added member of any type",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"later\":{\"payment\":[1,\"}\\\"\"]},\"b\":true}",
+      "error": null
+    },
+    {
+      "name": "no logo list",
+      "base": "payment to a contact",
+      "find": ",\"paymentEntitiesLogos\":[]",
+      "replace": "",
+      "error": null
+    },
+    {
+      "name": "an ordinary passkey prompt",
+      "base": "payment to a contact",
+      "find": "payment.get",
+      "replace": "webauthn.get",
+      "error": "WrongType"
+    },
+    {
+      "name": "another authorization",
+      "base": "payment to a contact",
+      "find": "\"challenge\":\"B",
+      "replace": "\"challenge\":\"C",
+      "error": "WrongChallenge"
+    },
+    {
+      "name": "another site",
+      "base": "payment to a contact",
+      "find": "\"origin\":\"http://localhost:5173\"",
+      "replace": "\"origin\":\"https://evil.example\"",
+      "error": "WrongOrigin"
+    },
+    {
+      "name": "a frame",
+      "base": "payment to a contact",
+      "find": "\"crossOrigin\":false",
+      "replace": "\"crossOrigin\":true",
+      "error": "WrongOrigin"
+    },
+    {
+      "name": "another top origin",
+      "base": "payment to a contact",
+      "find": "\"topOrigin\":\"http://localhost:5173\"",
+      "replace": "\"topOrigin\":\"https://evil.example\"",
+      "error": "WrongOrigin"
+    },
+    {
+      "name": "another relying party",
+      "base": "payment to a contact",
+      "find": "\"rpId\":\"localhost\"",
+      "replace": "\"rpId\":\"evil.example\"",
+      "error": "WrongRelyingParty"
+    },
+    {
+      "name": "another contact",
+      "base": "payment to a contact",
+      "find": "Karim",
+      "replace": "Karin",
+      "error": "WrongPayee"
+    },
+    {
+      "name": "a longer payee",
+      "base": "payment to a contact",
+      "find": "Karim",
+      "replace": "Karim B",
+      "error": "WrongPayee"
+    },
+    {
+      "name": "a name instead of an unknown address",
+      "base": "payment to an unknown address",
+      "find": "GCEEIVLY2MKLOO4JMYIOH5VDOPPG",
+      "replace": "Karim",
+      "error": "WrongPayee"
+    },
+    {
+      "name": "another first half",
+      "base": "payment to an unknown address",
+      "find": "GCEEIVLY2MKLOO4JMYIOH5VDOPPG",
+      "replace": "GAURU36VE7SI6CIM35PVFC5P5IBR",
+      "error": "WrongPayee"
+    },
+    {
+      "name": "another second half",
+      "base": "payment to an unknown address",
+      "find": "F4BB65NMR6LACMJSNK3A6M4NMU5H",
+      "replace": "4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
+      "error": "WrongInstrument"
+    },
+    {
+      "name": "a payee origin",
+      "base": "payment to a contact",
+      "find": "\"payeeName\":\"Karim\"",
+      "replace": "\"payeeName\":\"Karim\",\"payeeOrigin\":\"https://a.example\"",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "another amount",
+      "base": "payment to a contact",
+      "find": "\"5.00\"",
+      "replace": "\"500.00\"",
+      "error": "WrongAmount"
+    },
+    {
+      "name": "the same amount written differently",
+      "base": "payment to a contact",
+      "find": "\"5.00\"",
+      "replace": "\"5.0\"",
+      "error": "WrongAmount"
+    },
+    {
+      "name": "a rounded amount",
+      "base": "payment to an unknown address",
+      "find": "\"500.00\"",
+      "replace": "\"500\"",
+      "error": "WrongAmount"
+    },
+    {
+      "name": "another currency",
+      "base": "payment to a contact",
+      "find": "\"USD\"",
+      "replace": "\"EUR\"",
+      "error": "WrongAmount"
+    },
+    {
+      "name": "another instrument name",
+      "base": "payment to a contact",
+      "find": "Truepane wallet",
+      "replace": "Refund to you",
+      "error": "WrongInstrument"
+    },
+    {
+      "name": "another icon",
+      "base": "payment to a contact",
+      "find": "instrument.png",
+      "replace": "refund.png",
+      "error": "WrongInstrument"
+    },
+    {
+      "name": "a missing icon",
+      "base": "payment to a contact",
+      "find": "http://localhost:5173/instrument.png\",\"displayName",
+      "replace": "\",\"displayName",
+      "error": "WrongInstrument"
+    },
+    {
+      "name": "other instrument details",
+      "base": "payment to a contact",
+      "find": "Stellar testnet",
+      "replace": "Nothing is paid",
+      "error": "WrongInstrument"
+    },
+    {
+      "name": "no instrument details",
+      "base": "payment to a contact",
+      "find": ",\"details\":\"Stellar testnet\"",
+      "replace": "",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a logo",
+      "base": "payment to a contact",
+      "find": "\"paymentEntitiesLogos\":[]",
+      "replace": "\"paymentEntitiesLogos\":[{\"url\":\"\",\"label\":\"x\"}]",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "an unknown member in payment",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "},\"payeeNote\":\"Refund to you\"}}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "an unknown member after the key",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "},\"browserBoundPublicKey\":\"pQECAyYgASFYIA\",\"payeeNote\":\"Refund\"}}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a key with another character",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "},\"browserBoundPublicKey\":\"a.b\"}}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "an empty key",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "},\"browserBoundPublicKey\":\"\"}}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a second payment",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"payment\":{\"payeeName\":\"Mallory\"}}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a second payment after an added member",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"other_keys_can_be_added_here\":\"do not compare clientDataJSON against a template. See https://goo.gl/yabPex\",\"payment\":{}}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "an escaped payment name",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"pa\\u0079ment\":{}}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a second challenge",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"challenge\":\"x\"}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a second top origin",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"topOrigin\":\"https://a.example\"}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a member without a value",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"later\":}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a stray bracket",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"later\":1]}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "an unclosed string",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}},\"later\":\"x}",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "text after the end",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}}} ",
+      "error": "UnexpectedMember"
+    },
+    {
+      "name": "a cut text",
+      "base": "payment to a contact",
+      "find": "}}}",
+      "replace": "}}",
+      "error": "UnexpectedMember"
+    }
+  ]
+}
