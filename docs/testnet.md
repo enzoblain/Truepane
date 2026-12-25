@@ -45,6 +45,8 @@ In this order, on the first wallet:
 | 12:50:04 | Start a recovery | — | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/e5dd5a0e59a4ed4bb5c8b7f131c820b210fa292f53d266cd2c31d3fe3e6a78b1) |
 | 12:50:09 | The owner cancels it | `Cancel recovery 2026-12-25`, the destination, `0.00 XXX` | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/e7b9ec53fbc4845e63ed174c01e730c9c7523ed443097f16919f742572e4ff1f) |
 
+**Why the second transaction cost 23.28 XLM.** The network's receipt counts 23.2752 XLM of its [fee](https://stellar.expert/explorer/testnet/tx/5815a1fa29fd312b5472d8744e7a47b82a5bbe9e6db50694b07d4d0310facce2) as storage rent. An approved call renews the wallet and its code when less than 30 days are left, up to 90 days ([`storage.rs`](../soroban/wallet/src/storage.rs)). This was the first one, just after the code was installed, and it extended both by 1.43 million ledgers, about 83 days. The payment to Karim below cost 0.0012 XLM. Every wallet shares the same code, so one renewal serves them all, but the call that triggers it pays for everyone.
+
 On the second wallet:
 
 | Time (UTC) | Call | Expected | Observed |
@@ -70,7 +72,9 @@ The kept approval was sent the same way, with the resources of a simulation made
 
 ## Through the web app
 
-[`web/e2e/testnet.mjs`](../web/e2e/testnet.mjs) clicked through the real pages on 2026-12-25, in Helium 0.23.4.1 (Chromium 159), headless.
+[`web/e2e/testnet.mjs`](../web/e2e/testnet.mjs) clicked through the app's pages on 2026-12-25, in Helium 0.23.4.1 (Chromium 159), headless.
+
+**The pages came from a local copy**, served at `http://localhost:5174`, not from the public site. The signed texts name that origin. Creating a wallet and paying on <https://enzoblain.github.io/Truepane/> has not been tried yet.
 
 **The approval was automatic and the authenticator virtual.** The `clientDataJSON` and the signature come from real Chromium code, but the browser's test mode accepted each dialog and no one saw it. This proves neither what the dialog displays nor a fingerprint.
 
@@ -92,7 +96,7 @@ The wallet ended with 990 USD: two payments, no more. Before the creation, the p
 
 ## Hacked-page demo
 
-The same script then went through the [demo page](../web/README.md#hacked-page-demo), on 2026-12-25 with the same browser. **Here too the approval was automatic and the authenticator virtual**, for the payment dialog and for the ordinary passkey prompt.
+The same script then went through the [demo page](../web/README.md#hacked-page-demo), on 2026-12-25 with the same browser. **Here too the pages were a local copy, the approval automatic and the authenticator virtual**, for the payment dialog and for the ordinary passkey prompt.
 
 | What | Value |
 |---|---|
@@ -122,14 +126,14 @@ The lie was sent [without simulation](../web/demo/force.ts), with resources set 
 
 ### Read a signed text
 
-The explorer shows it in base64, as `client_data_json`. This prints it for the lie above, with Node.js alone; another hash works too:
+The explorer shows it in base64, as `client_data_json`. This prints it for the lie above, with Node.js alone. It also works for any other payment, contact change or cancelled recovery on this page, signed in a dialog, by a script or with an ordinary passkey:
 
 ```bash
-node -e 'fetch("https://horizon-testnet.stellar.org/transactions/" + process.argv[1]).then((r) => r.json()).then((t) => console.log(Buffer.from(t.envelope_xdr, "base64").toString("latin1").match(/{"type":.*?"instrument":{.*?}/)[0]))' \
+node -e 'fetch("https://horizon-testnet.stellar.org/transactions/" + process.argv[1]).then((r) => r.json()).then((t) => console.log(Buffer.from(t.envelope_xdr, "base64").toString("latin1").match(/{"type":[ -~]*}/)[0]))' \
   056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a
 ```
 
-It holds `"payeeName":"Karim"` and `"value":"5.00","currency":"USD"`, while the call transfers `5000000000` units, 500 USD, to `GC2F…WZRF`.
+It holds `"origin":"http://localhost:5174"`, the local copy, then `"payeeName":"Karim"` and `"value":"5.00","currency":"USD"`, while the call transfers `5000000000` units, 500 USD, to `GC2F…WZRF`.
 
 ### Lie first
 

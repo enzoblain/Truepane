@@ -2,12 +2,12 @@
 
 Who builds what, and when, until the Stellar Hacks: Full Orbit submission. Every agent picks its task here and works only on it.
 
-Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets: one Claude account is shared by four projects.
+Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets.
 
 ## Who is who
 | Person | Role | Claude accounts | Time zone | Owns (folders) |
 |--------|------|-----------------|-----------|----------------|
-| enzoblain | Decisions, device tests, accounts, submission | 1 (shared) | Europe/Paris | everything |
+| enzoblain | Decisions, device tests, accounts, submission | 1 | Europe/Paris | everything |
 
 ## Milestones
 | When | Milestone | Status |

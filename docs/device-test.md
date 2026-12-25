@@ -1,6 +1,6 @@
 # Test with the real dialog
 
-Two tests that need a person and a fingerprint: T1b records what the dialog shows and signs, T3b makes a first real payment. Together they take about 15 minutes. Everything is on testnet, with tokens that have no value.
+Two tests that need a person and a fingerprint. The [roadmap](roadmap.md) calls them T1b, which records what the dialog shows and signs, and T3b, which makes a first real payment on the public site. Together they take about 15 minutes. Everything is on testnet, with tokens that have no value.
 
 Do them in this order, in the same browser and profile: the passkeys stay in that profile.
 
@@ -30,6 +30,8 @@ Use **one** of these, on a Mac with Touch ID.
 
 The page must say **This browser can open the payment dialog.** If it does not, stop and note the message.
 
+**Each dialog closes by itself after three minutes.** If that happens, nothing is signed: open it again.
+
 When the browser asks where to save a passkey, choose this device or this browser's profile, not a phone or a security key.
 
 ## T1b: what the dialog shows
@@ -55,7 +57,7 @@ On the [payment dialog test](https://enzoblain.github.io/Truepane/spike/) page. 
 5. Open the contact dialog ten more times and confirm each one. Chromium adds an extra member to about one signature in five, and one of these should have it.
 6. Select **Download samples** and move `dialog-samples.json` to `~/truepane-test/results/`, with the screenshots.
 
-The file holds public keys, signatures, your notes and the browser version, and no private key.
+The file will be public. It holds the passkey's identifier and public key, the signed texts and signatures, your notes, the browser and system versions, and, if the browser adds them, a key bound to this browser and its signature. It holds no private key.
 
 ## T3b: a first real payment
 
@@ -89,12 +91,18 @@ Look at each screenshot first: no name, account, notification or other window sh
 
 Then update every place that says it has not been done:
 
-- [README.md](../README.md): the sentence above the evidence table, the first point of **Not done or simulated**, and the **Tested here** column of **Browser support**;
+- [README.md](../README.md): the sentence above the evidence table, the first two points of **Not done or simulated**, and the **Tested here** column of **Browser support**;
 - [submission.md](submission.md): **What is not done or simulated**;
 - [dialog-spike.md](dialog-spike.md): the table at the top, and **Payee format**, which stops being provisional;
-- [testnet.md](testnet.md): "none approved by a person" and "None shows what the dialog displays";
+- [testnet.md](testnet.md): "none approved by a person", "None shows what the dialog displays" and "has not been tried yet";
 - [roadmap.md](roadmap.md): rows T1b and T3b.
 
 If 28 characters are cut, payments must go to contacts only: see the fallback in [dialog-spike.md](dialog-spike.md#messages-that-pay-nothing-provisional).
 
-To remove everything: delete the wallet in the page (**Remove wallet from this browser**), the passkeys in the browser's settings, and `~/truepane-test`.
+To remove everything:
+
+1. On the wallet page, select **Remove wallet from this browser**.
+2. Delete the recovery file from the downloads folder: it holds a private key.
+3. In Chrome or Edge, delete the site's data for `enzoblain.github.io` in the browser's settings: the first step does not remove the samples and notes of the dialog test. It also clears what other sites at this address stored.
+4. Delete the passkeys for `enzoblain.github.io` in the browser's password manager.
+5. Delete `~/truepane-test`, which holds the Helium profile.

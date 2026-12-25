@@ -7,7 +7,7 @@ What the browser's payment dialog shows and signs, and the format Truepane's con
 | Field names, order and escaping | Read in the specification and in Chrome's source, linked below |
 | Test page and local verification | Built, tested with **generated** signatures and [samples from Chromium code](#samples-from-chromium-code-t1d) |
 | Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d), not yet in Google Chrome or Edge |
-| What the real dialog shows, and a real fingerprint | **Pending**: roadmap task T1b, [steps](device-test.md) |
+| What the real dialog shows, and a real fingerprint | **Pending**: T1b, the [roadmap](roadmap.md)'s name for a [test by a person](device-test.md) in the real dialog |
 | Payee format | **Provisional** until T1b |
 
 No sample in this repository comes from a dialog that a person saw. Those in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json) were signed by real Chromium code with automatic approval; every other test uses throwaway keys and generated text.
@@ -152,7 +152,7 @@ Changes to the wallet are approved in the same dialog. Their total is always `0.
 | Remove or cancel a contact | `Remove contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
 | Cancel a recovery | `Cancel recovery <YYYY-MM-DD>`, the UTC day it is ready | Destination, characters 1 to 28 | Destination, characters 29 to 56 |
 
-How Chrome shows a zero total in `XXX` has only been read in its source. [T3b](device-test.md#t3b-a-first-real-payment) opens one of these.
+How Chrome shows a zero total in `XXX` has only been read in its source. T3b, the [first payment by a person](device-test.md#t3b-a-first-real-payment), opens one of these.
 
 **Fallback.** If T1b shows that 28 characters are also cut, payments go to contacts only. An unknown address then has to be added as a contact first, through a flow that does not depend on reading it in this dialog. If the full address is readable on one line, the split is dropped.
 

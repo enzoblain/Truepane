@@ -26,7 +26,7 @@ The reader may have two minutes and no Chrome, so the proof comes first.
 4. **The problem**: who has it and why it matters.
 5. **How it works**: short, with one Mermaid diagram and what uses Stellar.
 6. **Not done or simulated**: the only place where the README states it.
-7. **Browser support**, then **Limits**.
+7. **Browser support**, **Limits**, then **Questions**.
 8. **Related projects**: what each does and what differs, checked in its code.
 9. **Run each part**, then **Repository map**.
 10. **License**.

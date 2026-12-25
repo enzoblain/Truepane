@@ -2,11 +2,19 @@
 
 > A Stellar smart wallet that only pays what you actually saw: the browser shows the payment, and the contract checks it.
 
+More precisely, the contract proves what the browser was asked to show, not what a person read.
+
 Built for **Stellar Hacks: Full Orbit**. It runs on testnet, with test tokens that have no value.
 
 ## Try it in under two minutes
 
-**1. Look at a refused lie, in any browser.** [This failed transaction](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) asked for 500 USD to a stranger (`5000000000`, with 7 decimals). The text signed for it says 5 USD to Karim, so the contract refused. The arrows beside the call open the details: error 147, `WrongPayee`. [One command](docs/testnet.md#read-a-signed-text) prints the signed text. The same attack [took 500 USD](https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc) from an ordinary passkey account.
+**1. Look at a refused lie, in any browser.**
+
+- Signed text: `Karim`, `USD 5.00`
+- Requested transfer: 500 USD to the attacker, `GC2FI3BJ54RISDDPESYBH6TEFFC5YL3365BR443PV5CTROQOH3NJWZRF`
+- Result: refused, error 147, `WrongPayee`
+
+[Open the failed transaction](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a). The arrows beside the call show the error. The amount reads `5000000000`, with 7 decimals. The explorer shortens the signed text, which is in base64: [one command](docs/testnet.md#read-a-signed-text) prints it whole. The same attack [took 500 USD](https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc) from an ordinary passkey account.
 
 **2. Replay it yourself, without a wallet or a special browser.** With [Node.js](https://nodejs.org) 22.12 or later:
 
@@ -15,13 +23,13 @@ git clone https://github.com/enzoblain/Truepane && cd Truepane
 npm --prefix scripts ci && npm --prefix scripts run replay
 ```
 
-In about a minute and a half, this creates a new wallet on testnet, then tries two honest payments and nine lies. It prints each expected and observed result, with its transaction.
+In about a minute and a half, this creates a new wallet on testnet, then tries two honest payments and nine lies. It prints each expected and observed result. Nine of the eleven cases have a transaction; the other two lies are refused in simulation and never sent.
 
-**3. Use the live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). Creating and paying need Chrome or Edge ([details](#browser-support)). Any browser can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
+**3. Use the live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). Creating and paying need Chrome or Edge ([details](#browser-support)), and have not been tried on the public site yet. In other browsers, the demo shows a recorded run. Any browser can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
 
 ## Evidence
 
-Who approved each one is in [Not done or simulated](#not-done-or-simulated): so far, never a person.
+No person has approved any of these yet; tests did, automatically. [Not done or simulated](#not-done-or-simulated) says how.
 
 | Claim | Proof |
 |---|---|
@@ -47,7 +55,7 @@ Who approved each one is in [Not done or simulated](#not-done-or-simulated): so 
 
 Stellar [smart wallets](https://developers.stellar.org/docs/build/guides/contract-accounts/smart-wallets) can be opened with a passkey. The passkey prompt says which site you are on, but not what you pay: the page draws the amount and the payee. If that page is hacked, it can show one payment and have you sign another.
 
-This concerns anyone who pays from a web wallet, and the teams who publish one: a single altered script reaches all their users. It has happened: in the 2025 Bybit theft, [malicious JavaScript in the wallet's web interface](https://www.nccgroup.com/research/in-depth-technical-analysis-of-the-bybit-hack/) hid the real transaction from the people signing it. That was another chain and another kind of call, which Truepane would not cover. The weakness is the same: the page that shows the payment is the one that can lie.
+The first people this is for are the teams that ship a passkey wallet on Stellar: a single altered script in their page reaches all their users. After them come the people who pay from such a wallet. In the 2025 Bybit theft, on another chain, [malicious JavaScript in a wallet's web interface](https://www.nccgroup.com/research/in-depth-technical-analysis-of-the-bybit-hack/) hid the real transaction from the people signing it.
 
 ## How it works
 
@@ -78,7 +86,8 @@ The [contract](soroban/README.md), the [signed text](docs/dialog-spike.md) and t
 ## Not done or simulated
 
 - **Nobody has used the real dialog with a fingerprint yet.** What it displays, and whether an address is readable in it, is not confirmed. The [test guide](docs/device-test.md) says how to check.
-- **Runs in the web app, the demo included:** real Chromium code wrote and signed the text, but its test mode approved each dialog automatically, with a virtual authenticator.
+- **The public site is not proven for creating and paying.** The runs of the web app, the demo included, used a local copy at `http://localhost:5174`, which the signed texts name.
+- **Those runs had no person:** real Chromium code wrote and signed the text, but its test mode approved each dialog automatically, with a virtual authenticator.
 - **Replay script, and the first series in [docs/testnet.md](docs/testnet.md#contract-alone):** a script writes the text and signs it with a throwaway key. No browser is involved.
 - **Transactions are real** testnet transactions in all these cases. The tokens have no value.
 - **Recovery** can be cancelled in the app, but starting and finishing one takes the [Stellar CLI](web/README.md#recovering-a-wallet).
@@ -96,7 +105,8 @@ Every browser can open the transactions, look at a wallet and read the pages. Th
 
 ## Limits
 
-- **The user must read the dialog.** Someone who confirms 500 USD to a stranger pays it. The contract proves what the browser was asked to show, not what a person read.
+- **The user must read the dialog.** Someone who confirms 500 USD to a stranger pays it. The contract cannot tell whether it was read.
+- **New addresses.** A hacked page can give the thief's address when a contact is added. The dialog is asked to show that address, and only the name afterwards. Compare the address with one you got from the payee outside this page.
 - **Kept approvals.** A hacked page can keep an approval and send it later, up to the network's maximum of about 180 days. The dialog does not show an expiration.
 - **Repeated approvals.** Two identical approvals are two payments. If a page says "failed, try again", check the balance elsewhere before confirming again.
 - **Creation.** The page that creates a wallet chooses its settings, so it must be trusted at that moment.
@@ -106,6 +116,22 @@ Every browser can open the transactions, look at a wallet and read the pages. Th
 - **Shared domain.** The live site shares its domain, so its passkeys and storage, with other sites of the same GitHub account. A real wallet would need its own.
 
 [soroban/README.md](soroban/README.md#limits) gives the details.
+
+## Questions
+
+**Why trust the browser?** Something has to show the payment. The browser draws its dialog outside the page, so a hacked page cannot change it. A compromised browser or computer still could: Truepane does not protect against that.
+
+**What if Chrome changes its text?** Members added after the payment are ignored, and Chromium already adds some at random. A change in the payment itself is refused, so payments stop rather than pass unchecked. The recovery address can then move the funds elsewhere.
+
+**Why not a policy signer?** Rules such as a daily limit or allowed payees reduce what a hacked page can take. They do not tell the person what is being paid, and a theft within the rules still passes. The two could be combined; this is not built.
+
+**Why not a hardware wallet?** Its own screen also protects against a compromised computer, which Truepane does not. It is one more device to buy and carry. Truepane is for people who pay with a passkey.
+
+**What does it cost?** The payment to Karim above cost [0.0012 XLM](https://stellar.expert/explorer/testnet/tx/4cbe3d4d16c521c58aa14e3560caaca9b281da5f72b7e333f8be74a1653d7b05) on testnet and declared 4.8 million instructions, of the 400 million a transaction may use. The contract is 31,865 bytes, of 131,072 allowed. Now and then, one call also pays to keep the code stored: [23.28 XLM](docs/testnet.md#transactions) in the one case we saw on testnet.
+
+**What does mainnet need?** An audit, its own domain, longer delays than the demo's 60 seconds, tests in more browsers, and a change in the contract, where the label `Stellar testnet` is hard-coded. The storage cost above needs a payer too.
+
+**What about Safari and Firefox?** They can only read a wallet. There is no fallback on purpose: an ordinary passkey prompt signs no amount and no payee, so accepting one would bring the problem back.
 
 ## Related projects
 
