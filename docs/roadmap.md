@@ -23,9 +23,10 @@ Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets: 
 |---|------|------|------------|--------|-------|-----------|--------|
 | T1 | **UI** Repository skeleton, CI, and a page that opens the real payment dialog and records what is signed (hard) | Dec 25 | — | `feat/skeleton` | /, web/ | The page registers a passkey, opens the dialog for three payees and verifies the result; docs/dialog-spike.md holds the expected text layout, the provisional format and the test steps; UI skills from docs/agents/ui.md applied, ux-audit clean | ✅ |
 | T1b | User test in Chrome: capture real dialog samples (enzoblain, needs a fingerprint). Blocks no task: T2 starts with generated signatures | When Chrome is available | T1 | `docs/dialog-samples` | docs/dialog-spike.md, contracts/ | The result table of docs/dialog-spike.md is filled in from the exported samples, and the payee format is final | ⬜ |
+| T1c | Publish the static site on GitHub Pages from `main` | Dec 25 | T1 | `ci/pages` | .github/, web/, docs/ | A push to `main` deploys `web/` to https://enzoblain.github.io/Truepane/ and every asset and link works under that path | ✅ |
 
 ## Track A — build · enzoblain, single account
-Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `feature/attacks` (T4, T5). T1 and T6 go straight to `main`.
+Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `feature/attacks` (T4, T5). T1, T1c and T6 go straight to `main`.
 
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
