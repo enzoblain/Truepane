@@ -141,7 +141,10 @@ export async function openDialog(
     payeeName: dialogCase.payeeName,
     total: TOTAL,
     instrument: {
-      icon: new URL("/instrument.png", location.origin).href,
+      icon: new URL(
+        `${import.meta.env.BASE_URL}instrument.png`,
+        location.origin,
+      ).href,
       ...dialogCase.instrument,
     },
   };
