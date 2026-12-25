@@ -25,7 +25,7 @@ import {
   readEntries,
   simulate,
 } from "./src/chain.mjs";
-import { NetworkError } from "./src/errors.mjs";
+import { exitCodeAfter, NetworkError } from "./src/errors.mjs";
 import { citedContracts, closeDate } from "./src/lifetimes.mjs";
 import { explorerUrl, WALLET_CODE_HASH } from "./src/network.mjs";
 
@@ -155,5 +155,5 @@ try {
 } catch (error) {
   const explained = error instanceof NetworkError;
   console.error(`\nStopped: ${explained ? error.message : error.stack}`);
-  process.exitCode = explained ? 2 : 1;
+  process.exitCode = exitCodeAfter(process.exitCode, error);
 }

@@ -34,11 +34,25 @@ export const WALLET_ERRORS = {
   150: "UnexpectedMember",
 };
 
-/** The network's own refusal of an authorization that was already used. */
-export const REUSED = "Error(Auth, ExistingValue), authorization already used";
+/**
+ * The network's own refusal of an authorization that was already used. The
+ * wallet still accepts the signature, which is valid; the nonce is not.
+ */
+export const REUSED =
+  "Error(Auth, ExistingValue), nonce already used, refused by the network";
 
 /** The network could not be reached or did not answer: nothing was proved. */
 export class NetworkError extends Error {}
+
+/**
+ * Exit code once `error` stopped something: 2 when testnet is to blame. A code
+ * of 1, from a failed case or a bug, is never replaced.
+ *
+ * @param {number | undefined} current
+ * @param {unknown} error
+ */
+export const exitCodeAfter = (current, error) =>
+  current !== 1 && error instanceof NetworkError ? 2 : 1;
 
 /** A contract or the network refused. `message` names the refusal. */
 export class Refusal extends Error {

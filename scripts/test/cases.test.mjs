@@ -4,7 +4,13 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { authorization, challengeOf } from "../src/calls.mjs";
 import { ACCEPTED, buildCases } from "../src/cases.mjs";
-import { REUSED, refusalName, WALLET_ERRORS } from "../src/errors.mjs";
+import {
+  exitCodeAfter,
+  NetworkError,
+  REUSED,
+  refusalName,
+  WALLET_ERRORS,
+} from "../src/errors.mjs";
 import { citedContracts, closeDate } from "../src/lifetimes.mjs";
 import { WALLET_CODE_HASH, XLM } from "../src/network.mjs";
 
@@ -42,6 +48,14 @@ test("finds the wallet's reason behind the token's general error", () => {
   assert.equal(refusalName(`${general} Error(Auth, ExistingValue)`), REUSED);
   assert.equal(refusalName("Error(Contract, #10)"), "token error 10");
   assert.equal(refusalName(general), general);
+});
+
+test("testnet's silence never hides a failure or a bug", () => {
+  const network = new NetworkError("no answer");
+  assert.equal(exitCodeAfter(undefined, network), 2);
+  assert.equal(exitCodeAfter(2, network), 2);
+  assert.equal(exitCodeAfter(1, network), 1);
+  assert.equal(exitCodeAfter(2, new TypeError("bug")), 1);
 });
 
 test("only the honest payments are expected to pass", () => {

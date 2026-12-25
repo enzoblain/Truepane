@@ -2,8 +2,8 @@
  * Replays honest payments and lies against a new wallet on Stellar testnet, for
  * people who cannot open the browser's payment dialog. See README.md.
  *
- * Exit code: 0 when every case behaves as expected, 1 when one does not, 2 when
- * testnet did not let the script finish.
+ * Exit code: 0 when every case behaves as expected, 1 when one does not or the
+ * script has a bug, 2 when only testnet kept it from finishing.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -46,7 +46,7 @@ import {
   messageLines,
   paymentText,
 } from "./src/dialog.mjs";
-import { NetworkError, Refusal } from "./src/errors.mjs";
+import { exitCodeAfter, NetworkError, Refusal } from "./src/errors.mjs";
 import { explorerUrl, WALLET_CODE_HASH, XLM } from "./src/network.mjs";
 
 /** The published page. This script never opens it: it only writes its name. */
@@ -62,6 +62,8 @@ const DELAY = 60;
  * recently installed code.
  */
 const ACCOUNT_XLM = "300";
+/** Three payees, and a payer for the contact, each case and the replay. */
+const ACCOUNTS = 15;
 const WALLET_FUNDS = 10_000_000_000n;
 /** Ledgers an approval lasts, about five minutes, as in the web app. */
 const APPROVAL_LEDGERS = 60;
@@ -150,6 +152,8 @@ function report(
   { observed, where, transaction },
 ) {
   const passed = observed === expected;
+  // Set at once: nothing that happens later may hide a failure.
+  if (!passed) process.exitCode = 1;
   console.log(
     [
       "",
@@ -193,7 +197,7 @@ async function main() {
   const funder = await fundedAccount();
   const codeHash = await findCode(funder, values.wasm);
   const [karim, stranger, thief, ...payers] = await funder.open(
-    14,
+    ACCOUNTS,
     ACCOUNT_XLM,
   );
 
@@ -282,8 +286,9 @@ async function main() {
       );
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
+      const shown = `none, refused before any signature. Prepared: ${item.shown}`;
       const where = "in simulation, not sent";
-      return [report(item, { observed: error.message, where })];
+      return [report({ ...item, shown }, { observed: error.message, where })];
     }
     if (item.expected !== ACCEPTED) {
       const { onChain } = item;
@@ -295,7 +300,11 @@ async function main() {
       payers.pop().submit(approved.operation),
     );
     const results = [
-      report(item, { observed: result, where: "on chain", transaction }),
+      report(item, {
+        observed: result,
+        where: transaction ? "on chain" : "in simulation, not sent",
+        transaction,
+      }),
     ];
     if (item.replayed && result === ACCEPTED) {
       results.push(
@@ -305,35 +314,44 @@ async function main() {
     return results;
   };
   const settled = await Promise.allSettled(cases.map(run));
-  const unfinished = settled.filter(({ status }) => status === "rejected");
   const results = settled.flatMap(({ value }) => value ?? []);
-  const failed = results.filter((passed) => !passed).length;
-
-  const spent = WALLET_FUNDS - (await balanceOf(wallet));
-  const xlm = (units) => `${amountText(units, XLM.decimals)} XLM`;
-  const moneyIsRight = spent === HONEST_TOTAL;
-  console.log(
-    `\n${moneyIsRight ? "PASS" : "FAIL"}  The wallet lost ${xlm(spent)}; the two honest payments are ${xlm(HONEST_TOTAL)}`,
+  const stopped = settled.flatMap(({ reason }, index) =>
+    reason ? [{ title: cases[index].title, error: reason }] : [],
   );
+
+  // With a case unfinished, nobody knows how much should have left.
+  if (stopped.length === 0) {
+    try {
+      const spent = WALLET_FUNDS - (await balanceOf(wallet));
+      const xlm = (units) => `${amountText(units, XLM.decimals)} XLM`;
+      const right = spent === HONEST_TOTAL;
+      if (!right) process.exitCode = 1;
+      console.log(
+        `\n${right ? "PASS" : "FAIL"}  The wallet lost ${xlm(spent)}; the two honest payments are ${xlm(HONEST_TOTAL)}`,
+      );
+    } catch (error) {
+      stopped.push({ title: "Final balance", error });
+    }
+  }
+  for (const { title, error } of stopped) {
+    process.exitCode = exitCodeAfter(process.exitCode, error);
+    console.error(`\nNot finished: ${title}. ${explain(error)}`);
+  }
   console.log(
-    `\n${results.length - failed} of ${cases.length + 1} cases behaved as expected, in ${seconds()}.`,
+    `\n${results.filter((passed) => passed).length} of ${cases.length + 1} cases behaved as expected, in ${seconds()}.`,
   );
   console.log(GENERATED);
-  if (failed > 0 || (!moneyIsRight && unfinished.length === 0)) {
-    process.exitCode = 1;
-  } else if (unfinished.length > 0) {
-    process.exitCode = 2;
-  }
-  for (const { reason } of unfinished) {
-    console.error(`\nA case could not finish: ${reason.message}`);
-  }
 }
+
+/** Known failures explain themselves; anything else is a bug in this script. */
+const explain = (error) =>
+  error instanceof NetworkError || error instanceof Refusal
+    ? error.message
+    : error.stack;
 
 try {
   await main();
 } catch (error) {
-  // Both kinds are explained in their message; anything else is a bug here.
-  const explained = error instanceof NetworkError || error instanceof Refusal;
-  console.error(`\nStopped: ${explained ? error.message : error.stack}`);
-  process.exitCode = error instanceof NetworkError ? 2 : 1;
+  console.error(`\nStopped: ${explain(error)}`);
+  process.exitCode = exitCodeAfter(process.exitCode, error);
 }
