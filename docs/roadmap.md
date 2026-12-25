@@ -29,7 +29,7 @@ Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `fea
 
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
-| T2 | Smart account contract: display check, default deny, contacts, recovery (hard) | Dec 26 | T1 | `feat/wallet-account` | soroban/ | Tests use generated signatures in the layout of docs/dialog-spike.md (captured samples once T1b is done) and refuse: wrong amount, wrong payee, other call, two transfers, approve, plain passkey, replay, lookalike contact names, altered instrument | ⬜ |
+| T2 | Smart account contract: display check, default deny, contacts, recovery (hard) | Dec 26 | T1 | `feat/wallet-account` | soroban/, contracts/ | Tests use generated signatures in the layout of docs/dialog-spike.md (captured samples once T1b is done) and refuse: wrong amount, wrong payee, other call, two transfers, approve, plain passkey, replay, lookalike contact names, altered instrument | ✅ |
 | T3 | **UI** Wallet web app: create account, pay, contacts (hard) | Dec 27 | T2 | `feat/wallet-web` | web/ | A payment made with the real dialog lands on testnet; UI skills from docs/agents/ui.md applied, ux-audit clean | ⬜ |
 | T4 | **UI** Hacked-page switch and ordinary passkey account for comparison | Dec 27 | T3 | `feat/attacks-hacked-page` | web/, soroban/plain/ | Both attacks fail on Truepane and succeed on the ordinary account, with transaction links; UI skills from docs/agents/ui.md applied, ux-audit clean | ⬜ |
 | T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/attacks-replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ⬜ |
