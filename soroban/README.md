@@ -123,10 +123,12 @@ The page must request exactly these values, or the contract refuses. `icon`, `or
 | 144 | `WrongType` | Not a payment dialog, for example an ordinary passkey prompt |
 | 145 | `WrongChallenge` | Signed for another authorization |
 | 146 | `WrongOrigin` | Another site, or a frame |
-| 147 | `WrongPayee` | The dialog showed another payee |
-| 148 | `WrongAmount` | The dialog showed another amount or currency |
-| 149 | `WrongInstrument` | The dialog showed another second half, wallet name or icon |
+| 147 | `WrongPayee` | The dialog was asked to show another payee |
+| 148 | `WrongAmount` | The dialog was asked to show another amount or currency |
+| 149 | `WrongInstrument` | The dialog was asked to show another second half, wallet name or icon |
 | 150 | `UnexpectedMember` | The text holds something the contract does not accept |
+
+**147 to 149 mean a difference, not always a lie.** An honest payment can get them too: a contact that becomes active or is removed after the page prepared the payment changes the lines that the contract expects.
 
 Codes start above 100 because a token's own error comes through unchanged: Stellar's token uses the numbers up to 15, for example 13 for a missing trustline.
 

@@ -63,7 +63,7 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 
 | Choice                      | Transaction           | Truepane's dialog is asked to show | Truepane                                               | Ordinary account                                   |
 | --------------------------- | --------------------- | ---------------------------------- | ------------------------------------------------------ | -------------------------------------------------- |
-| Hacked, with a lying dialog | 500 USD to a stranger | 5 USD to Karim                     | **Refused by the contract**, with a failed transaction | Same as above                                      |
+| Hacked, with a lying dialog | 500 USD to a stranger | 5 USD to Karim                     | **Refused by the contract**, with a failed transaction | Pays, and its prompt showed no amount and no payee |
 | Hacked                      | 500 USD to a stranger | 500 USD to the stranger's address  | Pays **only if the user confirms that in the dialog**  | Pays, and its prompt showed no amount and no payee |
 | Healthy, the default        | 5 USD to Karim        | 5 USD to Karim                     | Pays                                                   | Pays                                               |
 
@@ -72,7 +72,7 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 - **What is proven:** the contract refuses a payment that differs from the text the dialog was asked to show. **What is not:** that the user reads the dialog. Someone who confirms 500 USD to a stranger really pays it.
 - **Off by default.** The page opens healthy each time, even after a reload. Only a choice made there turns an attack on, and a banner stays on screen until the page is restored.
 - **Separate from the wallet.** The attack lives in [`demo/`](demo/), which no file of the wallet imports: [`isolation.test.ts`](demo/isolation.test.ts) follows every import to check it. The wallet's own path always takes the dialog's lines from the call, and sends nothing that the simulation refuses.
-- **The failed transaction.** The lie already fails in simulation, where an honest page stops. [`force.ts`](demo/force.ts) sends it anyway, to leave a proof on chain. The page calls it a proof only when the lying mode gets `WrongPayee`, `WrongAmount` or `WrongInstrument`. Any other refusal is shown as an unexpected failure, since it could stop an honest payment too.
+- **The failed transaction.** The lie already fails in simulation, where an honest page stops. [`force.ts`](demo/force.ts) sends it anyway, to leave a proof on chain. The page calls it a proof only when the lying mode gets `WrongPayee` (147), the one refusal this lie can get. Any other is shown as an unexpected failure. The code alone is not enough: an honest payment can get it too, for example when a contact changes after the page prepared it.
 - **The ordinary account** needs a second passkey, a normal one that cannot open the payment dialog. The page says so before asking. The throwaway account that pays the wallet's fees brings both sides to 1,000 USD. It also opens the stranger's account, whose key is not kept.
 - Balances come from the contracts' current state, and the list of results from `localStorage`, so neither needs the RPC's seven days of history.
 

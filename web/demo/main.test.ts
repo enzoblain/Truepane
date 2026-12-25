@@ -220,6 +220,8 @@ it("sends the lie and shows why the contract refused it", async () => {
 it.each([
   ["lying-dialog", "truepane", 150, "UnexpectedMember"],
   ["lying-dialog", "truepane", 142, "UserNotVerified"],
+  ["lying-dialog", "truepane", 148, "WrongAmount"],
+  ["lying-dialog", "truepane", 149, "WrongInstrument"],
   ["honest-dialog", "truepane", 147, "WrongPayee"],
   ["healthy", "truepane", 148, "WrongAmount"],
   ["lying-dialog", "plain", 145, "WrongChallenge"],

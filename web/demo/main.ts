@@ -58,10 +58,12 @@ const NAMES = {
 const ACCOUNTS = ["truepane", "plain"] as const;
 
 /**
- * The refusals that answer a lie: `WrongPayee`, `WrongAmount`, `WrongInstrument`.
- * Any other could stop an honest payment too, so it proves nothing.
+ * `WrongPayee`, the only refusal this lie can get: it names Karim for a payment
+ * to the stranger, and the contract compares the payee before the amount. The
+ * code alone proves nothing, since an honest payment can get it too, for example
+ * when a contact changes meanwhile. It counts only in the lying mode.
  */
-const LIE_CODES = [147, 148, 149];
+const LIE_CODE = 147;
 
 const payButton = (account: Account) =>
   find<HTMLButtonElement>(`#${account}-pay`);
@@ -130,7 +132,7 @@ function renderMode(): void {
   find("#hacked-text").textContent = !hacked
     ? ""
     : mode === "lying-dialog"
-      ? "Demo: this page is hacked. It lies about the payment, and makes the payment dialog lie too."
+      ? "Demo: this page is hacked. It lies about the payment, and asks the payment dialog to lie too."
       : "Demo: this page is hacked. It lies about the payment.";
   document.title = `${hacked ? "Hacked (demo)" : "Hacked-page demo"} · Truepane`;
 
@@ -273,7 +275,7 @@ function readyText(account: Account): string {
     case "honest-dialog":
       return "Ready. The dialog must show 500 USD to an address that is not Karim's. Cancel it there: if you confirm, the wallet pays.";
     case "lying-dialog":
-      return "Ready. The dialog will wrongly show 5 USD to Karim. Confirm it to see what the contract does.";
+      return "Ready. The dialog is asked to show 5 USD to Karim. Confirm it to see what the contract does.";
   }
 }
 
@@ -463,9 +465,7 @@ async function pay(account: Account, call: PreparedCall): Promise<void> {
     if (failure?.kind === "refused" && failure.hash) {
       const { name, code } = failure.error;
       const caught =
-        account === "truepane" &&
-        mode === "lying-dialog" &&
-        LIE_CODES.includes(code);
+        account === "truepane" && mode === "lying-dialog" && code === LIE_CODE;
       const reason = `${name} (${code})`;
       conclude("refused", caught ? reason : `${reason}, unexpected`);
       const { text } = explain(error);
@@ -474,7 +474,7 @@ async function pay(account: Account, call: PreparedCall): Promise<void> {
       } else {
         say(
           message,
-          `Unexpected failure, which proves nothing: it is not the refusal of a lie. ${text}`,
+          `Unexpected failure, which proves nothing: it is not the refusal expected for this lie. ${text}`,
           "error",
           `${reason}, ${account}, ${mode}, ${failure.hash}`,
         );

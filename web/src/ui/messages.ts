@@ -26,10 +26,12 @@ const REFUSALS: Record<string, string> = {
   WrongType: "The approval did not come from the payment dialog.",
   WrongChallenge: "The approval was given for something else.",
   WrongOrigin: "The approval came from another site.",
-  WrongPayee: "The payment dialog showed another payee than the real one.",
-  WrongAmount: "The payment dialog showed another amount than the real one.",
+  WrongPayee:
+    "The payment dialog was asked to show another payee than the real one.",
+  WrongAmount:
+    "The payment dialog was asked to show another amount than the real one.",
   WrongInstrument:
-    "The payment dialog showed another second line than the real one.",
+    "The payment dialog was asked to show other details than the real ones.",
   UnexpectedMember:
     "The browser signed something this wallet does not know. A browser update may have changed the dialog.",
   AccountMissingError:

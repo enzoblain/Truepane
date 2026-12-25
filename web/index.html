@@ -29,14 +29,14 @@
         <h1>A wallet that only pays what you saw</h1>
         <p>
           Your browser shows each payment in its own dialog, which this page cannot draw or change.
-          The wallet is a contract that refuses any payment the dialog did not show.
+          The wallet is a contract that refuses any payment the dialog was not asked to show.
         </p>
         <p id="support" class="message" role="status"></p>
 
         <section class="panel" aria-labelledby="hacked-title">
           <h2 id="hacked-title">See a hacked page fail</h2>
           <p>
-            A page asked for 500 USD to a stranger while the dialog was made to show 5 USD to Karim.
+            A page asked for 500 USD to a stranger while the dialog was asked to show 5 USD to Karim.
             The contract refused it on testnet, during a test approved automatically by the browser.
           </p>
           <div class="actions">
