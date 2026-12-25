@@ -7,6 +7,7 @@ Built for **Stellar Hacks: Full Orbit**.
 ## Demo
 
 - Live: [the wallet](https://enzoblain.github.io/Truepane/), on testnet with test tokens that have no value. Creating one and paying need Chrome or Edge on macOS, Windows or Android; any other browser can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X)
+- Refused lie: [a failed transaction](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) on testnet, from [a recorded run](docs/testnet.md#hacked-page-demo) approved by the browser's automatic test mode
 - Demo video: _coming soon_
 
 ## The problem
@@ -72,7 +73,7 @@ npm --prefix web ci && npm --prefix web run dev
 
 Open <http://localhost:5173/>, select **Create test wallet**, save the recovery key, then **Fill in 5 USD to Karim**. Everything is on testnet: nothing to install, fund or configure.
 
-Then open <http://localhost:5173/demo/> to hack the page. It asks for a second, ordinary passkey for the account it compares with.
+Then open <http://localhost:5173/demo/> to hack the page, and try the lying dialog first. Comparing with an ordinary account asks for a second, ordinary passkey.
 
 <http://localhost:5173/spike/> opens the dialog alone and records what it signs: see [docs/dialog-spike.md](docs/dialog-spike.md).
 

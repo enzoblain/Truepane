@@ -120,6 +120,19 @@ Before the last payment, the wallet held 995 USD and the ordinary account 495 US
 
 The lie was sent [without simulation](../web/demo/force.ts), with resources set by hand.
 
+### Lie first
+
+The page then changed so that Truepane can be attacked without the ordinary account. The same script ran again the same day, approved the same way, on a new wallet, [`CCDGZRQV6QZKBDMEFPC5TTBVQEDDWWYDSTZWLCFL3NJGEKWC5KVHJCSI`](https://stellar.expert/explorer/testnet/contract/CCDGZRQV6QZKBDMEFPC5TTBVQEDDWWYDSTZWLCFL3NJGEKWC5KVHJCSI), and a new ordinary account, [`CCUMNBY5QSGMYBRZILGS4I6CUU7BW42HNB2VXJO6XQ6Q5SNJ4LDBC743`](https://stellar.expert/explorer/testnet/contract/CCUMNBY5QSGMYBRZILGS4I6CUU7BW42HNB2VXJO6XQ6Q5SNJ4LDBC743):
+
+| Time (UTC) | Step on the page | Dialog text signed | Expected | Observed |
+|---|---|---|---|---|
+| 15:23:54 | Hacked page with a lying dialog, Truepane, **before the ordinary account exists**: 500 USD to the stranger | **A lie:** `Karim`, `USD 5.00` | Refused | [Failed](https://stellar.expert/explorer/testnet/tx/b3b7f6d3ab3143418f8bbc9350d3da36c79955a1cfc97d9bcac667ea068d8af2), `WrongPayee` (147) |
+| 15:24:14 | Healthy page, Truepane: 5 USD to Karim | `Karim`, `USD 5.00` | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/9922ae869651dc52f674d37622377ef3c083106d12875b04b558e3562aca0c9f) |
+| 15:24:19 | Healthy page, ordinary account: 5 USD to Karim | No payment text | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/c1eb337a4b0a040a8e72a2c96c9cd7fb8b07f347815722053bc22e8a852479c1) |
+| 15:24:29 | The same lie again, Truepane | **A lie:** `Karim`, `USD 5.00` | Refused | [Failed](https://stellar.expert/explorer/testnet/tx/b008dcb58bda5b6c96032931be4dd0abe133f6c02d905d2823202ea4e104ead5), `WrongPayee` (147) |
+| 15:24:34 | The same lie, ordinary account | No payment text | Accepted: **the theft works** | [Success](https://stellar.expert/explorer/testnet/tx/6461551fc2bc39676f9b88646e92a8b4c1888fc2505c87e6ac095823cef91867) |
+| 15:24:39 | Hacked page, Truepane: 500 USD to the stranger, dialog **confirmed** | The stranger's address in two halves, `USD 500.00` | Accepted: the dialog was honest | [Success](https://stellar.expert/explorer/testnet/tx/867a73a9fd9105874c98e13bd400c4827e3bccdfad00aeee2dd6ce6201b8ce1f) |
+
 ## Recovery from the command line
 
 The commands of [web/README.md](../web/README.md#recovering-a-wallet), run once on 2026-12-25 with Stellar CLI 28.1.0. The wallet [`CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6`](https://stellar.expert/explorer/testnet/contract/CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6) was created by a script with the same code hash and a recovery delay of 60 seconds, since a wallet from the app takes one day. Its test `USD` is [`CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH`](https://stellar.expert/explorer/testnet/contract/CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH).
@@ -170,15 +183,15 @@ A testnet reset deletes all of it, contracts included. The [Stellar documentatio
 
 ## Lifetimes
 
-Testnet removes what nobody renews. On 2026-12-25 everything was extended to the network's maximum, ledger 9547714:
+Testnet removes what nobody renews. On 2026-12-25 everything was extended to the network's maximum, ledger 9548035:
 
 | What | Before | After, about |
 |---|---|---|
 | Wallet code, which the web app and the replay script use for new wallets | 2027-03-25 | 2027-06-23 |
-| Ordinary account and its code, which the demo page uses for new accounts | 2027-03-25 | 2027-06-23 |
+| Ordinary accounts and their code, which the demo page uses for new accounts | 2027-03-25 | 2027-06-23 |
 | Every wallet on this page | 2027-03-25 | 2027-06-23 |
 | Their XLM and `USD` balances | 2027-01-24 | 2027-06-23 |
-| The three test `USD` contracts | 2027-01-01 | 2027-06-23 |
+| The four test `USD` contracts | 2027-01-01 | 2027-06-23 |
 | Testnet XLM contract, renewed by everyone who uses it | 2027-06-23 | 2027-06-23 |
 
 | Time (UTC) | Call | Expected | Observed |
@@ -186,8 +199,9 @@ Testnet removes what nobody renews. On 2026-12-25 everything was extended to the
 | 14:31:49 | Extend everything on this page, with an earlier replay wallet | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/43e95777abce6c4d562758d50239b95307368c85722b67ba0904c2bcb185b72f) |
 | 14:49:34 | Extend it again, with the wallet of the replay above | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/a5aa652fac0a651902fd6b1fe19f3b36f284275cdfe307f7c19614fd6a3d7ade) |
 | 14:58:49 | Extend it again, with the accounts of the demo | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/273a2cf7dd636a30749a34abd52c45becd45df7f657cfddc6014197f109dff97) |
+| 15:25:34 | Extend it again, with those of the second demo run | Accepted | [Success](https://stellar.expert/explorer/testnet/tx/67b671acbccaba244a4396ef9fd818b8c85529101b5acd634a23c674bb63ca35) |
 
-The `USD` balance of the ordinary account is not extended, since the script only follows the balances of wallets: it lasts until about 2027-01-24.
+The `USD` balances of the ordinary accounts are not extended, since the script only follows the balances of wallets: they last until about 2027-01-24.
 
 Dates are estimated at 5 seconds per ledger. To read them again, or extend them again with `-- --extend`:
 
