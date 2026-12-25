@@ -30,7 +30,7 @@ Use **one** of these, on a Mac with Touch ID.
 
 The page must say **This browser can open the payment dialog.** If it does not, stop and note the message.
 
-**Each dialog closes by itself after three minutes.** If that happens, nothing is signed: open it again.
+**On the wallet and demo pages, confirm within three minutes of opening the dialog.** It may stay open longer, but the approval expires after about five minutes: if so, cancel and start that step again. The fingerprint prompt itself times out after three minutes.
 
 When the browser asks where to save a passkey, choose this device or this browser's profile, not a phone or a security key.
 
