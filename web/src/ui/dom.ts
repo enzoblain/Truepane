@@ -33,6 +33,10 @@ export function say(
   tone: Tone = "neutral",
   details?: string,
 ): void {
+  const said = `${tone} ${text}`;
+  // Writing the same thing again would take the focus away from its button.
+  if (details && element.dataset.said === said) return;
+  element.dataset.said = said;
   element.dataset.tone = tone;
   element.textContent = text;
   if (!details) return;
@@ -112,6 +116,17 @@ export function checkField(
   return check;
 }
 
+/** A secret key pasted by mistake, which must not be stored anywhere. */
+const SECRET_KEY = /^\s*S[A-Z2-7\s]{20,}$/i;
+
+/** Selects an option, or the fallback of the list when it no longer exists. */
+export function choose(select: HTMLSelectElement, value: string): void {
+  select.value = value;
+  if (select.selectedIndex === -1) {
+    select.value = select.dataset.fallback ?? select.options[0]?.value ?? "";
+  }
+}
+
 /** Keeps what is typed in a form until it is sent, even after a reload. */
 export function keepDraft(form: HTMLFormElement, key: string): () => void {
   const fields = [...form.elements].filter(
@@ -121,12 +136,19 @@ export function keepDraft(form: HTMLFormElement, key: string): () => void {
   );
   try {
     const draft = JSON.parse(sessionStorage.getItem(key) ?? "{}");
-    for (const field of fields) field.value = draft[field.id] ?? field.value;
+    for (const field of fields) {
+      const value = draft[field.id] ?? field.value;
+      if (field instanceof HTMLSelectElement) choose(field, value);
+      else field.value = value;
+    }
   } catch {
     // An unreadable draft is only a draft.
   }
   form.addEventListener("input", () => {
-    const draft = fields.map((field) => [field.id, field.value]);
+    const draft = fields.map(({ id, value }) => [
+      id,
+      SECRET_KEY.test(value) ? "" : value,
+    ]);
     try {
       sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(draft)));
     } catch {

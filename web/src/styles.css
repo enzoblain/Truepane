@@ -223,6 +223,10 @@ legend + * {
   min-height: 44px;
 }
 
+#recovery-shown code {
+  overflow-wrap: anywhere;
+}
+
 .choice input {
   flex: none;
   width: 20px;
@@ -356,7 +360,7 @@ form > h3 {
   margin-top: 16px;
 }
 
-input:not([type="radio"]),
+input:not([type="radio"], [type="checkbox"]),
 select {
   display: block;
   width: 100%;
@@ -529,4 +533,8 @@ dialog .panel {
 #review-lines dd {
   font-family: var(--mono);
   font-size: 0.875rem;
+}
+
+#key-form {
+  margin-top: 16px;
 }

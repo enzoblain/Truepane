@@ -36,6 +36,10 @@ const server = new Server(RPC_URL);
 const TRANSACTION_LIFETIME = 60;
 /** Longest wait for one answer, in milliseconds. */
 const REQUEST_MS = 20_000;
+/** After this, the same question is asked a second time. */
+const SLOW_MS = 6_000;
+/** Pause after a quick failure, such as too many requests. */
+const PAUSE_MS = 1_000;
 /** Extra attempts, one second apart, before the outcome is called unknown. */
 const POLL_ATTEMPTS = TRANSACTION_LIFETIME + 15;
 /** Paid from testnet XLM: high enough to be included when testnet is busy. */
@@ -45,6 +49,7 @@ const NOBODY = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 /** The RPC client throws plain objects as well as errors. */
 function describe(error: unknown): string {
+  if (error instanceof AggregateError) return describe(error.errors.at(-1));
   return error instanceof Error ? String(error) : JSON.stringify(error);
 }
 
@@ -60,12 +65,25 @@ function within<T>(milliseconds: number, answer: Promise<T>): Promise<T> {
   return Promise.race([answer, silence]).finally(() => clearTimeout(timer));
 }
 
-/** Runs a request and names any failure to reach the network. */
+const pause = (milliseconds: number) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+/**
+ * Asks testnet something that changes nothing there. A question that is slow or
+ * fails is asked once more on its own, and the first answer wins: testnet can
+ * take 15 seconds for one request out of many.
+ */
 async function request<T>(run: () => Promise<T>): Promise<T> {
+  const first = run();
   try {
-    return await within(REQUEST_MS, run());
+    return await within(SLOW_MS, first);
+  } catch {
+    // Asked again below.
+  }
+  try {
+    await Promise.race([pause(PAUSE_MS), first.catch(() => pause(PAUSE_MS))]);
+    return await within(REQUEST_MS, Promise.any([first, run()]));
   } catch (error) {
-    if (error instanceof WalletError) throw error;
     throw new WalletError({ kind: "network" }, describe(error));
   }
 }
@@ -215,7 +233,7 @@ async function send(transaction: Transaction): Promise<string> {
     }
     if (sent.status !== "TRY_AGAIN_LATER") break;
     if (attempt === 5) throw new WalletError({ kind: "network" }, sent.status);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await pause(2000);
   }
 
   let outcome: Api.GetTransactionResponse;
@@ -245,6 +263,21 @@ async function send(transaction: Transaction): Promise<string> {
   );
 }
 
+/** What testnet knows of a transaction, and which ledgers it remembers. */
+export interface Lookup {
+  status: "SUCCESS" | "FAILED" | "NOT_FOUND";
+  latestLedger: number;
+  oldestLedger: number;
+}
+
+/** Looks up a transaction by its hash. */
+export async function lookUp(hash: string): Promise<Lookup> {
+  const { status, latestLedger, oldestLedger } = await request(() =>
+    server.getTransaction(hash),
+  );
+  return { status, latestLedger, oldestLedger };
+}
+
 /** Signs and sends classic operations, all or nothing. */
 export async function submitClassic(
   payer: Keypair,
@@ -256,15 +289,22 @@ export async function submitClassic(
   return send(transaction);
 }
 
-/** Simulates, signs and sends one contract call. */
+/**
+ * Simulates, signs and sends one contract call.
+ *
+ * @param beforeSend receives the hash just before the transaction leaves. If it
+ *   throws, nothing is sent.
+ */
 export async function submitContractCall(
   payer: Keypair,
   operation: XdrOperation,
+  beforeSend?: (hash: string) => void,
 ): Promise<string> {
   const source = await loadPayer(payer);
   const { transaction, result } = await simulate(operation, source);
   const ready = assembleTransaction(transaction, result).build();
   ready.sign(payer);
+  beforeSend?.(toHex(ready.hash()));
   return send(ready);
 }
 

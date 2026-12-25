@@ -50,7 +50,7 @@
                 </p>
                 <label class="choice">
                   <input type="radio" name="recovery" id="recovery-new" value="new" checked />
-                  A new recovery key, shown once for you to keep
+                  A new recovery key, for you to save before the wallet is created
                 </label>
                 <label class="choice">
                   <input type="radio" name="recovery" id="recovery-own" value="own" />
@@ -77,6 +77,45 @@
               <button type="submit" id="create">Create test wallet</button>
             </div>
           </form>
+          <div id="recovery-key" class="panel" hidden>
+            <h3 id="recovery-key-title" tabindex="-1">Save your recovery key first</h3>
+            <p>
+              If you lose the passkey, this key can move the funds after one day. This page never
+              stores it and shows it only now. It is useless without the wallet's address, so keep
+              both together.
+            </p>
+            <p>
+              This app can cancel a recovery, but not start or finish one: that takes the
+              <a
+                href="https://github.com/enzoblain/Truepane/blob/main/web/README.md#recovering-a-wallet"
+                target="_blank"
+                rel="noreferrer"
+                >Stellar command line</a
+              >.
+            </p>
+            <dl id="recovery-shown" tabindex="-1" hidden>
+              <dt>Recovery key</dt>
+              <dd><code id="recovery-secret"></code></dd>
+              <dt>Wallet address</dt>
+              <dd class="address" id="recovery-wallet"></dd>
+            </dl>
+            <div class="actions">
+              <button type="button" id="download-key" class="secondary">Download recovery file</button>
+              <button type="button" id="copy-key" class="secondary">Copy key and address</button>
+              <button type="button" id="show-key" class="secondary">Show recovery key</button>
+            </div>
+            <p id="key-message" class="message" role="status"></p>
+            <form id="key-form" novalidate>
+              <label class="choice">
+                <input type="checkbox" id="key-saved" aria-describedby="key-saved-error" />
+                I saved the recovery key and the wallet address
+              </label>
+              <p id="key-saved-error" class="field-error" role="alert"></p>
+              <div class="actions">
+                <button type="submit" id="key-continue">Create the wallet with this key</button>
+              </div>
+            </form>
+          </div>
           <ol id="steps" class="steps" hidden></ol>
           <p id="create-message" class="message" role="status"></p>
         </section>
@@ -126,6 +165,9 @@
         </div>
         <div class="actions" id="wallet-retry" hidden>
           <button type="button" id="retry" class="secondary">Try again</button>
+          <button type="button" id="forget-gone" class="secondary danger" hidden>
+            Remove wallet from this browser
+          </button>
           <a class="action secondary" href="./" id="wallet-leave">Go to the start page</a>
         </div>
 
@@ -136,21 +178,6 @@
             <button type="button" id="cancel-recovery">Cancel recovery</button>
           </div>
           <p id="cancel-message" class="message" role="status"></p>
-        </div>
-
-        <div id="recovery-key" class="panel" hidden>
-          <h2>Keep your recovery key</h2>
-          <p>
-            Save it in your password manager now. This page does not store it and forgets it when you
-            reload. Without it, a lost passkey means a lost wallet.
-          </p>
-          <p><code id="recovery-secret" hidden></code></p>
-          <div class="actions">
-            <button type="button" id="copy-key">Copy recovery key</button>
-            <button type="button" id="show-key" class="secondary">Show recovery key</button>
-            <button type="button" id="hide-key" class="secondary">Close, I saved it</button>
-          </div>
-          <p id="key-message" class="message" role="status"></p>
         </div>
 
         <div id="wallet-body">
@@ -268,6 +295,14 @@
           <section aria-labelledby="recovery-title">
             <h2 id="recovery-title">Recovery</h2>
             <p id="recovery-text"></p>
+            <p>
+              <a
+                href="https://github.com/enzoblain/Truepane/blob/main/web/README.md#recovering-a-wallet"
+                target="_blank"
+                rel="noreferrer"
+                >Read how to recover a wallet</a
+              >
+            </p>
             <dl>
               <dt>State</dt>
               <dd id="recovery-state"></dd>

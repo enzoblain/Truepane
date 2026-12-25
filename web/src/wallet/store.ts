@@ -14,7 +14,15 @@ export interface Activity {
   hash: string;
   /** ISO date. */
   at: string;
-  result: "done" | "refused" | "unknown";
+  /**
+   * `unknown`: sent, and it may still arrive. `expired`: it never arrived and no
+   * longer can. `lost`: too old to be looked up on testnet.
+   */
+  result: "done" | "refused" | "unknown" | "expired" | "lost";
+  /** Last ledger at which it can still arrive. */
+  expires?: number;
+  /** Which payment it is, to recognize the same one asked for again. */
+  payment?: string;
 }
 
 /** A wallet created here, or one whose creation stopped on the way. */
@@ -26,6 +34,8 @@ export interface SavedWallet {
   salt: string;
   /** Recovery address given by the person, instead of a new key. */
   ownRecovery?: string;
+  /** Address of the new recovery key, once the person confirmed having saved it. */
+  savedRecovery?: string;
   /** Test account that stands for a payee, once it can receive the test USD. */
   karim?: string;
   /** Address of the wallet, once every step is done. */
@@ -57,7 +67,22 @@ export function forgetWallet(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
-/** Adds a transaction, newest first. */
+/**
+ * Adds a transaction, or replaces the one with the same hash, newest first. One
+ * whose result is unknown is never dropped to make room.
+ */
 export function addActivity(saved: SavedWallet, activity: Activity): void {
-  saved.activity = [activity, ...saved.activity].slice(0, MAX_ACTIVITY);
+  const known = saved.activity.some(({ hash }) => hash === activity.hash);
+  const all = known
+    ? saved.activity.map((old) => (old.hash === activity.hash ? activity : old))
+    : [activity, ...saved.activity];
+  saved.activity = all.filter(
+    ({ result }, index) => index < MAX_ACTIVITY || result === "unknown",
+  );
+}
+
+/** Takes in what another tab recorded for the same wallet. */
+export function syncActivity(saved: SavedWallet): void {
+  const stored = loadWallet();
+  if (stored?.salt === saved.salt) saved.activity = stored.activity;
 }

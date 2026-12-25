@@ -59,7 +59,7 @@ export function failureText(failure: Failure): string {
         ? "The network refused the transaction and nothing moved. Try again."
         : "Testnet would refuse this, so nothing was sent. Try again, or copy the details to report it.";
     case "unknown-outcome":
-      return "The transaction was sent but testnet did not answer in time. Open the transaction and check the balance before trying again: a second approval could pay twice.";
+      return "The transaction was sent but testnet did not answer in time. This page keeps checking it. Do not approve the same thing again until its result is known.";
     case "network":
       return "Stellar testnet did not answer. Check your connection and try again.";
     case "friendbot":
@@ -70,6 +70,10 @@ export function failureText(failure: Failure): string {
       return "This contract is not a Truepane wallet. Check the ID.";
     case "code-missing":
       return "Testnet was erased and the wallet's code is no longer on it, so no wallet can be created until it is installed again.";
+    case "storage":
+      return "The browser refused to record the transaction, so nothing was sent. Allow storage for this site, then try again.";
+    case "contact-too-new":
+      return `${failure.name} is a new contact, and the wallet is about to know this name. Wait until the contact is active, then pay. Nothing was sent.`;
     case "payer-missing":
       return "The throwaway account that pays the fees is gone: testnet was probably erased. Remove this wallet from the browser and create another.";
   }

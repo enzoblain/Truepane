@@ -31,9 +31,8 @@ import {
 import { type DialogLines, dialogLines, paymentFields } from "./display";
 import { WalletError } from "./errors";
 import { NETWORK_PASSPHRASE } from "./network";
+import { LIFETIME_LEDGERS } from "./sent";
 
-/** About five minutes: soroban/README.md explains why it is short. */
-const LIFETIME_LEDGERS = 60;
 /** After this, a prepared approval is prepared again before the dialog opens. */
 const FRESH_MS = 60_000;
 
@@ -45,6 +44,8 @@ export interface PreparedCall {
   lines: DialogLines;
   /** What the page asks the dialog to show. */
   requested: PaymentFields;
+  /** Last ledger at which the approval can be used. */
+  expires: number;
   /** Browser clock, in milliseconds. */
   preparedAt: number;
 }
@@ -90,6 +91,7 @@ export async function prepareCall(
       "The simulation asked for an unexpected authorization",
     );
   }
+  // About five minutes: soroban/README.md explains why it is short.
   const expiration = ledger.sequence + LIFETIME_LEDGERS;
   const lines = dialogLines(call, wallet.contacts, ledger.time);
   return {
@@ -102,6 +104,7 @@ export async function prepareCall(
       wallet.site,
       toBase64Url(authorizationHash(entry, expiration)),
     ),
+    expires: expiration,
     preparedAt: Date.now(),
   };
 }
@@ -166,6 +169,8 @@ export function signatureValue(assertion: Assertion): ScVal {
  * Attaches the signature and sends the call. `payer` pays the fee; its own
  * signature gives it no right over the wallet.
  *
+ * @param beforeSend receives the hash just before the transaction leaves. If it
+ *   throws, nothing is sent.
  * @returns the transaction hash
  * @throws WalletError when the simulation or the network refuses it.
  */
@@ -173,6 +178,7 @@ export function submitCall(
   prepared: PreparedCall,
   assertion: Assertion,
   payer: Keypair,
+  beforeSend: (hash: string) => void,
 ): Promise<string> {
   const signed = withCredentials(
     prepared.entry,
@@ -182,5 +188,6 @@ export function submitCall(
   return submitContractCall(
     payer,
     Operation.invokeHostFunction({ func: prepared.func, auth: [signed] }),
+    beforeSend,
   );
 }

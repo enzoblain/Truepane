@@ -1,6 +1,8 @@
 /**
  * Drives the real app on testnet: creates a wallet, adds Karim, waits for the
- * delay, pays him USD 5.00, then cancels a recovery.
+ * delay, pays him USD 5.00, then cancels a recovery. It also reloads the page at
+ * the two worst moments: before the recovery key is confirmed, and right after
+ * a payment is sent.
  *
  *   npm run e2e:testnet -- <path to a Chrome, Edge or Chromium binary>
  *
@@ -30,7 +32,9 @@ const DEBUG_PORT = 9392;
 const PAGE = `http://localhost:${PORT}/`;
 const RPC = "https://soroban-testnet.stellar.org";
 const FRIENDBOT = "https://friendbot.stellar.org";
-const TOTAL_MS = 6 * 60 * 1000;
+/** Longest wait for one answer of the browser. */
+const ANSWER_MS = 10_000;
+const TOTAL_MS = 8 * 60 * 1000;
 
 const browserPath = process.argv[2];
 if (!browserPath) {
@@ -67,13 +71,23 @@ async function connect() {
   socket.onmessage = ({ data }) => {
     const answer = JSON.parse(data);
     waiting.get(answer.id)?.(answer);
-    waiting.delete(answer.id);
   };
   const send = async (method, params = {}) => {
     id += 1;
-    const answer = await new Promise((resolve) => {
-      waiting.set(id, resolve);
-      socket.send(JSON.stringify({ id, method, params }));
+    const current = id;
+    // A reload can lose an answer: without a limit, the script would wait for
+    // it forever.
+    let timer;
+    const answer = await new Promise((resolve, reject) => {
+      timer = setTimeout(
+        () => reject(new Error(`${method}: no answer`)),
+        ANSWER_MS,
+      );
+      waiting.set(current, resolve);
+      socket.send(JSON.stringify({ id: current, method, params }));
+    }).finally(() => {
+      clearTimeout(timer);
+      waiting.delete(current);
     });
     if (answer.error) throw new Error(`${method}: ${answer.error.message}`);
     return answer.result;
@@ -161,6 +175,15 @@ async function run(inPage) {
     console.log(`${title}\n  dialog lines: ${lines}\n  ${url}`);
   };
 
+  const reload = async () => {
+    await inPage("window.beforeReload = true; location.reload()").catch(
+      () => {},
+    );
+    await until("reload", () =>
+      inPage(`!window.beforeReload && document.readyState === "complete"`),
+    );
+  };
+
   // Some browsers with a built-in content blocker hold every request at
   // startup, then reload the page. Wait for that to be over.
   const reachable = () =>
@@ -172,15 +195,28 @@ async function run(inPage) {
   await until("testnet from the browser", reachable);
   await until("start page", () => shown("#create"));
   await click("#create");
+  await until("recovery key", () => shown("#recovery-key"));
+  await click("#show-key");
+  const lost = await text("#recovery-secret");
+  await reload();
+  await until("start page", () => shown("#create"));
+  await click("#create");
+  await until("new recovery key", () => shown("#recovery-key"));
+  await click("#show-key");
+  const secret = await text("#recovery-secret");
+  const promised = await text("#recovery-wallet");
+  if (secret === lost) throw new Error("The unconfirmed key was offered again");
+  console.log("Reloaded before confirming: a new recovery key was offered");
+  await click("#key-saved");
+  await click("#key-continue");
   await until("new wallet", () => shown("#wallet-body"), 60);
   const wallet = await text("#wallet-id");
+  if (wallet !== promised) throw new Error("The wallet has another address");
   console.log(`Wallet ${wallet}\n  ${await text("#balances")}`);
   const history = await inPage(
     `[...document.querySelectorAll("#activity li")].map((row) => row.querySelector("div div").innerText + "\\n  " + row.querySelector("a").href).reverse().join("\\n")`,
   );
   console.log(history);
-  await click("#show-key");
-  const secret = await text("#recovery-secret");
 
   await click("#contact-example");
   await approve("#contact-review");
@@ -192,9 +228,28 @@ async function run(inPage) {
   await click("#pay-example");
   await approve("#pay-review");
 
+  // The same payment again, but the page is reloaded as soon as it is sent.
+  await click("#pay-example");
+  await click("#pay-review");
+  await until("review", () => inPage(`document.querySelector("#review").open`));
+  await click("#review-confirm");
+  const hash = await until("sent payment", () =>
+    inPage(
+      `JSON.parse(localStorage.getItem("truepane.wallet.v1")).activity.find(({ result }) => result === "unknown")?.hash`,
+    ),
+  );
+  await reload();
+  await until("payment found again", async () =>
+    (await text("#pay-message")).includes("has arrived"),
+  );
+  if (await inPage(`document.querySelector("#pay-amount").value`)) {
+    throw new Error("The form still offers the payment that arrived");
+  }
+  console.log(`Reloaded right after sending: found again\n  ${hash}`);
+
   console.log(`Recovery started\n  ${await startRecovery(wallet, secret)}`);
   // A reload also proves that the wallet comes back from storage.
-  await inPage("location.reload()").catch(() => {});
+  await reload();
   await until("recovery alert", () => shown("#cancel-recovery"));
   await approve("#cancel-recovery");
   await until("no recovery", async () => !(await shown("#recovery-alert")));

@@ -56,14 +56,36 @@ export const STEPS = [
 ] as const;
 export type StepId = (typeof STEPS)[number]["id"];
 
+const newSalt = () => toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+
 /** Starts a wallet from a new passkey. Nothing is sent yet. */
 export function newWallet(credential: StoredCredential): SavedWallet {
   return {
     credential,
     payerSecret: Keypair.random().secret(),
-    salt: toBase64Url(crypto.getRandomValues(new Uint8Array(32))),
+    salt: newSalt(),
     activity: [],
   };
+}
+
+/**
+ * Makes the recovery key and fixes the address of the wallet that will name it.
+ * A key that was not confirmed is dropped, with the address it was shown with:
+ * no contract exists there yet, since {@link createWallet} needs the
+ * confirmation.
+ */
+export function offerRecovery(saved: SavedWallet): {
+  key: Keypair;
+  wallet: string;
+} {
+  saved.salt = newSalt();
+  return { key: Keypair.random(), wallet: walletAddress(saved) };
+}
+
+/** Address of the wallet, known before it is created. */
+export function walletAddress({ payerSecret, salt }: SavedWallet): string {
+  const payer = Keypair.fromSecret(payerSecret).publicKey();
+  return contractAddress(Address.fromString(payer), fromBase64Url(salt));
 }
 
 const text = (value: string) => nativeToScVal(value, { type: "string" });
@@ -126,17 +148,18 @@ function contractAddress(deployer: Address, salt: Uint8Array): string {
  * Runs the steps that are not done yet, so a failed creation can be resumed,
  * even after a reload. Each step first looks at what testnet already has.
  *
- * @param recovery address that may move the funds out after the delay
  * @param onStep called when a step starts
  * @param save called when `saved` changed
  */
 export async function createWallet(
   saved: SavedWallet,
   site: Site,
-  recovery: string,
   onStep: (step: StepId) => void,
   save: () => void,
 ): Promise<void> {
+  const recovery = saved.ownRecovery ?? saved.savedRecovery;
+  // A wallet must never name a key that nobody has.
+  if (!recovery) throw new Error("The recovery address is not confirmed");
   const payer = Keypair.fromSecret(saved.payerSecret);
   const usd = new Asset("USD", payer.publicKey());
   const usdContract = usd.contractId(NETWORK_PASSPHRASE);
@@ -193,7 +216,7 @@ export async function createWallet(
   }
 
   onStep("wallet");
-  const wallet = contractAddress(deployer, salt);
+  const wallet = walletAddress(saved);
   if (!(await contractExists(wallet))) {
     const created = await submitContractCall(
       payer,

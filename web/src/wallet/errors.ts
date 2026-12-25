@@ -64,7 +64,11 @@ export type Failure =
   | { kind: "not-a-wallet" }
   /** The wallet's code is gone from testnet, so none can be created. */
   | { kind: "code-missing" }
-  | { kind: "payer-missing" };
+  | { kind: "payer-missing" }
+  /** The browser would not remember the transaction, so it was not sent. */
+  | { kind: "storage" }
+  /** The contract may expect the name or the address: too early to tell. */
+  | { kind: "contact-too-new"; name: string };
 
 /** An error that carries its {@link Failure}. `details` never holds a key. */
 export class WalletError extends Error {

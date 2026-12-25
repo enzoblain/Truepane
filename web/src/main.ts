@@ -11,11 +11,11 @@ async function start(): Promise<void> {
   const named = new URLSearchParams(location.search).get("wallet");
   const own = saved?.wallet ? { ...saved, wallet: saved.wallet } : null;
   if (named !== null && named !== own?.wallet) {
-    showWallet({ id: named, own: null, support, recoveryKey: null });
+    showWallet({ id: named, own: null, support });
     return;
   }
   if (own) {
-    showWallet({ id: own.wallet, own, support, recoveryKey: null });
+    showWallet({ id: own.wallet, own, support });
     return;
   }
   if (!support.ok) {
