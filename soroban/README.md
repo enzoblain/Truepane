@@ -1,12 +1,12 @@
 # Truepane contracts
 
-`wallet/` is a smart account that pays only what the browser's payment dialog displayed. This page is its interface, for the web app and the scripts.
+`wallet/` is a smart account that pays only what the browser's payment dialog displayed. This page is its interface, for the web app and the scripts. `plain/` is an [ordinary passkey account](#ordinary-account), made only to compare them.
 
 ```bash
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
-stellar contract build   # target/wasm32v1-none/release/truepane_wallet.wasm
+stellar contract build   # target/wasm32v1-none/release/truepane_{wallet,plain}.wasm
 ```
 
 A plain `cargo build` for `wasm32v1-none` stops on purpose: soroban-sdk 28 requires the Stellar CLI, which finishes the contract's interface.
@@ -141,6 +141,22 @@ The recovery address does not replace the passkey. It announces where the funds 
 - **Risk:** whoever controls the recovery address can take the funds if the owner does not cancel in time. A longer delay is safer but slower. The delay does not help an owner who has lost the passkey or can no longer use the dialog, since cancelling needs both.
 - **Destination:** a `G…` address needs an account, and a trustline for every token except XLM, before `finish_recovery`. Otherwise the call fails with the token's error. The recovery stays in place, so adding the trustline is enough; changing the destination restarts the delay. The web app has no page for this: [web/README.md](../web/README.md#recovering-a-wallet) gives the commands.
 - A finished recovery stays in force until it is cancelled, so tokens that arrive later can be moved too.
+
+## Ordinary account
+
+[`plain/`](plain/src/lib.rs) stands for today's passkey wallets in the [hacked-page demo](../web/README.md#hacked-page-demo). It is our own minimal contract, not a copy of any product, and it is not a weakened one: it checks everything an ordinary passkey prompt signs.
+
+| Check | How | Same as the wallet |
+|---|---|---|
+| P-256 signature by the owner's key | The network's `secp256r1_verify` | Yes, [same file](wallet/src/passkey.rs) |
+| Relying party, user present and verified | Authenticator data | Yes, same file |
+| This authorization only: call, nonce, expiration | `challenge` is the hash of the authorization entry | Yes, same file |
+| Type and site | `type` is `webauthn.get`, `origin` is the one given at creation, `crossOrigin` is `false`, read as in WebAuthn's [limited verification algorithm](https://www.w3.org/TR/webauthn-3/#clientdatajson-verification) | Same rule, other text |
+| What the user saw | Impossible: the prompt has no place for an amount or a payee, so the signed text holds neither | **No** |
+
+It accepts any call the passkey signed, as an account without spending rules does. A wallet could add limits or allowed payees on top. They would reduce what a hacked page can take, but still not tell the user what is being paid.
+
+Constructor: `owner: BytesN<65>`, `origin: String`, `rp_id: String`. The only other function is `config()`. The signature has the same form as the wallet's, and its errors have the same codes: 101, 140 to 142 and 144 to 146.
 
 ## Limits
 
