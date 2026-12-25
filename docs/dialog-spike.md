@@ -7,7 +7,7 @@ What the browser's payment dialog shows and signs, and the format Truepane's con
 | Field names, order and escaping | Read in the specification and in Chrome's source, linked below |
 | Test page and local verification | Built, tested with **generated** signatures and [samples from Chromium code](#samples-from-chromium-code-t1d) |
 | Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d), not yet in Google Chrome or Edge |
-| What the real dialog shows, and a real fingerprint | **Pending**: roadmap task T1b |
+| What the real dialog shows, and a real fingerprint | **Pending**: roadmap task T1b, [steps](device-test.md) |
 | Payee format | **Provisional** until T1b |
 
 No sample in this repository comes from a dialog that a person saw. Those in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json) were signed by real Chromium code with automatic approval; every other test uses throwaway keys and generated text.
@@ -152,28 +152,13 @@ Changes to the wallet are approved in the same dialog. Their total is always `0.
 | Remove or cancel a contact | `Remove contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
 | Cancel a recovery | `Cancel recovery <YYYY-MM-DD>`, the UTC day it is ready | Destination, characters 1 to 28 | Destination, characters 29 to 56 |
 
-T1b must also open one of these: how Chrome shows a zero total in `XXX` has only been read in its source.
+How Chrome shows a zero total in `XXX` has only been read in its source. [T3b](device-test.md#t3b-a-first-real-payment) opens one of these.
 
 **Fallback.** If T1b shows that 28 characters are also cut, payments go to contacts only. An unknown address then has to be added as a contact first, through a flow that does not depend on reading it in this dialog. If the full address is readable on one line, the split is dropped.
 
-## Test in Chrome (T1b)
+## Test with a person (T1b)
 
-Needs Chrome or Edge on macOS with Touch ID or a device password. It takes about five minutes and moves no money.
-
-1. From the repository root, run `npm --prefix web ci && npm --prefix web run dev`.
-2. Open <http://localhost:5173/spike/> in a normal Chrome window, not incognito or guest. The page must say "This browser can open the payment dialog."
-3. Select **Register passkey** and confirm with your fingerprint.
-4. For each of the three payees:
-   1. Select its **Open dialog…** button. **Before confirming**, read the dialog and take a screenshot of the window.
-   2. Compare each line with the text on the page. Look for `…`.
-   3. Confirm with your fingerprint. The page should say "Every check passed".
-   4. Answer "How much of the payee could you read" and note the last characters visible before a cut.
-5. Open the contact dialog about ten more times, to see the extra member that Chromium adds to one signature in five.
-6. Select **Download samples** and keep `dialog-samples.json` with the screenshots.
-
-If a check fails, do not retry until it passes: keep the sample. It shows where the browser differs from this document, which is what the test is for.
-
-The file holds public keys, signatures and the browser version, and no private key. The passkey can be deleted afterwards in Chrome's password manager or in the system's Passwords settings.
+[device-test.md](device-test.md) gives the steps: the browser to use, what to look at in each dialog, and where the results go. The same guide covers the first real payment (T3b), which also opens a dialog with a zero total.
 
 ## Result
 
@@ -188,4 +173,5 @@ The file holds public keys, signatures and the browser version, and no private k
 | Signed text matches the layout above | Pending |
 | `browserBoundPublicKey` present | Pending |
 | Extra member seen, out of how many signatures | Pending |
+| Zero total in `XXX`, from T3b: how it is written | Pending |
 | Final payee format | Pending |
