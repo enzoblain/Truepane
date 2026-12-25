@@ -66,7 +66,7 @@ export async function checkSupport(): Promise<Support> {
     return {
       ok: false,
       message:
-        "This device has no fingerprint reader or screen lock the browser can use. Set up Touch ID, Windows Hello or a screen lock, then reload the page.",
+        "The browser found no fingerprint reader or screen lock it can use. Leave the guest window if this is one, or set up Touch ID, Windows Hello or a screen lock, then reload the page.",
     };
   }
   return {

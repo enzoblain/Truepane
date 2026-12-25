@@ -33,6 +33,20 @@ function read(value: unknown, ...path: string[]): unknown {
   return current;
 }
 
+/**
+ * Decodes the signed bytes without hiding anything: a byte order mark is kept
+ * and invalid UTF-8 gives an empty text, so both fail the checks.
+ */
+function decode(bytes: Uint8Array<ArrayBuffer>): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      bytes,
+    );
+  } catch {
+    return "";
+  }
+}
+
 function parse(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -92,7 +106,7 @@ export async function verifyAssertion(
   publicKeySpki: Uint8Array<ArrayBuffer>,
   requested: PaymentFields,
 ): Promise<Check[]> {
-  const text = new TextDecoder().decode(assertion.clientDataJSON);
+  const text = decode(assertion.clientDataJSON);
   const data = parse(text);
   const checks: Check[] = [];
 
@@ -216,7 +230,7 @@ export async function verifyAssertion(
     label: "Exact text layout",
     ok: layout.ok,
     detail: layout.ok
-      ? `Matches byte for byte. Browser-bound key: ${layout.browserBoundKey ? "present" : "absent"}. Extra Chromium member: ${layout.extraMember ? "present" : "absent"}.`
+      ? `Matches byte for byte. Empty logo list: ${layout.logosMember ? "written" : "omitted"}. Browser-bound key: ${layout.browserBoundKey ? "present" : "absent"}. Extra Chromium member: ${layout.extraMember ? "present" : "absent"}.`
       : layout.reason,
   });
   return checks;

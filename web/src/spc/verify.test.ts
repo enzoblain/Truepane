@@ -128,4 +128,20 @@ describe("verifyAssertion", () => {
       await failed({ clientDataJSON: new TextEncoder().encode("not json") }),
     ).toContain("type");
   });
+
+  it("reports signed bytes that a lenient decoder would accept", async () => {
+    const bom = `\ufeff${expectedPrefix(sampleRequest)}}}`;
+    const failed = await failures(sampleRequest, sampleRequest, { text: bom });
+    expect(failed).toContain("layout");
+    expect(failed).not.toContain("signature");
+
+    const { assertion, publicKeySpki } = await generateAssertion(sampleRequest);
+    const clientDataJSON = new Uint8Array([...assertion.clientDataJSON, 0xff]);
+    const checks = await verifyAssertion(
+      { ...assertion, clientDataJSON },
+      publicKeySpki,
+      sampleRequest,
+    );
+    expect(checks.find((check) => check.id === "layout")?.ok).toBe(false);
+  });
 });

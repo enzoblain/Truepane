@@ -76,11 +76,15 @@ function save() {
 
 /** Says what an interrupted prompt means and what to do next. */
 function sayFailure(element: HTMLElement, error: unknown, action: string) {
+  // The browser reports a cancelled dialog and a missing passkey the same way.
+  const retry = state.credential
+    ? "Try again, or register a new passkey if the browser found none."
+    : "Try again when ready.";
   const name = error instanceof DOMException ? error.name : "";
   if (name === "NotAllowedError" || name === "AbortError") {
     say(
       element,
-      `${action} was cancelled or timed out, so nothing was recorded. Try again when ready.`,
+      `${action} was cancelled or timed out, so nothing was recorded. ${retry}`,
       "error",
     );
     return;
@@ -117,12 +121,18 @@ function render() {
 
   const hasNotes = Object.keys(state.observations).length > 0;
   const count = samples.length === 1 ? "1 sample" : `${samples.length} samples`;
-  find("#export-summary").textContent =
+  const summary =
     samples.length > 0
       ? `${count} recorded in this browser.`
       : hasNotes
         ? "Only your notes are recorded so far. Confirm a payment dialog to add a sample."
         : "No samples yet. Each payment dialog you confirm adds one here.";
+  // Rewriting a live region, even with the same text, can make a screen reader
+  // repeat it at every keystroke in the notes.
+  const summaryElement = find("#export-summary");
+  if (summaryElement.textContent !== summary) {
+    summaryElement.textContent = summary;
+  }
   find("#export-actions").hidden = samples.length === 0 && !hasNotes;
 }
 

@@ -19,7 +19,7 @@ Checked on 2026-12-25 against Chrome stable for macOS that day, 159.0.8154.113, 
 - Chrome documentation: [register](https://developer.chrome.com/docs/payments/register-secure-payment-confirmation), [authenticate](https://developer.chrome.com/docs/payments/authenticate-secure-payment-confirmation)
 - Chromium source at 159.0.8154.113: [`payment` member](https://github.com/chromium/chromium/blob/159.0.8154.113/content/browser/webauth/client_data_json.cc), [outer object, escaping and extra member](https://github.com/chromium/chromium/blob/159.0.8154.113/components/webauthn/core/browser/client_data_json.cc), [values passed to it](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/content/secure_payment_confirmation_app.cc), [dialog layout](https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/ui/views/payments/secure_payment_confirmation_dialog_view.cc), [dialog text](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/content/secure_payment_confirmation_controller.cc)
 
-The specification fixes the fields but not their order. The order comes from Chromium's code and could change in a later version: a change makes honest payments fail, it does not let false ones through.
+The specification fixes the fields but not their order. The order comes from Chromium's code and could change in a later version. Because anything unknown is refused, such a change blocks honest payments; it does not let false ones through.
 
 ## Exact text layout
 
@@ -34,7 +34,7 @@ The specification fixes the fields but not their order. The order comes from Chr
    "rpId":"<relying party id>"
   ,"topOrigin":"<page origin>"
   ,"payeeName":"<payee>"
-  ,"paymentEntitiesLogos":[]
+ [,"paymentEntitiesLogos":[]]
   ,"total":{"value":"<amount>","currency":"<3 letters>"}
   ,"instrument":{"icon":"<icon URL>","displayName":"<name>","details":"<details>"}
   [,"browserBoundPublicKey":"<base64url, no padding>"]
@@ -56,28 +56,33 @@ Details that matter for a byte comparison:
 | Strings | Only `"`, `\` and characters below U+0020 are escaped, as `\"`, `\\` and `\u00xx` in lowercase hex. `/` and non-ASCII characters are written as they are |
 | `origin`, `topOrigin` | No trailing slash; the port appears when it is not the default. In a cross-origin frame, `crossOrigin` is `true` and an outer `topOrigin` follows it: Truepane refuses this |
 | `payeeName`, `payeeOrigin` | Each appears only if the page passed it, name first. Truepane never passes an origin |
-| `paymentEntitiesLogos` | Written as `[]` even when the page passes no logo |
+| `paymentEntitiesLogos` | With no logo, Chromium writes `[]`, while the [specification](https://w3c.github.io/secure-payment-confirmation/#sctn-collectedclientadditionalpaymentdata-dictionary) omits an empty list. Accept exactly these two forms, absent or `[]`: neither shows a logo |
 | `total.value` | The page's string, unchanged: `5.00` and `5.0` are different texts. The contract must use one canonical form |
 | `total.currency` | Exactly three uppercase letters, so USDC is shown and signed as `USD` |
-| `instrument.icon` | The normalised URL. It becomes `""` if the icon fails to load and the page set `iconMustBeShown: false`; by default the dialog does not open |
+| `instrument.icon` | The normalised URL. **Only the URL is signed, not the image**: whoever controls the hosting can change the picture without changing the signed text. It becomes `""` if the icon fails to load and the page set `iconMustBeShown: false`; by default the dialog does not open |
 | `instrument.details` | Absent when not passed |
 
 ### What can follow the instrument
 
 Two optional parts come **after** everything the user saw:
 
-1. `browserBoundPublicKey`, **inside** `payment`: a key Chrome may bind to this browser and device. Chrome's documentation lists macOS and Android support. Expect it to appear on some devices and not on others.
-2. `other_keys_can_be_added_here`, outside `payment`: added at random to 20 % of signatures, to discourage templates.
+1. `browserBoundPublicKey`, **inside** `payment`: a key Chrome may bind to this browser and device. Chrome's documentation covers macOS, Windows and Android. Expect it to appear on some devices and not on others.
+2. `other_keys_can_be_added_here`, outside `payment`: added at random to 20 % of signatures, always with the text above, to discourage templates.
 
 ### Rule for the contract (T2)
 
-1. Rebuild the text from the start to the `}` that closes `instrument`, using the requested transfer and the values stored in the account. Require an exact match.
-2. Require the next byte to be `,` or `}`. Ignore the rest: it is signed, but it describes nothing the user was shown.
-3. Do **not** require `}}` right after `instrument`: a browser-bound key can sit there.
+1. Rebuild the text from the start to the `}` that closes `instrument`, using the requested transfer and the values stored in the account. Require an exact match, with `paymentEntitiesLogos` either absent or `[]`.
+2. After `instrument`, accept only this, in this order, and refuse everything else:
+   1. optionally `,"browserBoundPublicKey":"…"`, where the value holds only base64url characters, so no escape;
+   2. `}`, which closes `payment`;
+   3. optionally the extra member, with exactly the text above;
+   4. `}`, then the end of the text.
+3. Never skip unknown text. A later Chrome could display a new field that the page controls and write it after `instrument`: skipping it would let a hacked page mislead the user with a valid signature.
+   **Cost:** any field Chrome adds, even a harmless one, blocks payments until the contract is updated. Recovery must therefore not depend on this dialog.
 4. Check that the challenge is the base64url form of the 32-byte authorization hash, that the first 32 bytes of `authenticatorData` are SHA-256 of the relying party id, and that flags `0x01` (present) and `0x04` (verified) are set.
 5. Verify P-256 over `SHA-256(authenticatorData || SHA-256(clientDataJSON))`. Authenticators return DER; Soroban takes 64 bytes and [refuses a high `s`](https://github.com/stellar/rs-soroban-env/blob/main/soroban-env-host/src/crypto/mod.rs), so the client converts it ([`signature.ts`](../web/src/spc/signature.ts)).
 
-[`client-data.ts`](../web/src/spc/client-data.ts) implements steps 1 to 3 in TypeScript. The test page is stricter on step 2: it reports any unknown suffix, so that a new Chrome behaviour is noticed.
+[`client-data.ts`](../web/src/spc/client-data.ts) implements steps 1 to 3 in TypeScript, and its tests list accepted and refused endings.
 
 ## What the dialog shows
 
@@ -90,7 +95,7 @@ Read in the desktop source, **not yet observed**. From top to bottom, each row h
 | Total | Currency code, then the amount formatted for the browser's language: `USD $5.00` | — |
 
 - **Name or origin.** `payeeName` is free text that the browser does not check. `payeeOrigin` must be an HTTPS address, so it cannot carry a Stellar address as written.
-- **The instrument text is free too.** A lying page could write anything there, so the contract compares the icon, name and details as strictly as the payee.
+- **The instrument text is free too.** A lying page could write anything there, so the contract compares the name and details as strictly as the payee. For the icon it can only compare the URL, so the picture proves nothing.
 - **Long text is likely cut.** The dialog has a fixed width and each line is a single-line label, which by default ends with `…` when it does not fit. A 56-character address probably does not fit; 28 characters probably do. Only T1b can tell.
 - **The signed text is never cut.** If the dialog hides characters, the signature still covers them, so the contract cannot detect that the user did not see them. This is why the display matters.
 - Windows and macOS share this code. Android has its own dialog and is not covered here.

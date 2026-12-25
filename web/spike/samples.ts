@@ -88,7 +88,9 @@ export function toSample(
     publicKey: toBase64Url(
       fromBase64Url(credential.publicKeySpki).slice(-PUBLIC_KEY_BYTES),
     ),
-    clientDataText: new TextDecoder().decode(assertion.clientDataJSON),
+    clientDataText: new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+      assertion.clientDataJSON,
+    ),
     clientDataJSON: toBase64Url(assertion.clientDataJSON),
     authenticatorData: toBase64Url(assertion.authenticatorData),
     signatureDer: toBase64Url(assertion.signature),
