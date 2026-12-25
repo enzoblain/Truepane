@@ -1,0 +1,679 @@
+/** Wallet page: balance, payment, contacts and recovery. */
+import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
+import type { Support } from "../spc/browser";
+import { addressProblem, cleanAddress, shortAddress } from "../wallet/address";
+import { amountText, parseAmount } from "../wallet/amount";
+import { readWallet, type WalletState } from "../wallet/chain";
+import type { Contact } from "../wallet/display";
+import { WalletError } from "../wallet/errors";
+import { nameProblem } from "../wallet/names";
+import { addressUrl, explorerUrl } from "../wallet/network";
+import {
+  type Activity,
+  addActivity,
+  forgetWallet,
+  type SavedWallet,
+  saveWallet,
+} from "../wallet/store";
+import {
+  checkField,
+  create,
+  externalLink,
+  find,
+  keepDraft,
+  say,
+  setFieldError,
+  whileBusy,
+} from "./dom";
+import { explain } from "./messages";
+import { type Approval, review } from "./review";
+
+/** What the page needs to show a wallet. */
+export interface WalletPage {
+  id: string;
+  /** The wallet as saved here, or null when it is only looked at. */
+  own: (SavedWallet & { wallet: string }) | null;
+  support: Support;
+  /** Recovery key to hand over, right after the creation. */
+  recoveryKey: Keypair | null;
+}
+
+const REFRESH_MS = 30_000;
+/** An approval given now may arrive up to this many seconds later. */
+const APPROVAL_LIFE = 5 * 60;
+const OTHER = "other";
+
+const payTo = find<HTMLSelectElement>("#pay-to");
+const payAddress = find<HTMLInputElement>("#pay-address");
+const payAmount = find<HTMLInputElement>("#pay-amount");
+const payToken = find<HTMLSelectElement>("#pay-token");
+const contactName = find<HTMLInputElement>("#contact-name");
+const contactAddress = find<HTMLInputElement>("#contact-address");
+
+let page: WalletPage;
+let state: WalletState | null = null;
+/** Browser time when `state` was read, in milliseconds. */
+let readAt = 0;
+let reading = false;
+
+const canApprove = () => page.own !== null && page.support.ok;
+
+/** Ledger time now, estimated from the last read. In seconds. */
+function ledgerNow(): number {
+  return (state?.ledgerTime ?? 0) + (Date.now() - readAt) / 1000;
+}
+
+/** Writes a duration in its largest exact unit. */
+function duration(seconds: number): string {
+  for (const [unit, length] of [
+    ["day", 86_400],
+    ["hour", 3_600],
+    ["minute", 60],
+  ] as const) {
+    if (seconds >= length && seconds % length === 0) {
+      const count = seconds / length;
+      return `${count} ${unit}${count === 1 ? "" : "s"}`;
+    }
+  }
+  return `${seconds} seconds`;
+}
+
+/** Seconds before a contact is shown by name, by the last ledger read. */
+function secondsLeft(contact: Contact): number {
+  if (!state || contact.activeAt <= state.ledgerTime) return 0;
+  return Math.max(1, Math.ceil(contact.activeAt - ledgerNow()));
+}
+
+function waitText(seconds: number): string {
+  if (seconds < 120) return `in ${seconds} s`;
+  if (seconds < 7_200) return `in ${Math.ceil(seconds / 60)} min`;
+  return `on ${new Date(Date.now() + seconds * 1000).toLocaleString()}`;
+}
+
+function setLink(selector: string, href: string, text: string): void {
+  find(selector).replaceChildren(externalLink(href, text));
+}
+
+// --- Rendering -------------------------------------------------------------
+
+function renderBalances(wallet: WalletState): void {
+  find("#balances").replaceChildren(
+    ...wallet.tokens.map((token) =>
+      create(
+        "li",
+        {},
+        create("span", {}, `Test ${token.currency}`),
+        create(
+          "span",
+          { className: "amount" },
+          `${amountText(token.balance, token.decimals)} ${token.currency}`,
+        ),
+      ),
+    ),
+  );
+}
+
+function renderPayForm(wallet: WalletState): void {
+  find("#pay").hidden = !canApprove();
+  const options = [
+    ...wallet.contacts.map((contact) => ({
+      value: contact.address,
+      text: contact.name,
+    })),
+    { value: OTHER, text: "Another address" },
+  ];
+  setOptions(payTo, options);
+  setOptions(
+    payToken,
+    wallet.tokens.map(({ address, currency }) => ({
+      value: address,
+      text: currency,
+    })),
+  );
+  find("#pay-address-field").hidden = payTo.value !== OTHER;
+}
+
+/** Replaces the options only when they change, to keep an open list open. */
+function setOptions(
+  select: HTMLSelectElement,
+  options: { value: string; text: string }[],
+): void {
+  const key = JSON.stringify(options);
+  if (select.dataset.options === key) return;
+  const { value } = select;
+  select.dataset.options = key;
+  select.replaceChildren(...options.map((option) => create("option", option)));
+  if (options.some((option) => option.value === value)) select.value = value;
+}
+
+function renderContacts(wallet: WalletState): void {
+  find("#contact-delay").textContent = duration(wallet.contactDelay);
+  find("#contacts-empty").hidden = wallet.contacts.length > 0;
+  find("#contact-form").hidden = !canApprove();
+  const list = find("#contacts");
+  list.hidden = wallet.contacts.length === 0;
+  const key = JSON.stringify([wallet.contacts, canApprove()]);
+  // Rebuilding the rows would take the focus away from their buttons.
+  if (list.dataset.contacts === key) return;
+  list.dataset.contacts = key;
+  list.replaceChildren(
+    ...wallet.contacts.map((contact) => {
+      const row = create(
+        "li",
+        {},
+        create(
+          "div",
+          {},
+          create("strong", {}, contact.name),
+          create("span", { className: "hint contact-state" }),
+          create("div", { className: "address" }, contact.address),
+        ),
+      );
+      row.dataset.address = contact.address;
+      if (canApprove()) {
+        const remove = create(
+          "button",
+          { type: "button", className: "secondary" },
+          "Remove",
+        );
+        remove.setAttribute("aria-label", `Remove contact ${contact.name}`);
+        remove.addEventListener("click", () => removeContact(remove, contact));
+        row.append(remove);
+      }
+      return row;
+    }),
+  );
+}
+
+/** Updates the countdowns, once a second. */
+function renderDelays(): void {
+  if (!state) return;
+  for (const contact of state.contacts) {
+    const status = document.querySelector(
+      `#contacts [data-address="${contact.address}"] .contact-state`,
+    );
+    const left = secondsLeft(contact);
+    if (status) {
+      status.textContent =
+        left > 0 ? `Pending: active ${waitText(left)}` : "Active";
+    }
+  }
+}
+
+function renderRecovery(wallet: WalletState): void {
+  const { recovery } = wallet;
+  const alert = find("#recovery-alert");
+  // Written only when it changes: a screen reader reads the alert each time.
+  const text = recovery ? recoveryWarning(recovery) : "";
+  if (find("#recovery-alert-text").textContent !== text) {
+    find("#recovery-alert-text").textContent = text;
+  }
+  alert.hidden = !recovery;
+  find("#cancel-recovery").hidden = !canApprove();
+  find("#recovery-state").textContent = recovery
+    ? "In progress, see the top of the page"
+    : "None in progress";
+  find("#recovery-delay").textContent = duration(wallet.recoveryDelay);
+  find("#recovery-text").textContent =
+    "If the passkey is lost, the recovery address can move the funds to a new wallet. It must announce it first, and the owner can cancel until the delay has passed. It can do nothing else.";
+  setLink(
+    "#recovery-link",
+    addressUrl(wallet.recoveryAddress),
+    wallet.recoveryAddress,
+  );
+}
+
+function recoveryWarning({ to, readyAt }: { to: string; readyAt: bigint }) {
+  const ready = Number(readyAt) <= (state?.ledgerTime ?? 0);
+  const time = new Date(Number(readyAt) * 1000).toLocaleString();
+  return `The recovery address can move all the funds to ${to} ${ready ? "at any moment" : `from ${time}`}. If the owner did not ask for this, it must be cancelled.`;
+}
+
+function renderActivity(): void {
+  const { own } = page;
+  find("#activity-section").hidden = !own || own.activity.length === 0;
+  const results = {
+    done: "Done",
+    refused: "Refused by the contract",
+    unknown: "Result unknown",
+  };
+  find("#activity").replaceChildren(
+    ...(own?.activity ?? []).map(({ label, hash, at, result }) =>
+      create(
+        "li",
+        {},
+        create(
+          "div",
+          {},
+          create("div", {}, label),
+          create(
+            "div",
+            { className: "hint" },
+            `${results[result]}, ${new Date(at).toLocaleString()}`,
+          ),
+        ),
+        externalLink(explorerUrl("tx", hash), "View transaction"),
+      ),
+    ),
+  );
+}
+
+function render(): void {
+  if (!state) return;
+  renderBalances(state);
+  renderPayForm(state);
+  renderContacts(state);
+  renderDelays();
+  renderRecovery(state);
+  renderActivity();
+  // Shown only for the wallet that names it: a resumed creation may have used
+  // a key that is already lost.
+  const { recoveryKey } = page;
+  if (recoveryKey?.publicKey() === state.recoveryAddress) {
+    page.recoveryKey = null;
+    showRecoveryKey(recoveryKey);
+  }
+}
+
+// --- Reading ---------------------------------------------------------------
+
+/** Reads the wallet again. An error keeps the last values, with their time. */
+async function refresh(): Promise<void> {
+  if (reading) return;
+  reading = true;
+  const message = find("#wallet-message");
+  try {
+    state = await readWallet(page.id);
+    readAt = Date.now();
+    say(message, "");
+    find("#wallet-retry").hidden = true;
+    find("#wallet-body").hidden = false;
+    render();
+  } catch (error) {
+    const { text, details } = explain(error);
+    const old = state
+      ? ` Showing the values of ${new Date(readAt).toLocaleTimeString()}.`
+      : "";
+    say(message, text + old, "error", details);
+    const kind = error instanceof WalletError ? error.failure.kind : null;
+    const gone = kind === "wallet-missing" || kind === "not-a-wallet";
+    if (gone) {
+      find("#wallet-title").textContent = "Wallet not found";
+      find("#wallet-note").hidden = true;
+    }
+    find("#wallet-retry").hidden = false;
+    find("#retry").hidden = gone;
+    find("#wallet-leave").hidden = page.own !== null;
+    find("#wallet-body").hidden = !state;
+    if (gone && page.own) showGone(message);
+  } finally {
+    reading = false;
+    find("#wallet-loading").hidden = true;
+  }
+}
+
+/** The saved wallet no longer exists: the only way on is to forget it. */
+function showGone(message: HTMLElement): void {
+  say(
+    message,
+    "This wallet is no longer on testnet. The network is erased a few times a year, and everything on it is lost.",
+    "error",
+  );
+  const forget = create(
+    "button",
+    { type: "button" },
+    "Remove it and start again",
+  );
+  forget.addEventListener("click", leave);
+  find("#wallet-retry").replaceChildren(forget);
+  find("#wallet-body").hidden = true;
+}
+
+function leave(): void {
+  forgetWallet();
+  location.assign("./");
+}
+
+/** Reads again when a contact becomes active, and every 30 seconds. */
+function tick(): void {
+  if (document.hidden) return;
+  renderDelays();
+  const age = Date.now() - readAt;
+  const due = state?.contacts.some(
+    (contact) =>
+      contact.activeAt > (state?.ledgerTime ?? 0) &&
+      contact.activeAt <= ledgerNow(),
+  );
+  if (age > REFRESH_MS || (due && age > 3_000)) refresh();
+}
+
+// --- Actions ---------------------------------------------------------------
+
+type Request = Pick<Approval, "title" | "success" | "label" | "call"> & {
+  /** Runs after the transaction succeeded. */
+  onDone?: () => void;
+};
+
+/** Prepares an approval, or says next to the button why it is refused. */
+function ask(
+  button: HTMLButtonElement,
+  message: HTMLElement,
+  { onDone, ...request }: Request,
+): Promise<void> {
+  return whileBusy(button, "Checking…", async () => {
+    const { own } = page;
+    if (!own) return;
+    say(message, "");
+    try {
+      await review({
+        ...request,
+        walletId: own.wallet,
+        payer: Keypair.fromSecret(own.payerSecret),
+        credentialId: own.credential.id,
+        onSent: (activity: Activity) => {
+          addActivity(own, activity);
+          saveWallet(own);
+          renderActivity();
+          if (activity.result === "done") onDone?.();
+          refresh();
+        },
+      });
+    } catch (error) {
+      const { text, details } = explain(error);
+      say(message, text, "error", details);
+    }
+  });
+}
+
+/**
+ * Says why a contact cannot be paid yet. Near the end of its delay, the page
+ * cannot know whether the contract will expect the name or the address.
+ */
+function waitProblem(address: string): string | null {
+  const contact = state?.contacts.find((other) => other.address === address);
+  const left = contact ? secondsLeft(contact) : 0;
+  return contact && left > 0 && left < APPROVAL_LIFE
+    ? `${contact.name} is a new contact: pay ${waitText(left)}, once the wallet knows this name.`
+    : null;
+}
+
+const checkPayAddress = checkField(payAddress, () => {
+  const address = cleanAddress(payAddress.value);
+  return addressProblem(address, page.id) ?? waitProblem(address);
+});
+const chosenToken = () =>
+  state?.tokens.find(({ address }) => address === payToken.value);
+const parsedAmount = () =>
+  parseAmount(payAmount.value, chosenToken()?.decimals ?? 0);
+const checkPayAmount = checkField(payAmount, () => {
+  const amount = parsedAmount();
+  if (!amount.ok) return amount.message;
+  const token = chosenToken();
+  return token && amount.units > token.balance
+    ? `Enter at most ${amountText(token.balance, token.decimals)} ${token.currency}, what the wallet holds.`
+    : null;
+});
+
+/** Runs every check and goes to the first field to correct. */
+function firstWrong(
+  checks: [HTMLElement, () => boolean][],
+): HTMLElement | undefined {
+  return (
+    checks.map(([field, check]) => (check() ? null : field)).find(Boolean) ??
+    undefined
+  );
+}
+
+function submitPayment(): void {
+  const toContact = payTo.value !== OTHER;
+  const wrong = firstWrong([
+    toContact
+      ? [
+          payTo,
+          () => {
+            const problem = waitProblem(payTo.value);
+            setFieldError(payTo, problem);
+            return problem === null;
+          },
+        ]
+      : [payAddress, checkPayAddress],
+    [payAmount, checkPayAmount],
+  ]);
+  const amount = parsedAmount();
+  const token = chosenToken();
+  if (wrong || !amount.ok || !token) {
+    wrong?.focus();
+    return;
+  }
+  const to = toContact ? payTo.value : cleanAddress(payAddress.value);
+  const name = state?.contacts.find(({ address }) => address === to)?.name;
+  const payment = `${amountText(amount.units, token.decimals)} ${token.currency} to ${name ?? "an address"}`;
+  ask(find("#pay-review"), find("#pay-message"), {
+    title: `Pay ${payment}`,
+    success: `Paid ${payment}.`,
+    label: `Pay ${payment}`,
+    call: () => ({ kind: "pay", token, to, units: amount.units }),
+    onDone: () => {
+      clearPayDraft();
+      payAmount.value = "";
+      payAddress.value = "";
+    },
+  });
+}
+
+const checkContactName = checkField(contactName, () =>
+  nameProblem(
+    contactName.value.trim(),
+    state?.contacts.map(({ name }) => name) ?? [],
+  ),
+);
+const checkContactAddress = checkField(contactAddress, () => {
+  const address = cleanAddress(contactAddress.value);
+  const known = state?.contacts.find((other) => other.address === address);
+  return (
+    addressProblem(address, page.id) ??
+    (known ? `This address is already your contact ${known.name}.` : null)
+  );
+});
+
+function submitContact(): void {
+  const wrong = firstWrong([
+    [contactName, checkContactName],
+    [contactAddress, checkContactAddress],
+  ]);
+  if (wrong) {
+    wrong.focus();
+    return;
+  }
+  const name = contactName.value.trim();
+  const address = cleanAddress(contactAddress.value);
+  const delay = duration(state?.contactDelay ?? 0);
+  ask(find("#contact-review"), find("#contact-message"), {
+    title: `Add contact ${name}`,
+    success: `${name} is added and can be paid by name in ${delay}.`,
+    label: `Add contact ${name}`,
+    call: ({ revision }) => ({ kind: "add-contact", name, address, revision }),
+    onDone: () => {
+      clearContactDraft();
+      contactName.value = "";
+      contactAddress.value = "";
+    },
+  });
+}
+
+function removeContact(button: HTMLButtonElement, contact: Contact): void {
+  const { name, address } = contact;
+  ask(button, find("#contacts-message"), {
+    title: `Remove contact ${name}`,
+    success: `${name} is removed. Payments to this address show it in full again.`,
+    label: `Remove contact ${name}`,
+    call: ({ revision }) => ({
+      kind: "remove-contact",
+      name,
+      address,
+      revision,
+    }),
+  });
+}
+
+function cancelRecovery(): void {
+  const recovery = state?.recovery;
+  if (!recovery) return;
+  ask(find("#cancel-recovery"), find("#cancel-message"), {
+    title: "Cancel the recovery",
+    success: "The recovery is cancelled. The funds stay in this wallet.",
+    label: "Cancel recovery",
+    // The one that was read on the page, so that another is never cancelled
+    // in its place: the contract refuses if it changed.
+    call: () => ({ kind: "cancel-recovery", ...recovery }),
+  });
+}
+
+/** Fills the payment form with the demo's payment. */
+function fillPayment(): void {
+  const karim = page.own?.karim;
+  const usd = state?.tokens.find(({ currency }) => currency === "USD");
+  if (!karim || !usd) return;
+  const contact = state?.contacts.some(({ address }) => address === karim);
+  payTo.value = contact ? karim : OTHER;
+  payAddress.value = contact ? "" : karim;
+  payAmount.value = "5.00";
+  payToken.value = usd.address;
+  afterFilling(find("#pay-form"), [payTo, payAddress, payAmount]);
+  find("#pay-address-field").hidden = Boolean(contact);
+  find("#pay-review").focus();
+}
+
+function fillContact(): void {
+  contactName.value = "Karim";
+  contactAddress.value = page.own?.karim ?? "";
+  afterFilling(find("#contact-form"), [contactName, contactAddress]);
+  find("#contact-review").focus();
+}
+
+function afterFilling(
+  form: HTMLElement,
+  fields: (HTMLInputElement | HTMLSelectElement)[],
+): void {
+  for (const field of fields) setFieldError(field, null);
+  form.dispatchEvent(new Event("input"));
+}
+
+let clearPayDraft = () => {};
+let clearContactDraft = () => {};
+
+function connect(): void {
+  const onSubmit = (selector: string, run: () => void) =>
+    find(selector).addEventListener("submit", (event) => {
+      event.preventDefault();
+      run();
+    });
+  const onClick = (selector: string, run: () => void) =>
+    find(selector).addEventListener("click", run);
+
+  onSubmit("#pay-form", submitPayment);
+  onSubmit("#contact-form", submitContact);
+  onClick("#pay-example", fillPayment);
+  onClick("#contact-example", fillContact);
+  onClick("#cancel-recovery", cancelRecovery);
+  onClick("#retry", () => whileBusy(find("#retry"), "Trying again…", refresh));
+  payTo.addEventListener("change", () => {
+    setFieldError(payTo, null);
+    find("#pay-address-field").hidden = payTo.value !== OTHER;
+  });
+
+  const forgetDialog = find<HTMLDialogElement>("#forget-dialog");
+  onClick("#forget", () => {
+    find("#forget-text").textContent =
+      `The contract stays on testnet, but its test funds can no longer be paid from anywhere${page.own?.ownRecovery ? " except through the recovery address" : ", except with the recovery key if you saved it"}. This cannot be undone.`;
+    forgetDialog.showModal();
+    find("#forget-cancel").focus();
+  });
+  onClick("#forget-cancel", () => forgetDialog.close());
+  onClick("#forget-confirm", leave);
+}
+
+/** Hands over the recovery key, which nothing else keeps. */
+function showRecoveryKey(key: Keypair): void {
+  const panel = find("#recovery-key");
+  const secret = find("#recovery-secret");
+  const message = find("#key-message");
+  const show = () => {
+    secret.textContent = key.secret();
+    secret.hidden = false;
+    find("#show-key").hidden = true;
+  };
+  panel.hidden = false;
+  find("#show-key").addEventListener("click", show);
+  find("#copy-key").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(key.secret());
+      say(
+        message,
+        "Recovery key copied. Paste it in your password manager.",
+        "success",
+      );
+    } catch {
+      show();
+      say(
+        message,
+        "The browser refused to copy the key. Select it above instead.",
+        "error",
+      );
+    }
+  });
+  find("#hide-key").addEventListener("click", () => {
+    secret.textContent = "";
+    panel.hidden = true;
+    find("#wallet-title").focus();
+  });
+}
+
+/** Shows a wallet and keeps it up to date. */
+export async function showWallet(next: WalletPage): Promise<void> {
+  page = next;
+  const { id, own, support } = page;
+  find("#wallet").hidden = false;
+  find("#wallet-body").hidden = true;
+  const message = find("#wallet-message");
+  if (!StrKey.isValidContract(id)) {
+    find("#wallet-title").textContent = "Wallet not found";
+    say(
+      message,
+      "The address of this page does not hold a contract ID. Check the link.",
+      "error",
+    );
+    find("#wallet-loading").hidden = true;
+    find("#wallet-retry").hidden = false;
+    find("#retry").hidden = true;
+    return;
+  }
+  setLink("#wallet-id", explorerUrl("contract", id), id);
+
+  const note = find("#wallet-note");
+  if (!own) {
+    note.replaceChildren(
+      "You are looking at this wallet. Only the browser that created it can pay from it. ",
+      create("a", { href: "./" }, "Go to your own wallet"),
+    );
+  } else if (!support.ok) {
+    say(note, support.message, "error", support.details);
+  }
+  note.hidden = canApprove();
+
+  if (own) {
+    const payer = Keypair.fromSecret(own.payerSecret).publicKey();
+    setLink("#payer-link", explorerUrl("account", payer), shortAddress(payer));
+    find("#browser-section").hidden = false;
+  }
+  connect();
+  say(message, "Reading the wallet on testnet…");
+  await refresh();
+  clearPayDraft = keepDraft(find("#pay-form"), `truepane.pay.${id}`);
+  clearContactDraft = keepDraft(
+    find("#contact-form"),
+    `truepane.contact.${id}`,
+  );
+  find("#pay-address-field").hidden = payTo.value !== OTHER;
+  setInterval(tick, 1000);
+}
