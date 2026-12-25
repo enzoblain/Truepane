@@ -71,7 +71,7 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 - **Off by default.** The page opens healthy each time, even after a reload. Only a choice made there turns an attack on, and a banner stays on screen until the page is restored.
 - **Separate from the wallet.** The attack lives in [`demo/`](demo/), which no file of the wallet imports: [`isolation.test.ts`](demo/isolation.test.ts) follows every import to check it. The wallet's own path always takes the dialog's lines from the call, and sends nothing that the simulation refuses.
 - **The failed transaction.** The lie already fails in simulation, where an honest page stops. [`force.ts`](demo/force.ts) sends it anyway, to leave a proof on chain.
-- **The ordinary account** needs a second passkey, a normal one that cannot open the payment dialog. The page says so before asking. Its throwaway account, the one that pays the wallet's fees, also opens the stranger's account, whose key is not kept, and brings both sides to 1,000 USD.
+- **The ordinary account** needs a second passkey, a normal one that cannot open the payment dialog. The page says so before asking. The throwaway account that pays the wallet's fees also opens the stranger's account, whose key is not kept, and brings both sides to 1,000 USD.
 - Balances come from the contracts' current state, and the list of results from `localStorage`, so neither needs the RPC's seven days of history.
 
 ## Reading testnet

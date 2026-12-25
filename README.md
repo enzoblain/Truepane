@@ -17,6 +17,8 @@ A passkey prompt only says which site you are on. The amount and recipient are d
 
 Payments go through the browser's Secure Payment Confirmation dialog, which the page cannot draw. The signature covers the displayed amount and payee, and the smart account rebuilds that text from the requested transfer and rejects any difference.
 
+A [demo page](web/README.md#hacked-page-demo) shows the difference: it plays a hacked page against your wallet and against an ordinary passkey account. When the page makes the dialog lie, Truepane's contract refuses the payment, while the ordinary account loses the money. When the dialog is honest, it shows the theft, and the user still has to read it.
+
 The web app creates a test wallet with one passkey, pays an address or a contact, and lists the exact lines to expect before the dialog opens. A new contact takes effect after a delay, and a recovery the owner did not ask for can be cancelled.
 
 ## How it works
@@ -51,6 +53,7 @@ Once a wallet exists, the page is not trusted with payments: the contract decide
 | Payments in any Stellar asset through its token contract | [`soroban/wallet/src/display.rs`](soroban/wallet/src/display.rs) |
 | Wallets created from the browser, with their own test token (Stellar Asset Contract) | [`web/src/wallet/setup.ts`](web/src/wallet/setup.ts) |
 | Authorization entries signed by the payment dialog | [`web/src/wallet/authorization.ts`](web/src/wallet/authorization.ts) |
+| Ordinary passkey account, for the comparison | [`soroban/plain/src/lib.rs`](soroban/plain/src/lib.rs) |
 | Accepted and refused payments on testnet | [`docs/testnet.md`](docs/testnet.md), replayed by [`scripts/replay.mjs`](scripts/replay.mjs) |
 
 ## Getting started
@@ -68,6 +71,8 @@ npm --prefix web ci && npm --prefix web run dev
 ```
 
 Open <http://localhost:5173/>, select **Create test wallet**, save the recovery key, then **Fill in 5 USD to Karim**. Everything is on testnet: nothing to install, fund or configure.
+
+Then open <http://localhost:5173/demo/> to hack the page. It asks for a second, ordinary passkey for the account it compares with.
 
 <http://localhost:5173/spike/> opens the dialog alone and records what it signs: see [docs/dialog-spike.md](docs/dialog-spike.md).
 
@@ -94,11 +99,13 @@ cd soroban && cargo test && stellar contract build
 ```text
 soroban/    Smart contracts (Rust)
   wallet/   The smart account
+  plain/    An ordinary passkey account, for the comparison
 contracts/  Examples of signed text, generated and from Chromium, tested by both sides
 web/        Web app (Vite, TypeScript)
   src/spc/     Opens the dialog, rebuilds and verifies the text it signs
   src/wallet/  Calls, authorizations, testnet access, wallet creation
   src/ui/      Pages
+  demo/        Hacked-page demo
   spike/       Payment dialog test page
   e2e/         Scripted run on testnet, outside CI
 scripts/    Replays honest payments and lies on testnet, extends lifetimes
