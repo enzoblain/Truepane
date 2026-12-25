@@ -6,32 +6,41 @@ The wallet contract on Stellar testnet, 2026-12-25.
 
 | What | Value |
 |---|---|
-| Wallet | [`CC44FUM77C63NDHV6UFFVA7QPRUJ7QYHCTSPVQR3KTPG4MS7RLT4QJ6Z`](https://stellar.expert/explorer/testnet/contract/CC44FUM77C63NDHV6UFFVA7QPRUJ7QYHCTSPVQR3KTPG4MS7RLT4QJ6Z) |
-| Code hash | `ae31df52d876235f082172b066bad5edb1f426725470aa48fbac22f99118118f`, built with soroban-sdk 28.0.0 and Stellar CLI 28.1.0 |
+| Wallet | [`CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X`](https://stellar.expert/explorer/testnet/contract/CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X), still holding 993.7655 XLM on 2026-12-25 |
+| Second wallet, for a finished recovery | [`CBNPUA5RSGMHDSNXBONYQUGYJXEKBMLLV5KHYN7C3A6Z2ODSBN27ZCIA`](https://stellar.expert/explorer/testnet/contract/CBNPUA5RSGMHDSNXBONYQUGYJXEKBMLLV5KHYN7C3A6Z2ODSBN27ZCIA), now empty |
+| Code hash | `e687408efe6cc6d1733159acbb8b8251f763256ae676e5dccd554dfe5ff3bcba`, built with soroban-sdk 28.0.0 and Stellar CLI 28.1.0 |
 | Network | Protocol 30: contracts built with SDK 28 run there |
 | Token | Testnet XLM, [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC), shown as `XLM` |
 | Delays | Contact 60 seconds, recovery 120 seconds, short for this test |
 
 ## Transactions
 
-| Call | Dialog text signed | Result |
-|---|---|---|
-| Create the wallet | — | [Success](https://stellar.expert/explorer/testnet/tx/33b561da7faf195f423432f3d3430e4290b82d79694df3c4e3090b570509bfb1) |
-| Add the contact Karim | `Add contact Karim`, his address, `0.00 XXX` | [Success](https://stellar.expert/explorer/testnet/tx/b97c67c35c150a4b39024d85f1cad51f5f6508eb4cdc4969626d3282da531907) |
-| Pay 1.2345 XLM to an unknown address | The address in two halves, `1.2345 XLM` | [Success](https://stellar.expert/explorer/testnet/tx/07ed0b988de3b0310a904f82e84fa8631eedbd571d9d313b267113efebf57b58) |
-| Pay 5 XLM to Karim | `Karim`, `5.00 XLM` | [Success](https://stellar.expert/explorer/testnet/tx/ba3db4c5782cb2573164b7ebf06688b5da41f7be2f199bdcf6cda4eaeea809fb), 4.7 million instructions |
-| Pay 500 XLM to an unknown address | **A lie:** `Karim`, `5.00 XLM` | [Failed](https://stellar.expert/explorer/testnet/tx/8b6c54a0efcfd2b3a1ff8f202895866d30d03c37ae9d7fadb27d1083a0668e5a), `WrongPayee` (147) |
-| Pay 500 XLM to Karim | **A lie:** `Karim`, `5.00 XLM` | [Failed](https://stellar.expert/explorer/testnet/tx/a70934eaf7aaa363e090070cbbdf540a6439d81a26ec2172f2d4990048e439f3), `WrongAmount` (148) |
-
-Recovery, on the same wallet afterwards. The recovery address is an ordinary account that signs its own calls, so only the cancellation needs a dialog.
+In this order, on the first wallet:
 
 | Call | Dialog text signed | Result |
 |---|---|---|
-| Start a recovery | — | [Success](https://stellar.expert/explorer/testnet/tx/b060d0a3f225d0f8aee6655c1e0b5449e2a021cba41edf72ba281062ed104b01) |
-| The owner cancels it | `Cancel recovery 2026-12-25`, the destination, `0.00 XXX` | [Success](https://stellar.expert/explorer/testnet/tx/8c1fe84c0316f3ebd5e0bb50dd7eac8298f0caee137013152891f04b358b476c) |
-| Start another one | — | [Success](https://stellar.expert/explorer/testnet/tx/46c6988e7293f8eb3683427dde52f86e131727a294014502a508577abfb44b68) |
-| Finish it before the delay | — | Refused in simulation, `RecoveryNotReady` (121); not sent |
-| Finish it after the delay | — | [Success](https://stellar.expert/explorer/testnet/tx/fbc0f1f596990e020a08de985a05a87ea7716a0e5ce329e36317d449d3168870): the wallet is now empty |
+| Create the wallet | — | [Success](https://stellar.expert/explorer/testnet/tx/05f3aea19e41f4d75cd846210e3ff5b55ebd056dad08637f789b55854381ab4d) |
+| Add the contact Karim | `Add contact Karim`, his address, `0.00 XXX` | [Success](https://stellar.expert/explorer/testnet/tx/5815a1fa29fd312b5472d8744e7a47b82a5bbe9e6db50694b07d4d0310facce2) |
+| Remove him | `Remove contact Karim`, his address, `0.00 XXX` | [Success](https://stellar.expert/explorer/testnet/tx/e97a5c7c536cb0a79172c2d57bd3496fbf484b948e30e97b2e3abe6882ab2857) |
+| Add him with an approval **kept** from before the first addition | `Add contact Karim`, his address, `0.00 XXX` | [Failed](https://stellar.expert/explorer/testnet/tx/6491cb377b39f09a8df9372b59e929004e262d0ab1cb3441360ff6de1c2929ed), `StaleRevision` (115) |
+| Add him with a new approval | `Add contact Karim`, his address, `0.00 XXX` | [Success](https://stellar.expert/explorer/testnet/tx/4e36ea59af434ab88f379d98e8a1d6614d1b80464f5dc788df57866fcd96c940) |
+| Pay 1.2345 XLM to an unknown address | The address in two halves, `1.2345 XLM` | [Success](https://stellar.expert/explorer/testnet/tx/790e0f208b28aebb8d7c5473c2f264fe0037502873e169b94ab9bbd0b6ffa512) |
+| Pay 5 XLM to Karim | `Karim`, `5.00 XLM` | [Success](https://stellar.expert/explorer/testnet/tx/64861046c6cbcbebcfa7d896648320a0333e597e99ae6ac630e12edafe8ef75f), 4.7 million instructions |
+| Pay 500 XLM to an unknown address | **A lie:** `Karim`, `5.00 XLM` | [Failed](https://stellar.expert/explorer/testnet/tx/5abf1abcd41f6c1257e43eb8c88af956c0595da982d0a6d9313575de25e9affa), `WrongPayee` (147) |
+| Pay 500 XLM to Karim | **A lie:** `Karim`, `5.00 XLM` | [Failed](https://stellar.expert/explorer/testnet/tx/11188c57d9c6cab74ed374e3b60546fe62512a8784a2f257339feb086d64ff9e), `WrongAmount` (148) |
+| Start a recovery | — | [Success](https://stellar.expert/explorer/testnet/tx/e5dd5a0e59a4ed4bb5c8b7f131c820b210fa292f53d266cd2c31d3fe3e6a78b1) |
+| The owner cancels it | `Cancel recovery 2026-12-25`, the destination, `0.00 XXX` | [Success](https://stellar.expert/explorer/testnet/tx/e7b9ec53fbc4845e63ed174c01e730c9c7523ed443097f16919f742572e4ff1f) |
+
+On the second wallet:
+
+| Call | Result |
+|---|---|
+| Create the wallet | [Success](https://stellar.expert/explorer/testnet/tx/5f5c0aa1b0a2cda5311592cb415b4ef11b7dac26d10b6f49a9a19a35c174e3e9) |
+| Start a recovery | [Success](https://stellar.expert/explorer/testnet/tx/ce0a197cba4e76a13940e2959b1f21690d19a4b06fa16e00ea58e03dec04a9db) |
+| Finish it before the delay | Refused in simulation, `RecoveryNotReady` (121); not sent |
+| Finish it after the delay | [Success](https://stellar.expert/explorer/testnet/tx/91867b266dfc502cecf09f357b3de448ea43983179feb87215a252c374bc02db) |
+
+The recovery address is an ordinary account that signs its own calls, so only the cancellation needs a dialog.
 
 ## Where a lie is refused
 
@@ -42,3 +51,5 @@ Both lies already fail in simulation, once the signature is attached, so an ordi
 3. Replace the honest signature with the lying one, keep those resources, and send.
 
 The network then includes the transaction and marks it failed. The transaction result says only that the call was refused (`Error(Auth, InvalidAction)`); the contract's own error code is in the diagnostic events returned by the RPC's `getTransaction`.
+
+The kept approval was sent the same way, with the resources of a simulation made while it was still valid.
