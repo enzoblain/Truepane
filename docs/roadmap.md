@@ -1,0 +1,49 @@
+# Roadmap
+
+Who builds what, and when, until the Stellar Hacks: Full Orbit submission. Every agent picks its task here and works only on it.
+
+Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets: one Claude account is shared by four projects.
+
+## Who is who
+| Person | Role | Claude accounts | Time zone | Owns (folders) |
+|--------|------|-----------------|-----------|----------------|
+| enzoblain | Decisions, device tests, accounts, submission | 1 (shared) | Europe/Paris | everything |
+
+## Milestones
+| When | Milestone |
+|------|-----------|
+| Dec 25 | T1: riskiest assumption tested, go or no-go |
+| Dec 28 | End-to-end demo on testnet |
+| Dec 29, 09:00 | Crunch start |
+| Dec 29, 20:30 | Merge freeze |
+| Dec 29, 21:00 | Submission deadline |
+
+## Shared groundwork (blocks everything else)
+| # | Task | When | Depends on | Branch | Files | Done when | Status |
+|---|------|------|------------|--------|-------|-----------|--------|
+| T1 | Repository skeleton, CI, and a page that opens the real payment dialog and records what is signed (hard) | Dec 25 | — | `feat/skeleton` | /, web/spike/ | The user has opened it in Chrome; docs/dialog-spike.md holds the captured clientDataJSON samples, what is visible for a 56-character address, and the format decision | ⬜ |
+
+## Track A — build · enzoblain, single account
+| # | Task | When | Depends on | Branch | Files | Done when | Status |
+|---|------|------|------------|--------|-------|-----------|--------|
+| T2 | Smart account contract: display check, default deny, contacts, recovery (hard) | Dec 26 | T1 | `feat/account` | contracts/ | Tests use the captured samples and refuse: wrong amount, wrong payee, other call, two transfers, approve, plain passkey, replay, lookalike contact names, altered instrument | ⬜ |
+| T3 | Wallet web app: create account, pay, contacts (hard) | Dec 27 | T2 | `feat/wallet` | web/ | A payment made with the real dialog lands on testnet | ⬜ |
+| T4 | Hacked-page switch and ordinary passkey account for comparison | Dec 27 | T3 | `feat/hacked-page` | web/, contracts/plain/ | Both attacks fail on Truepane and succeed on the ordinary account, with transaction links | ⬜ |
+| T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ⬜ |
+
+## Assembly and submission
+| # | Task | When | Depends on | Branch | Files | Done when | Status |
+|---|------|------|------------|--------|-------|-----------|--------|
+| T6 | README, browser support, limits, evidence table, live link | Dec 28 | T4, T5 | `docs/submission` | README.md, docs/ | Every claim links to a file or a transaction; a clean clone runs with one command | ⬜ |
+
+## Crunch mode (from Dec 29, 09:00)
+- Only demo-path fixes on `hotfix/...` branches; merge freeze at 20:30; submission at 21:00.
+
+## Parallel-work rules
+- One task = one Claude Code session, in its own worktree.
+- Two tasks run at the same time only if their files do not overlap.
+- Contract interfaces are fixed by the contract task; changing one afterwards means updating every task that depends on it first.
+- When a task changes status, update its row here in the same pull request.
+
+## If we fall behind
+Cut in this order: visual polish, secondary screens, then any case that is not in the demo script. Never cut the one-command launch, the refusal tests or the written limits.
