@@ -146,7 +146,7 @@ impl Fixture {
         env.mock_all_auths();
         StellarAssetClient::new(&env, &usd).mint(&wallet, &10_000_000_000);
         let client = WalletClient::new(&env, &wallet);
-        client.add_contact(&String::from_str(&env, "Karim"), &karim);
+        client.add_contact(&String::from_str(&env, "Karim"), &karim, &0);
         env.ledger().set_timestamp(START + CONTACT_DELAY);
         // Leaves the mocked mode: from here on, signatures are really checked.
         env.set_auths(&[]);
@@ -246,21 +246,38 @@ impl Fixture {
         args: Vec<Val>,
         dialog: &Dialog,
     ) -> SorobanAuthorizationEntry {
-        let env = &self.env;
-        let nonce = self.nonce.replace(self.nonce.get() + 1);
-        let signature_expiration_ledger = env.ledger().sequence() + 100;
+        let invocation = self.invocation(contract, function, args);
+        self.sign_entry(invocation, dialog)
+    }
+
+    pub fn invocation(
+        &self,
+        contract: &Address,
+        function: &str,
+        args: Vec<Val>,
+    ) -> SorobanAuthorizedInvocation {
         let args: std::vec::Vec<ScVal> = args
             .iter()
-            .map(|arg| ScVal::try_from_val(env, &arg).unwrap())
+            .map(|arg| ScVal::try_from_val(&self.env, &arg).unwrap())
             .collect();
-        let invocation = SorobanAuthorizedInvocation {
+        SorobanAuthorizedInvocation {
             function: SorobanAuthorizedFunction::ContractFn(InvokeContractArgs {
                 contract_address: ScAddress::from(contract),
                 function_name: function.try_into().unwrap(),
                 args: args.try_into().unwrap(),
             }),
             sub_invocations: Default::default(),
-        };
+        }
+    }
+
+    pub fn sign_entry(
+        &self,
+        invocation: SorobanAuthorizedInvocation,
+        dialog: &Dialog,
+    ) -> SorobanAuthorizationEntry {
+        let env = &self.env;
+        let nonce = self.nonce.replace(self.nonce.get() + 1);
+        let signature_expiration_ledger = env.ledger().sequence() + 100;
         let preimage = HashIdPreimage::SorobanAuthorization(HashIdPreimageSorobanAuthorization {
             network_id: Hash(env.ledger().network_id().to_array()),
             nonce,
@@ -282,6 +299,12 @@ impl Fixture {
             }),
             root_invocation: invocation,
         }
+    }
+
+    /// Everything the host logged for the last call. A caller sees only that the
+    /// authorization failed; the reason is here.
+    pub fn log(&self) -> std::string::String {
+        format!("{:?}", self.env.host().get_diagnostic_events().unwrap())
     }
 
     /// Lets the owner approve one of the wallet's own actions for real.

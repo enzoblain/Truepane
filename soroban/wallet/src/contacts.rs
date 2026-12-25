@@ -87,6 +87,20 @@ pub fn active_name(env: &Env, address: &Address) -> Result<Option<Name>, Error> 
     }
 }
 
+/// Requires a change to have been prepared for the contacts as they are now.
+/// Without this, an approval kept by a hacked page could bring back a contact
+/// that the owner has removed since.
+///
+/// # Errors
+/// [`Error::StaleRevision`].
+pub fn check_revision(env: &Env, revision: u32) -> Result<(), Error> {
+    if revision == storage::contacts_revision(env) {
+        Ok(())
+    } else {
+        Err(Error::StaleRevision)
+    }
+}
+
 /// Checks that a contact can be added next to `contacts`.
 ///
 /// # Errors

@@ -1,6 +1,6 @@
 //! The WebAuthn part of a signature: who signed, and for which authorization.
 
-use soroban_sdk::{crypto::Hash, Bytes, BytesN, Env};
+use soroban_sdk::{crypto::Hash, Bytes, BytesN, Env, U256};
 
 use crate::errors::Error;
 
@@ -11,6 +11,42 @@ const USER_PRESENT_AND_VERIFIED: u8 = 0x01 | 0x04;
 
 /// Length of 32 bytes in base64url without padding.
 pub const CHALLENGE_LENGTH: usize = 43;
+
+/// Order of the P-256 group.
+const ORDER: [u8; 32] = [
+    0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+    0xbc, 0xe6, 0xfa, 0xad, 0xa7, 0x17, 0x9e, 0x84, 0xf3, 0xb9, 0xca, 0xc2, 0xfc, 0x63, 0x25, 0x51,
+];
+
+/// Requires the owner key to be a point of the curve. Funds sent to a wallet
+/// with another key could leave only through the recovery.
+///
+/// The host has no function for this, but it refuses such a key before it
+/// verifies a signature. So this verifies one that every key accepts: with a
+/// digest of zero, `r = s = x`, where `x` is the key's own first coordinate. It
+/// proves nothing about who holds the key, only that the point exists.
+///
+/// # Errors
+/// [`Error::InvalidKey`] when the key is not in the uncompressed form. Stops the
+/// call, with the host's `Crypto` error, when the point is not on the curve.
+pub fn check_key(env: &Env, key: &BytesN<65>) -> Result<(), Error> {
+    if key.first_unchecked() != 0x04 {
+        return Err(Error::InvalidKey);
+    }
+    let order = U256::from_be_bytes(env, &Bytes::from_array(env, &ORDER));
+    let x = U256::from_be_bytes(env, &Bytes::from(key.clone()).slice(1..33));
+    let r = x.rem_euclid(&order);
+    // The host accepts only the lower of the two equivalent values of `s`.
+    let other = order.sub(&r);
+    let s = if other < r { &other } else { &r };
+    let mut signature = r.to_be_bytes();
+    signature.append(&s.to_be_bytes());
+    let signature = signature.try_into().map_err(|_| Error::InvalidKey)?;
+    let digest = BytesN::from_array(env, &[0; 32]);
+    env.crypto_hazmat()
+        .secp256r1_verify(key, &digest, &signature);
+    Ok(())
+}
 
 /// Encodes the authorization hash the way the browser writes the challenge.
 pub fn challenge(payload: &[u8; 32]) -> [u8; CHALLENGE_LENGTH] {

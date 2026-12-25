@@ -4,18 +4,19 @@ const ONE: i128 = 10_000_000;
 
 fn add(fixture: &Fixture, name: &str, address: &Address) {
     let name_arg = fixture.string(name);
+    let revision = fixture.client().contacts_revision();
     fixture.approve(
         "add_contact",
-        (name_arg.clone(), address.clone()).into_val(&fixture.env),
+        (name_arg.clone(), address.clone(), revision).into_val(&fixture.env),
         &Dialog::about(&format!("Add contact {name}"), address),
     );
-    fixture.client().add_contact(&name_arg, address);
+    fixture.client().add_contact(&name_arg, address, &revision);
 }
 
 fn refusal(fixture: &Fixture, name: &str, address: &Address) -> Option<Error> {
-    let result = fixture
-        .client()
-        .try_add_contact(&fixture.string(name), address);
+    let client = fixture.client();
+    let result =
+        client.try_add_contact(&fixture.string(name), address, &client.contacts_revision());
     result.err().and_then(Result::ok)
 }
 
@@ -48,12 +49,13 @@ fn removes_an_active_or_waiting_contact() {
     let lea = Address::generate(&fixture.env);
     add(&fixture, "Lea", &lea);
     for (name, address) in [("Lea", &lea), ("Karim", &fixture.karim)] {
+        let revision = fixture.client().contacts_revision();
         fixture.approve(
             "remove_contact",
-            (address.clone(),).into_val(&fixture.env),
+            (address.clone(), revision).into_val(&fixture.env),
             &Dialog::about(&format!("Remove contact {name}"), address),
         );
-        fixture.client().remove_contact(address);
+        fixture.client().remove_contact(address, &revision);
     }
     assert!(fixture.client().contacts().is_empty());
     fixture.wait(CONTACT_DELAY);
@@ -69,9 +71,9 @@ fn needs_the_owner_to_change_contacts() {
     let lea = Address::generate(&fixture.env);
     let client = fixture.client();
     assert!(client
-        .try_add_contact(&fixture.string("Lea"), &lea)
+        .try_add_contact(&fixture.string("Lea"), &lea, &1)
         .is_err());
-    assert!(client.try_remove_contact(&fixture.karim).is_err());
+    assert!(client.try_remove_contact(&fixture.karim, &1).is_err());
     assert_eq!(client.contacts().len(), 1);
 }
 
@@ -79,7 +81,7 @@ fn needs_the_owner_to_change_contacts() {
 fn keeps_contact_messages_and_payments_apart() {
     let fixture = Fixture::new();
     let lea = Address::generate(&fixture.env);
-    let args = (fixture.string("Lea"), lea.clone()).into_val(&fixture.env);
+    let args = (fixture.string("Lea"), lea.clone(), 1u32).into_val(&fixture.env);
     let add = fixture.call(&fixture.wallet, "add_contact", args);
     let message = Dialog::about("Add contact Lea", &lea);
     assert_eq!(fixture.check_dialog(add.clone(), &message), Ok(()));
@@ -175,22 +177,48 @@ fn refuses_known_and_unknown_addresses_and_a_full_list() {
         Some(Error::KnownAddress)
     );
     assert_eq!(
-        fixture.client().try_remove_contact(&stranger),
+        fixture.client().try_remove_contact(&stranger, &1),
         Err(Ok(Error::UnknownContact))
     );
     env.mock_all_auths();
     // Letters that never look like another one used here.
     let letters = "abcefghjknopqrstuxyz".chars();
-    for name in letters
+    let names = letters
         .flat_map(|letter| [format!("{letter}a"), format!("{letter}z")])
-        .take(31)
-    {
+        .take(31);
+    for (revision, name) in (1..).zip(names) {
         fixture
             .client()
-            .add_contact(&fixture.string(&name), &Address::generate(env));
+            .add_contact(&fixture.string(&name), &Address::generate(env), &revision);
     }
     assert_eq!(
         refusal(&fixture, "Lea", &stranger),
         Some(Error::TooManyContacts)
     );
+}
+
+#[test]
+fn refuses_a_kept_approval_once_the_contacts_changed() {
+    let fixture = Fixture::new();
+    let env = &fixture.env;
+    let client = fixture.client();
+    let lea = Address::generate(env);
+    let name = fixture.string("Lea");
+    // The page obtains two approvals and keeps one.
+    let args: Vec<Val> = (name.clone(), lea.clone(), 1u32).into_val(env);
+    let message = Dialog::about("Add contact Lea", &lea);
+    let kept = fixture.entry(&fixture.wallet, "add_contact", args.clone(), &message);
+    fixture.approve("add_contact", args, &message);
+    client.add_contact(&name, &lea, &1);
+    env.mock_all_auths();
+    client.remove_contact(&lea, &2);
+
+    env.set_auths(&[kept]);
+    assert_eq!(
+        client.try_add_contact(&name, &lea, &1),
+        Err(Ok(Error::StaleRevision))
+    );
+    // Naming the current revision makes it another call than the approved one.
+    assert!(client.try_add_contact(&name, &lea, &3).is_err());
+    assert_eq!(client.contacts().len(), 1);
 }

@@ -65,9 +65,7 @@ impl Wallet {
         contact_delay: u64,
         recovery_delay: u64,
     ) -> Result<(), Error> {
-        if owner.first_unchecked() != 0x04 {
-            return Err(Error::InvalidKey);
-        }
+        passkey::check_key(&env, &owner)?;
         read_site(&site)?;
         let tokens = read_tokens(&env, &tokens)?;
         if recovery == env.current_contract_address() {
@@ -94,11 +92,18 @@ impl Wallet {
 
     /// Names an address. The owner approves it in the dialog, and the name
     /// replaces the address there once the contact delay has passed.
+    /// `revision` is the current [`Wallet::contacts_revision`].
     ///
     /// # Errors
-    /// [`Error::InvalidName`], [`Error::LookalikeName`],
+    /// [`Error::StaleRevision`], [`Error::InvalidName`], [`Error::LookalikeName`],
     /// [`Error::KnownAddress`] or [`Error::TooManyContacts`].
-    pub fn add_contact(env: Env, name: String, address: Address) -> Result<(), Error> {
+    pub fn add_contact(
+        env: Env,
+        name: String,
+        address: Address,
+        revision: u32,
+    ) -> Result<(), Error> {
+        contacts::check_revision(&env, revision)?;
         let mut contacts = storage::contacts(&env);
         contacts::check_new(&contacts, &name, &address)?;
         env.current_contract_address().require_auth();
@@ -119,11 +124,13 @@ impl Wallet {
     }
 
     /// Removes a contact, or cancels one that is not active yet. The owner
-    /// approves it in the dialog; it takes effect at once.
+    /// approves it in the dialog; it takes effect at once. `revision` is the
+    /// current [`Wallet::contacts_revision`].
     ///
     /// # Errors
-    /// [`Error::UnknownContact`].
-    pub fn remove_contact(env: Env, address: Address) -> Result<(), Error> {
+    /// [`Error::StaleRevision`] or [`Error::UnknownContact`].
+    pub fn remove_contact(env: Env, address: Address, revision: u32) -> Result<(), Error> {
+        contacts::check_revision(&env, revision)?;
         let mut contacts = storage::contacts(&env);
         let (index, _) = contacts::find(&contacts, &address).ok_or(Error::UnknownContact)?;
         env.current_contract_address().require_auth();
@@ -157,11 +164,16 @@ impl Wallet {
     }
 
     /// Stops the recovery in progress. The owner approves it in the dialog.
+    /// `to` and `ready_at` name that recovery, so that an approval obtained
+    /// earlier cannot stop another one.
     ///
     /// # Errors
-    /// [`Error::NoRecovery`].
-    pub fn cancel_recovery(env: Env) -> Result<(), Error> {
-        storage::recovery(&env).ok_or(Error::NoRecovery)?;
+    /// [`Error::NoRecovery`] or [`Error::WrongRecovery`].
+    pub fn cancel_recovery(env: Env, to: Address, ready_at: u64) -> Result<(), Error> {
+        let recovery = storage::recovery(&env).ok_or(Error::NoRecovery)?;
+        if recovery != (Recovery { ready_at, to }) {
+            return Err(Error::WrongRecovery);
+        }
         env.current_contract_address().require_auth();
         storage::set_recovery(&env, None);
         events::RecoveryCancelled {}.publish(&env);
@@ -200,6 +212,12 @@ impl Wallet {
     /// Returns every contact, including those not active yet.
     pub fn contacts(env: Env) -> Vec<Contact> {
         storage::contacts(&env)
+    }
+
+    /// Returns how many times the contacts changed. A contact change must name
+    /// the current value.
+    pub fn contacts_revision(env: Env) -> u32 {
+        storage::contacts_revision(&env)
     }
 
     /// Returns the recovery in progress, if any.

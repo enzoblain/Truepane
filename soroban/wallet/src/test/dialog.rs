@@ -10,6 +10,10 @@ fn address(env: &Env, value: &Value) -> Address {
     Address::from_str(env, value.as_str().unwrap())
 }
 
+fn revision(call: &Value) -> u32 {
+    call["revision"].as_u64().unwrap() as u32
+}
+
 fn setup(examples: &Value) -> Fixture {
     let env = Env::default();
     let karim = address(&env, &examples["contact"]["address"]);
@@ -27,10 +31,14 @@ fn context(fixture: &Fixture, call: &Value) -> Context {
         "add_contact" => (
             fixture.string(call["name"].as_str().unwrap()),
             address(env, &call["address"]),
+            revision(call),
         )
             .into_val(env),
-        "remove_contact" => (address(env, &call["address"]),).into_val(env),
-        _ => vec![env],
+        "remove_contact" => (address(env, &call["address"]), revision(call)).into_val(env),
+        _ => {
+            let ready_at = call["readyAt"].as_u64().unwrap();
+            (address(env, &call["to"]), ready_at).into_val(env)
+        }
     };
     fixture.call(&fixture.wallet, function, args)
 }
@@ -123,5 +131,23 @@ fn writes_amounts_in_full() {
     ] {
         let written = crate::display::amount_text(units, decimals);
         assert_eq!(written.as_slice(), text.as_bytes());
+    }
+}
+
+#[test]
+fn writes_days_in_utc() {
+    for (seconds, text) in [
+        (0, "1970-01-01"),
+        (951_782_399, "2000-02-28"),
+        (951_782_400, "2000-02-29"),
+        (951_868_800, "2000-03-01"),
+        (1_798_761_599, "2026-12-31"),
+        (1_798_761_600, "2027-01-01"),
+        (4_107_542_400, "2100-03-01"),
+    ] {
+        assert_eq!(
+            crate::display::day_text(seconds).as_slice(),
+            text.as_bytes()
+        );
     }
 }

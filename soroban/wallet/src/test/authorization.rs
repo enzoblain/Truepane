@@ -31,10 +31,33 @@ fn refuses_a_replayed_authorization() {
     fixture.env.set_auths(std::slice::from_ref(&entry));
     token.transfer(&fixture.wallet, &fixture.karim, &FIVE);
     fixture.env.set_auths(&[entry]);
-    assert!(token
-        .try_transfer(&fixture.wallet, &fixture.karim, &FIVE)
-        .is_err());
+    let result = token.try_transfer(&fixture.wallet, &fixture.karim, &FIVE);
+    assert!(result.is_err());
+    let log = fixture.log();
+    assert!(log.contains("nonce already exists for address"), "{log}");
     assert_eq!(token.balance(&fixture.karim), FIVE);
+}
+
+#[test]
+fn refuses_a_call_hidden_under_the_displayed_one() {
+    let fixture = Fixture::new();
+    let env = &fixture.env;
+    let token = TokenClient::new(env, &fixture.usd);
+    let args = fixture.transfer_args(&fixture.karim, FIVE);
+    let mut shown = fixture.invocation(&fixture.usd, "transfer", args);
+    let thief = Address::generate(env);
+    let hidden = (&fixture.wallet, &thief, FIVE, 1_000u32).into_val(env);
+    let hidden = fixture.invocation(&fixture.usd, "approve", hidden);
+    shown.sub_invocations = std::vec![hidden].try_into().unwrap();
+    let entry = fixture.sign_entry(shown, &Dialog::contact("Karim", "5.00"));
+
+    env.set_auths(&[entry]);
+    let result = token.try_transfer(&fixture.wallet, &fixture.karim, &FIVE);
+    assert!(result.is_err());
+    let log = fixture.log();
+    let reason = format!("Contract({})", Error::NotOneCall as u32);
+    assert!(log.contains(&reason), "{log}");
+    assert_eq!(token.balance(&fixture.karim), 0);
 }
 
 #[test]

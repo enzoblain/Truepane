@@ -143,10 +143,12 @@ fn own_action(env: &Env, call: &ContractContext) -> Result<Shown, Error> {
         ));
     }
     if call.fn_name == Symbol::new(env, "cancel_recovery") {
+        let (first, second) = halves(&argument(env, call, 0)?);
+        let day = day_text(argument(env, call, 1)?);
         return Ok(Shown::message(
-            Text::join(&[b"Cancel recovery"]),
-            WALLET_NAME,
-            WALLET_DETAILS,
+            Text::join(&[b"Cancel recovery ", day.as_slice()]),
+            &first,
+            &second,
         ));
     }
     Err(Error::CallNotAllowed)
@@ -174,6 +176,37 @@ fn halves(address: &Address) -> ([u8; HALF], [u8; HALF]) {
     first.copy_from_slice(&strkey[..HALF]);
     second.copy_from_slice(&strkey[HALF..]);
     (first, second)
+}
+
+/// Writes the UTC day of a ledger time, as `2026-12-29`. The hour does not fit
+/// on the line; the challenge covers the exact time.
+pub fn day_text(seconds: u64) -> Text<10> {
+    // Howard Hinnant's `civil_from_days`: years start in March, so that the
+    // leap day comes last. https://howardhinnant.github.io/date_algorithms.html
+    let days = seconds / 86_400 + 719_468;
+    let era = days / 146_097;
+    let day_of_era = days % 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted_month = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
+    let month = (shifted_month + 2) % 12 + 1;
+    let year = 400 * era + year_of_era + u64::from(month <= 2);
+
+    let digit = |value: u64| b'0' + (value % 10) as u8;
+    Text::join(&[&[
+        digit(year / 1_000),
+        digit(year / 100),
+        digit(year / 10),
+        digit(year),
+        b'-',
+        digit(month / 10),
+        digit(month),
+        b'-',
+        digit(day / 10),
+        digit(day),
+    ]])
 }
 
 /// Writes an amount in full. Zeros are dropped only at the end and only after

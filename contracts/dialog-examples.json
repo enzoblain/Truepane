@@ -136,7 +136,8 @@
       "call": {
         "function": "add_contact",
         "name": "Lea",
-        "address": "CC5JYXZR4YMBFKZ2WXJT3ZAZOAKPFQR2RYVJFTV4UQDCFRHSF5OE5DRO"
+        "address": "CC5JYXZR4YMBFKZ2WXJT3ZAZOAKPFQR2RYVJFTV4UQDCFRHSF5OE5DRO",
+        "revision": 1
       },
       "fields": {
         "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
@@ -159,7 +160,8 @@
       "name": "removed contact",
       "call": {
         "function": "remove_contact",
-        "address": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ"
+        "address": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
+        "revision": 1
       },
       "fields": {
         "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
@@ -181,24 +183,26 @@
     {
       "name": "cancelled recovery",
       "call": {
-        "function": "cancel_recovery"
+        "function": "cancel_recovery",
+        "to": "GCEEIVLY2MKLOO4JMYIOH5VDOPPGF4BB65NMR6LACMJSNK3A6M4NMU5H",
+        "readyAt": 1798578000
       },
       "fields": {
         "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
         "origin": "http://localhost:5173",
         "rpId": "localhost",
-        "payeeName": "Cancel recovery",
+        "payeeName": "Cancel recovery 2026-12-29",
         "total": {
           "value": "0.00",
           "currency": "XXX"
         },
         "instrument": {
           "icon": "http://localhost:5173/instrument.png",
-          "displayName": "Truepane wallet",
-          "details": "Stellar testnet"
+          "displayName": "GCEEIVLY2MKLOO4JMYIOH5VDOPPG",
+          "details": "F4BB65NMR6LACMJSNK3A6M4NMU5H"
         }
       },
-      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Cancel recovery\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"0.00\",\"currency\":\"XXX\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}}}"
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"origin\":\"http://localhost:5173\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5173\",\"payeeName\":\"Cancel recovery 2026-12-29\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"0.00\",\"currency\":\"XXX\"},\"instrument\":{\"icon\":\"http://localhost:5173/instrument.png\",\"displayName\":\"GCEEIVLY2MKLOO4JMYIOH5VDOPPG\",\"details\":\"F4BB65NMR6LACMJSNK3A6M4NMU5H\"}}}"
     }
   ],
   "edits": [

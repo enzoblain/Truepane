@@ -13,6 +13,7 @@ const RENEW_TO: u32 = 90 * DAY_IN_LEDGERS;
 enum Key {
     Config,
     Contacts,
+    ContactsRevision,
     Recovery,
 }
 
@@ -39,9 +40,19 @@ pub fn contacts(env: &Env) -> Vec<Contact> {
         .unwrap_or_else(|| Vec::new(env))
 }
 
-/// Saves the whole contact list.
+/// Saves the whole contact list and moves to the next revision.
 pub fn set_contacts(env: &Env, contacts: &Vec<Contact>) {
-    env.storage().instance().set(&Key::Contacts, contacts);
+    let storage = env.storage().instance();
+    storage.set(&Key::Contacts, contacts);
+    storage.set(&Key::ContactsRevision, &(contacts_revision(env) + 1));
+}
+
+/// Returns how many times the contacts changed.
+pub fn contacts_revision(env: &Env) -> u32 {
+    env.storage()
+        .instance()
+        .get(&Key::ContactsRevision)
+        .unwrap_or(0)
 }
 
 /// Returns the recovery in progress.

@@ -7,9 +7,10 @@ edition = "2021"
 license = "Apache-2.0"
 publish = false
 
-# Stellar CLI 28.1 refuses contracts built with a later SDK.
+# Stellar CLI 28.1 refuses contracts built with a later SDK. The hazmat feature
+# serves only the owner key check in wallet/src/passkey.rs.
 [workspace.dependencies]
-soroban-sdk = "28.0.0"
+soroban-sdk = { version = "28.0.0", features = ["hazmat-crypto"] }
 
 [profile.release]
 opt-level = "z"

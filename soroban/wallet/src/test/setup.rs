@@ -56,6 +56,23 @@ fn refuses_an_unusable_key_or_site() {
 }
 
 #[test]
+fn accepts_any_key_of_the_curve() {
+    // Enough keys to meet both forms of the signature used by the check.
+    for seed in 1..=20 {
+        let result = create(|env, _, settings| {
+            settings.key = public_key(env, &SigningKey::from_slice(&[seed; 32]).unwrap());
+        });
+        assert_eq!(result, Ok(()));
+    }
+}
+
+#[test]
+#[should_panic(expected = "Error(Crypto, InvalidInput)")]
+fn refuses_a_key_outside_the_curve() {
+    let _ = create(|_, _, settings| settings.key.set(64, settings.key.get_unchecked(64) ^ 1));
+}
+
+#[test]
 fn refuses_unusable_tokens() {
     for currency in ["", "US", "usd", "USDC", "U\"D", "XXX"] {
         let result =
