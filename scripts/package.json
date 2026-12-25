@@ -1,0 +1,23 @@
+{
+  "name": "truepane-scripts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "replay": "node replay.mjs",
+    "lifetimes": "node lifetimes.mjs",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}
