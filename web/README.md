@@ -52,11 +52,15 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 
 - The call is prepared before the click that opens the dialog, because the browser opens it only right after a click. After one minute it is prepared again.
 - A new contact cannot be paid during its last five minutes of delay. The contract would expect the address or the name depending on when the payment lands.
-- **No accidental second payment.** The transaction is saved in the browser just before it is sent, as "Sent, result unknown". After a reload, a closed dialog or a slow network, the page looks its hash up. Until the result is known, it refuses the same payment (same payee, token and amount). Once the approval has expired, about five minutes later, a transaction that testnet does not know can no longer arrive, and the payment is offered again.
+- **No accidental second payment.** The transaction is saved in the browser just before it is sent, as "Sent, result unknown". After a reload, a closed dialog or a slow network, the page looks its hash up. Until the result is known, it refuses the same payment (same payee, token and amount). It checks this again right before the dialog opens and right before sending, in case another tab paid meanwhile. Once the approval has expired, about five minutes later, a transaction that testnet does not know can no longer arrive, and the payment is offered again. Testnet's RPC forgets transactions after about seven days: for a payment older than that, the page says that it cannot tell, once, then allows it.
+
+- **Drafts.** What was typed comes back after a reload, once the wallet has been read. If its contact or token is gone, the page says so and never picks another one.
 
 ## Reading testnet
 
 A question that is slow or fails is asked once more on its own, instead of failing the whole read. After a failed read, the page waits 5, 10, then 20 seconds, and stops at the fourth failure. **Try again** starts over.
+
+Balances, contacts and a recovery in progress are read from the contracts' current state, so they do not depend on the RPC's history of about seven days. The list of transactions comes from the browser: it holds the last 20 sent from there, and the page says that it is not complete.
 
 ## Recovering a wallet
 
@@ -105,5 +109,5 @@ These calls were run once on testnet: see [docs/testnet.md](../docs/testnet.md#r
 
 ## Tests
 
-- `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The examples are [shared with the contract](../contracts/dialog-examples.json).
+- `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The wallet page also runs in a simulated browser (happy-dom), with testnet and the dialog replaced, to cover second tabs, old payments and drafts. The examples are [shared with the contract](../contracts/dialog-examples.json).
 - [`e2e/testnet.mjs`](e2e/testnet.mjs) drives the real pages on testnet with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.

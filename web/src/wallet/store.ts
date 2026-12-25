@@ -23,6 +23,8 @@ export interface Activity {
   expires?: number;
   /** Which payment it is, to recognize the same one asked for again. */
   payment?: string;
+  /** Set once the person was told that this `lost` payment may have arrived. */
+  warned?: boolean;
 }
 
 /** A wallet created here, or one whose creation stopped on the way. */

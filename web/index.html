@@ -225,9 +225,10 @@
                 </div>
                 <div class="field">
                   <label for="pay-token">Token</label>
-                  <select id="pay-token"></select>
+                  <select id="pay-token" aria-describedby="pay-token-error"></select>
                 </div>
                 <p id="pay-amount-error" class="field-error" role="alert"></p>
+                <p id="pay-token-error" class="field-error" role="alert"></p>
               </div>
               <div class="actions">
                 <button type="submit" id="pay-review">Review payment</button>
@@ -289,6 +290,10 @@
 
           <section id="activity-section" aria-labelledby="activity-title" hidden>
             <h2 id="activity-title">Transactions from this browser</h2>
+            <p class="hint">
+              Not a full history: only the last 20 sent from here. For the others, open the wallet's
+              address at the top of the page.
+            </p>
             <ul id="activity" class="rows panel"></ul>
           </section>
 

@@ -67,6 +67,8 @@ export type Failure =
   | { kind: "payer-missing" }
   /** The browser would not remember the transaction, so it was not sent. */
   | { kind: "storage" }
+  /** The same payment left from another tab. Nothing was sent from this one. */
+  | { kind: "already-sent"; at: string }
   /** The contract may expect the name or the address: too early to tell. */
   | { kind: "contact-too-new"; name: string };
 

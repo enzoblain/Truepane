@@ -32,6 +32,8 @@ export interface Approval {
   credentialId: string;
   /** Builds the call from the wallet as it is now. */
   call: (wallet: WalletState) => OwnerCall;
+  /** Throws when another tab sent the same call since the review started. */
+  refuseTwin: () => void;
   /** Throws the reason why the call would be asked for too early. */
   check?: (wallet: WalletState) => void;
   /**
@@ -75,6 +77,7 @@ function showLines({ payeeName, instrument, total }: DialogLines): void {
 
 async function prepare(next: Approval): Promise<PreparedCall> {
   const { walletId, call, check } = next;
+  next.refuseTwin();
   const wallet = await readWallet(walletId);
   check?.(wallet);
   return prepareCall(wallet, call(wallet));
@@ -135,6 +138,7 @@ async function approve(current: Approval, call: PreparedCall): Promise<void> {
     };
     say(message, "");
     try {
+      current.refuseTwin();
       const { assertion } = await openDialog(
         call.requested,
         current.credentialId,
@@ -188,6 +192,7 @@ async function approve(current: Approval, call: PreparedCall): Promise<void> {
       // Another approval could pay twice, so this one must be looked up first.
       confirmButton.hidden = !known;
       closeButton.textContent = "Close";
+      if (!known) closeButton.focus();
     }
   });
 }

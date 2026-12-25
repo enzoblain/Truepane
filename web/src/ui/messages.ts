@@ -72,6 +72,8 @@ export function failureText(failure: Failure): string {
       return "Testnet was erased and the wallet's code is no longer on it, so no wallet can be created until it is installed again.";
     case "storage":
       return "The browser refused to record the transaction, so nothing was sent. Allow storage for this site, then try again.";
+    case "already-sent":
+      return `This same payment was sent at ${new Date(failure.at).toLocaleTimeString()}, probably from another tab. Nothing was sent from here. Close this review and check the list of transactions.`;
     case "contact-too-new":
       return `${failure.name} is a new contact, and the wallet is about to know this name. Wait until the contact is active, then pay. Nothing was sent.`;
     case "payer-missing":

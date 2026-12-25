@@ -12,7 +12,9 @@ import { nextRead } from "../wallet/refresh";
 import {
   LIFETIME_LEDGERS,
   paymentKey,
-  sameUnknown,
+  refuseTwin,
+  type SentBefore,
+  sentBefore,
   settle,
 } from "../wallet/sent";
 import {
@@ -145,6 +147,16 @@ function renderPayForm(wallet: WalletState): void {
   find("#pay-address-field").hidden = payTo.value !== OTHER;
 }
 
+/** Says that a choice is gone, so that nothing else is taken for it. */
+function sayMissing(select: HTMLSelectElement): void {
+  setFieldError(
+    select,
+    select === payTo
+      ? "The contact chosen before is no longer in your contacts. Choose who to pay again."
+      : "The token chosen before is not in this wallet. Choose one.",
+  );
+}
+
 /**
  * Replaces the options only when they change, to keep an open list open. When
  * the chosen one is gone, the fallback is chosen rather than another payee.
@@ -160,7 +172,7 @@ function setOptions(
   select.dataset.options = key;
   if (fallback) select.dataset.fallback = fallback;
   select.replaceChildren(...options.map((option) => create("option", option)));
-  if (value) choose(select, value);
+  if (value && !choose(select, value)) sayMissing(select);
 }
 
 function renderContacts(wallet: WalletState): void {
@@ -305,6 +317,7 @@ async function refresh(): Promise<void> {
     find("#wallet-retry").hidden = true;
     find("#wallet-body").hidden = false;
     render();
+    restoreDrafts();
   } catch (error) {
     failures += 1;
     showReadError(message, error);
@@ -368,8 +381,7 @@ function tick(): void {
   );
   const wait = gone ? null : nextRead(failures, Boolean(due));
   if (wait !== null && Date.now() - triedAt > wait) {
-    refresh();
-    settleSent();
+    refresh().then(settleSent);
   }
 }
 
@@ -379,7 +391,9 @@ function tick(): void {
  */
 async function settleSent(): Promise<Activity[]> {
   const { own } = page;
-  if (!own) return [];
+  // Before the first read, the form does not hold its draft yet, and a payment
+  // that arrived could not be removed from it.
+  if (!own || !state) return [];
   syncActivity(own);
   const settled = await settle(own.activity, lookUp);
   if (settled.length === 0) return [];
@@ -411,31 +425,19 @@ type Request = Pick<
   onDone?: () => void;
 };
 
-/**
- * Refuses a payment that was already sent and may still arrive, or that this
- * very check finds to have arrived.
- *
- * @returns what to tell the person, or null when it can be asked for
- */
-async function alreadySent(payment?: string): Promise<string | null> {
-  const { own } = page;
-  if (!own) return null;
-  syncActivity(own);
-  const before = sameUnknown(own.activity, payment);
-  if (!before) return null;
-  const settled = await settleSent();
-  const now = settled.find(({ hash }) => hash === before.hash);
-  const time = new Date(before.at).toLocaleTimeString();
-  if (!now) {
-    const minutes = Math.ceil((LIFETIME_LEDGERS * 5) / 60) + 1;
-    return `This same payment was sent at ${time} and may still arrive. If it does not, you can send it again about ${minutes} minutes after that time. Nothing new was sent.`;
+/** Tells the person why the same payment is not asked for now. */
+function sentBeforeText({ reason, sent }: SentBefore): string {
+  const time = new Date(sent.at).toLocaleTimeString();
+  switch (reason) {
+    case "pending": {
+      const minutes = Math.ceil((LIFETIME_LEDGERS * 5) / 60) + 1;
+      return `This same payment was sent at ${time} and may still arrive. If it does not, you can send it again about ${minutes} minutes after that time. Nothing new was sent.`;
+    }
+    case "arrived":
+      return `This same payment, sent at ${time}, has arrived. Nothing new was sent.`;
+    case "lost":
+      return `This same payment was sent on ${new Date(sent.at).toLocaleString()}, too long ago to check here, and it may have arrived. Open it in the list of transactions first. If it did not arrive, review the payment again.`;
   }
-  if (now.result === "done") {
-    return `This same payment, sent at ${time}, has arrived. Nothing new was sent.`;
-  }
-  return now.result === "lost"
-    ? `This same payment was sent on ${new Date(before.at).toLocaleString()}, too long ago to check here. Open it in the list of transactions first. If it did not arrive, review the payment again.`
-    : null;
 }
 
 /** One approval at a time: a second would replace the lines being read. */
@@ -457,17 +459,24 @@ function ask(
     if (!own) return;
     say(message, "");
     try {
-      const sent = await alreadySent(payment);
-      if (sent) {
-        say(message, sent, "error");
+      const before = await sentBefore(own, payment, settleSent);
+      if (before) {
+        renderActivity();
+        say(message, sentBeforeText(before), "error");
         return;
       }
+      const started = Date.now();
       await review({
         ...request,
         walletId: own.wallet,
         payer: Keypair.fromSecret(own.payerSecret),
         credentialId: own.credential.id,
+        refuseTwin: () => refuseTwin(own, payment, started),
         record: (activity) => {
+          // The last moment before sending: another tab may have been faster.
+          if (activity.result === "unknown") {
+            refuseTwin(own, payment, started);
+          }
           syncActivity(own);
           addActivity(own, activity);
           const stored = saveWallet(own);
@@ -578,7 +587,12 @@ function submitPayment(): void {
   ]);
   const amount = parsedAmount();
   const token = chosenToken();
-  if (wrong || !amount.ok || !token) {
+  if (!token) {
+    setFieldError(payToken, "Choose a token.");
+    payToken.focus();
+    return;
+  }
+  if (wrong || !amount.ok) {
     wrong?.focus();
     return;
   }
@@ -674,7 +688,7 @@ function fillPayment(): void {
   payAddress.value = contact ? "" : karim;
   payAmount.value = "5.00";
   payToken.value = usd.address;
-  afterFilling(find("#pay-form"), [payTo, payAddress, payAmount]);
+  afterFilling(find("#pay-form"), [payTo, payAddress, payAmount, payToken]);
   find("#pay-address-field").hidden = Boolean(contact);
   find("#pay-review").focus();
 }
@@ -696,6 +710,24 @@ function afterFilling(
 
 let clearPayDraft = () => {};
 let clearContactDraft = () => {};
+let draftsRestored = false;
+
+/** Brings the drafts back, once the lists they choose from are known. */
+function restoreDrafts(): void {
+  if (draftsRestored) return;
+  draftsRestored = true;
+  const { id } = page;
+  clearPayDraft = keepDraft(
+    find("#pay-form"),
+    `truepane.pay.${id}`,
+    sayMissing,
+  );
+  clearContactDraft = keepDraft(
+    find("#contact-form"),
+    `truepane.contact.${id}`,
+  );
+  find("#pay-address-field").hidden = payTo.value !== OTHER;
+}
 
 function connect(): void {
   const onSubmit = (selector: string, run: () => void) =>
@@ -712,6 +744,7 @@ function connect(): void {
   onClick("#contact-example", fillContact);
   onClick("#cancel-recovery", cancelRecovery);
   onClick("#retry", () => whileBusy(find("#retry"), "Trying again…", retry));
+  payToken.addEventListener("change", () => setFieldError(payToken, null));
   payTo.addEventListener("change", () => {
     setFieldError(payTo, null);
     find("#pay-address-field").hidden = payTo.value !== OTHER;
@@ -770,12 +803,6 @@ export async function showWallet(next: WalletPage): Promise<void> {
   connect();
   say(message, "Reading the wallet on testnet…");
   await refresh();
-  clearPayDraft = keepDraft(find("#pay-form"), `truepane.pay.${id}`);
-  clearContactDraft = keepDraft(
-    find("#contact-form"),
-    `truepane.contact.${id}`,
-  );
-  find("#pay-address-field").hidden = payTo.value !== OTHER;
   await settleSent();
   setInterval(tick, 1000);
 }

@@ -5,7 +5,14 @@
  */
 import type { OwnerCall } from "./calls";
 import type { Lookup } from "./chain";
-import type { Activity } from "./store";
+import { WalletError } from "./errors";
+import {
+  type Activity,
+  addActivity,
+  type SavedWallet,
+  saveWallet,
+  syncActivity,
+} from "./store";
 
 /** Ledgers between the preparation of a call and its expiration. */
 export const LIFETIME_LEDGERS = 60;
@@ -63,4 +70,62 @@ export function sameUnknown(
     ({ result, payment }) =>
       key !== undefined && result === "unknown" && payment === key,
   );
+}
+
+/** Why the same payment should not be asked for now. */
+export interface SentBefore {
+  reason: "pending" | "arrived" | "lost";
+  sent: Activity;
+}
+
+/**
+ * Looks for the same payment before it is asked for again. One too old to be
+ * looked up is reported once, then allowed.
+ *
+ * @param settleAll looks up what is unknown and saves the results
+ */
+export async function sentBefore(
+  saved: SavedWallet,
+  key: string | undefined,
+  settleAll: () => Promise<unknown>,
+): Promise<SentBefore | null> {
+  syncActivity(saved);
+  const before = sameUnknown(saved.activity, key);
+  if (before) {
+    await settleAll();
+    syncActivity(saved);
+    const sent = saved.activity.find(({ hash }) => hash === before.hash);
+    if (sent?.result === "unknown") return { reason: "pending", sent };
+    if (sent?.result === "done") return { reason: "arrived", sent };
+  }
+  const lost = saved.activity.filter(
+    ({ result, payment, warned }) =>
+      key !== undefined && result === "lost" && payment === key && !warned,
+  );
+  if (!lost[0]) return null;
+  for (const sent of lost) addActivity(saved, { ...sent, warned: true });
+  saveWallet(saved);
+  return { reason: "lost", sent: lost[0] };
+}
+
+/**
+ * Refuses a payment that another tab sent while this one was reviewing it. It
+ * asks nothing to testnet, so it can run right before the dialog opens.
+ *
+ * @param since browser time when the review started, in milliseconds
+ * @throws WalletError when the same payment may still arrive, or did
+ */
+export function refuseTwin(
+  saved: SavedWallet,
+  key: string | undefined,
+  since: number,
+): void {
+  if (key === undefined) return;
+  syncActivity(saved);
+  const twin = saved.activity.find(
+    ({ payment, result, at }) =>
+      payment === key &&
+      (result === "unknown" || (result === "done" && Date.parse(at) >= since)),
+  );
+  if (twin) throw new WalletError({ kind: "already-sent", at: twin.at });
 }

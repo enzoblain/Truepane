@@ -119,16 +119,32 @@ export function checkField(
 /** A secret key pasted by mistake, which must not be stored anywhere. */
 const SECRET_KEY = /^\s*S[A-Z2-7\s]{20,}$/i;
 
-/** Selects an option, or the fallback of the list when it no longer exists. */
-export function choose(select: HTMLSelectElement, value: string): void {
-  select.value = value;
-  if (select.selectedIndex === -1) {
-    select.value = select.dataset.fallback ?? select.options[0]?.value ?? "";
-  }
+/**
+ * Selects an option. When it no longer exists, nothing is selected, or the
+ * list's own fallback if it has one: never another choice in its place.
+ *
+ * @returns whether the option exists
+ */
+export function choose(select: HTMLSelectElement, value: string): boolean {
+  const exists = [...select.options].some((option) => option.value === value);
+  if (exists) select.value = value;
+  else if (select.dataset.fallback) select.value = select.dataset.fallback;
+  else select.selectedIndex = -1;
+  return exists;
 }
 
-/** Keeps what is typed in a form until it is sent, even after a reload. */
-export function keepDraft(form: HTMLFormElement, key: string): () => void {
+/**
+ * Keeps what is typed in a form until it is sent, even after a reload. The
+ * lists must be filled first, or their saved choices could not be restored.
+ *
+ * @param onMissing receives each list whose saved choice no longer exists
+ * @returns a function that forgets the draft
+ */
+export function keepDraft(
+  form: HTMLFormElement,
+  key: string,
+  onMissing: (list: HTMLSelectElement) => void = () => {},
+): () => void {
   const fields = [...form.elements].filter(
     (element): element is HTMLInputElement | HTMLSelectElement =>
       element instanceof HTMLInputElement ||
@@ -137,9 +153,10 @@ export function keepDraft(form: HTMLFormElement, key: string): () => void {
   try {
     const draft = JSON.parse(sessionStorage.getItem(key) ?? "{}");
     for (const field of fields) {
-      const value = draft[field.id] ?? field.value;
-      if (field instanceof HTMLSelectElement) choose(field, value);
-      else field.value = value;
+      const value = draft[field.id];
+      if (typeof value !== "string") continue;
+      if (!(field instanceof HTMLSelectElement)) field.value = value;
+      else if (!choose(field, value)) onMissing(field);
     }
   } catch {
     // An unreadable draft is only a draft.
