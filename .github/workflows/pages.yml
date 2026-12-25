@@ -9,11 +9,6 @@ on:
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
-# A newer run waits: cancelling a deployment can leave the site half published.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -44,6 +39,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    # A newer run waits: cancelling a deployment can leave the site half published.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
