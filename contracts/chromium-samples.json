@@ -1,0 +1,146 @@
+{
+  "note": "CAPTURED on 2026-12-25 from Chromium 159.0.8154.112 code (Helium 0.23.4.1, macOS), headless, with the approval automated and a virtual authenticator. No person saw a dialog or used a fingerprint, and the browser was neither Google Chrome nor Edge. The key was a throwaway one, deleted since; only public data is kept. Each text is the exact clientDataJSON; its challenge is random, not a Stellar authorization hash. Binary values are base64url; authenticator holds the three parts of the 37-byte authenticatorData, in order (32, 1 and 4 bytes, big-endian); signatureLowS is signatureDer as r || s with a low s, computed by the test page. Chromium adds the extra member to some signatures at random, and none of the captured full-address ones had it. Its URL reads goo.gl.qjz9zk because Helium's build rewrites Google domains (upstream: goo.gl). See docs/dialog-spike.md.",
+  "publicKeySpki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE-UQd5ekxJetT3UUzFiyJ3F-Vy35OzdTPZzWg3A8YjfpEpSs59fil7JJyQt7NiMxpSvALy3cJcqQIIbG_Se-I4Q",
+  "samples": [
+    {
+      "name": "contact",
+      "case": "contact",
+      "extraMember": false,
+      "requested": {
+        "challenge": "SFnQFv8yMD-8SCjOvTf-K8Mqht6PaiewTXCjXhB-ah0",
+        "origin": "http://localhost:5231",
+        "rpId": "localhost",
+        "payeeName": "Karim",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5231/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"SFnQFv8yMD-8SCjOvTf-K8Mqht6PaiewTXCjXhB-ah0\",\"origin\":\"http://localhost:5231\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5231\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5231/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}}}",
+      "authenticator": {
+        "rpIdHash": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2M",
+        "flags": 5,
+        "signCount": 5
+      },
+      "signatureDer": "MEQCIEdiC8Zj2cpgn67UIj12TU7t39uXlXYfoWfBCg3G3WCcAiAWWKIU029iToROupi1LegvcgMLorgM4B07rlWnONU-wQ",
+      "signatureLowS": "R2ILxmPZymCfrtQiPXZNTu3f25eVdh-hZ8EKDcbdYJwWWKIU029iToROupi1LegvcgMLorgM4B07rlWnONU-wQ"
+    },
+    {
+      "name": "contact, extra member",
+      "case": "contact",
+      "extraMember": true,
+      "requested": {
+        "challenge": "xSgVgG3NUJxtrsQCDiMnL10siT8FKTtpcB4z6chBQvg",
+        "origin": "http://localhost:5231",
+        "rpId": "localhost",
+        "payeeName": "Karim",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5231/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"xSgVgG3NUJxtrsQCDiMnL10siT8FKTtpcB4z6chBQvg\",\"origin\":\"http://localhost:5231\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5231\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5231/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}},\"other_keys_can_be_added_here\":\"do not compare clientDataJSON against a template. See https://goo.gl.qjz9zk/yabPex\"}",
+      "authenticator": {
+        "rpIdHash": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2M",
+        "flags": 5,
+        "signCount": 2
+      },
+      "signatureDer": "MEYCIQDjAr4BfARkqkkOs4UxnUYFG-OLbqfR3Rd_SGpKi2-vzAIhAMyHUsIGhtdt-rs-DIqrM_q9EBRsXRgXy4Li6_iFnEoZ",
+      "signatureLowS": "4wK-AXwEZKpJDrOFMZ1GBRvji26n0d0Xf0hqSotvr8wzeK08-XkokwVEwfN1VMwE_9bmQUn_hrlw1t7KdsbbOA"
+    },
+    {
+      "name": "full address on one line",
+      "case": "full-address",
+      "extraMember": false,
+      "requested": {
+        "challenge": "jHQJh8pBjbJDtIeTYUCGTQRf1g72DyEpOHxDdVsYqFE",
+        "origin": "http://localhost:5231",
+        "rpId": "localhost",
+        "payeeName": "GC6XUHBK4VZYBESNN74SEWQBZKFU2PU7VGI4UHXKTCTSKZ5S4SG7CWFE",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5231/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"jHQJh8pBjbJDtIeTYUCGTQRf1g72DyEpOHxDdVsYqFE\",\"origin\":\"http://localhost:5231\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5231\",\"payeeName\":\"GC6XUHBK4VZYBESNN74SEWQBZKFU2PU7VGI4UHXKTCTSKZ5S4SG7CWFE\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5231/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"}}}",
+      "authenticator": {
+        "rpIdHash": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2M",
+        "flags": 5,
+        "signCount": 3
+      },
+      "signatureDer": "MEUCIQCh7H3ZbEqMydn0SuIhhonlLlYKCg0SfTwjrrVdwuEzbgIgIDAWfYm1c_WsxhH46xntkbudZ8Ulw4fhPPMut1PkadA",
+      "signatureLowS": "oex92WxKjMnZ9EriIYaJ5S5WCgoNEn08I661XcLhM24gMBZ9ibVz9azGEfjrGe2Ru51nxSXDh-E88y63U-Rp0A"
+    },
+    {
+      "name": "address split 28 + 28",
+      "case": "split-address",
+      "extraMember": false,
+      "requested": {
+        "challenge": "gjvz4cKL3Dagma9u4VjukO8Gxc_F3ayIWIOKeDMzqME",
+        "origin": "http://localhost:5231",
+        "rpId": "localhost",
+        "payeeName": "GC6XUHBK4VZYBESNN74SEWQBZKFU",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5231/instrument.png",
+          "displayName": "Payee address, second half",
+          "details": "2PU7VGI4UHXKTCTSKZ5S4SG7CWFE"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"gjvz4cKL3Dagma9u4VjukO8Gxc_F3ayIWIOKeDMzqME\",\"origin\":\"http://localhost:5231\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5231\",\"payeeName\":\"GC6XUHBK4VZYBESNN74SEWQBZKFU\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5231/instrument.png\",\"displayName\":\"Payee address, second half\",\"details\":\"2PU7VGI4UHXKTCTSKZ5S4SG7CWFE\"}}}",
+      "authenticator": {
+        "rpIdHash": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2M",
+        "flags": 5,
+        "signCount": 7
+      },
+      "signatureDer": "MEQCICR6ND7V5LCEuiW33Its1jRgXSNgvHrPFMzJrRfs6CFWAiA3c4gEWd0SI_OjI7qUp0HO0X_q5puV6Iz7xMNfclOi-g",
+      "signatureLowS": "JHo0PtXksIS6Jbfci2zWNGBdI2C8es8UzMmtF-zoIVY3c4gEWd0SI_OjI7qUp0HO0X_q5puV6Iz7xMNfclOi-g"
+    },
+    {
+      "name": "address split 28 + 28, extra member",
+      "case": "split-address",
+      "extraMember": true,
+      "requested": {
+        "challenge": "z5VVgLvg6eAuXedfc61bPT-M3rVWNSuUt_z90TaHlRk",
+        "origin": "http://localhost:5231",
+        "rpId": "localhost",
+        "payeeName": "GC6XUHBK4VZYBESNN74SEWQBZKFU",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "http://localhost:5231/instrument.png",
+          "displayName": "Payee address, second half",
+          "details": "2PU7VGI4UHXKTCTSKZ5S4SG7CWFE"
+        }
+      },
+      "text": "{\"type\":\"payment.get\",\"challenge\":\"z5VVgLvg6eAuXedfc61bPT-M3rVWNSuUt_z90TaHlRk\",\"origin\":\"http://localhost:5231\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"localhost\",\"topOrigin\":\"http://localhost:5231\",\"payeeName\":\"GC6XUHBK4VZYBESNN74SEWQBZKFU\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"http://localhost:5231/instrument.png\",\"displayName\":\"Payee address, second half\",\"details\":\"2PU7VGI4UHXKTCTSKZ5S4SG7CWFE\"}},\"other_keys_can_be_added_here\":\"do not compare clientDataJSON against a template. See https://goo.gl.qjz9zk/yabPex\"}",
+      "authenticator": {
+        "rpIdHash": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2M",
+        "flags": 5,
+        "signCount": 4
+      },
+      "signatureDer": "MEYCIQC1o4TX3ZI22PsvruTHnGQ0ng1ChGag-sBjWIHCW6kxMwIhAPOAgwB_W5FCtTtWa1l5jBt_7GEt6yXHxzujCRV1ffUl",
+      "signatureLowS": "taOE192SNtj7L67kx5xkNJ4NQoRmoPrAY1iBwlupMTMMf3z-gKRuvkrEqZSmhnPkPPqZf7vx1r24FsGthuUwLA"
+    }
+  ]
+}

@@ -76,7 +76,7 @@ cd soroban && cargo test && stellar contract build
 ```text
 soroban/    Smart contracts (Rust)
   wallet/   The smart account
-contracts/  Generated examples of signed text, tested by both sides
+contracts/  Examples of signed text, generated and from Chromium, tested by both sides
 web/        Web app (Vite, TypeScript)
   spike/    Payment dialog test page
   src/spc/  Rebuilds and verifies the text signed by the dialog

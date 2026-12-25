@@ -5,11 +5,12 @@ What the browser's payment dialog shows and signs, and the format Truepane's con
 | Part | State |
 |---|---|
 | Field names, order and escaping | Read in the specification and in Chrome's source, linked below |
-| Test page and local verification | Built, tested with **generated** signatures |
-| What the real dialog shows and signs | **Pending**: not opened yet (roadmap task T1b) |
+| Test page and local verification | Built, tested with **generated** signatures and [samples from Chromium code](#samples-from-chromium-code-t1d) |
+| Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d), not yet in Google Chrome or Edge |
+| What the real dialog shows, and a real fingerprint | **Pending**: roadmap task T1b |
 | Payee format | **Provisional** until T1b |
 
-No sample in this repository was captured from a real dialog. Everything under [`web/src/spc/`](../web/src/spc/) named `test-assertion` or `*.test.ts` uses throwaway keys and generated text.
+No sample in this repository comes from a dialog that a person saw. Those in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json) were signed by real Chromium code with automatic approval; every other test uses throwaway keys and generated text.
 
 ## Sources
 
@@ -88,7 +89,30 @@ Two optional parts come **after** everything the user saw:
 
 The scan needs one pass, a depth counter and no JSON parser. It does not prove that a skipped value is valid JSON, and does not need to: the browser wrote it, the signature covers it, and no decision depends on it.
 
-The rule is implemented twice: [`dialog.rs`](../soroban/wallet/src/dialog.rs) in the contract, which also refuses a text over 2,048 bytes, and [`client-data.ts`](../web/src/spc/client-data.ts) in the web app. Both are tested on the same generated examples, [`contracts/dialog-examples.json`](../contracts/dialog-examples.json).
+The rule is implemented twice: [`dialog.rs`](../soroban/wallet/src/dialog.rs) in the contract, which also refuses a text over 2,048 bytes, and [`client-data.ts`](../web/src/spc/client-data.ts) in the web app. Both are tested on the same generated examples, [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), and on the samples below.
+
+## Samples from Chromium code (T1d)
+
+On 2026-12-25 the test page ran in Chromium 159.0.8154.112 code (Helium 0.23.4.1 on macOS), headless, with the approval automated (`Page.setSPCTransactionMode`), a virtual authenticator and a throwaway key. It signed 12 payments, and all passed every check of the page. Five are kept in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json):
+
+| Payee | Without the extra member | With it | Contract |
+|---|---|---|---|
+| Contact | Yes | Yes | Accepts |
+| Address split 28 + 28 | Yes | Yes | Accepts |
+| Full address on one line | Yes | Not captured | Refuses: it asks for the split form |
+
+The [contract's tests](../soroban/wallet/src/test/chromium.rs) use the captured key, authenticator data and signature, with the random challenge in place of the authorization hash. They also refuse each accepted sample for another amount or payee. The [web app's tests](../web/src/spc/chromium-samples.test.ts) accept all five and refuse altered copies.
+
+**This proves** that real Chromium code writes the text in the layout above, byte for byte, and that both implementations accept its text and signature.
+
+**This does not prove:**
+
+- what the dialog displays, or whether an address is readable: nobody saw it;
+- that a real fingerprint reader or passkey provider works: the authenticator was virtual;
+- that Google Chrome or Edge behave the same: Helium is another build of Chromium;
+- anything about `browserBoundPublicKey`, which was in none of the 12 samples.
+
+The extra member was in 3 of the 12. Its URL reads `https://goo.gl.qjz9zk/yabPex` instead of `https://goo.gl/yabPex` because Helium's build rewrites Google domains. The bytes are kept as captured, since the signature covers them. The rule accepts both, as it does not compare this member's text.
 
 ## What the dialog shows
 
