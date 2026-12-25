@@ -27,21 +27,29 @@ _Where and how each sponsor technology is used, with links to the relevant files
 
 ## Getting started
 
+The wallet is not built yet. What runs today is a page that opens the real payment dialog and records what it signs.
+
 ### Prerequisites
 
-### Installation
-
-```bash
-TBD
-```
+- Node.js 22.12 or later
+- Chrome or Edge on macOS or Windows, with a fingerprint reader or a device password
 
 ### Run
 
 ```bash
-TBD
+npm --prefix web ci && npm --prefix web run dev
 ```
 
+Open <http://localhost:5173/spike/>. [docs/dialog-spike.md](docs/dialog-spike.md) explains the test and the format of the signed text.
+
 ## Project structure
+
+```text
+web/        Web app (Vite, TypeScript)
+  spike/    Payment dialog test page
+  src/spc/  Rebuilds and verifies the text signed by the dialog
+docs/       Roadmap, dialog format, working rules
+```
 
 ## Roadmap
 

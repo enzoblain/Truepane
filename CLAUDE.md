@@ -41,8 +41,12 @@ One component per folder, created by its own task; the folder name is the commit
 
 ## Stack and commands
 
-- Stack: Rust (soroban-sdk 30), TypeScript, static web app (Vite), Secure Payment Confirmation, Stellar testnet
-- Install, run and test, per component: `TBD`
+- Stack: Rust (soroban-sdk 28, to match stellar CLI 28.1; T2 confirms it on testnet), TypeScript, static web app (Vite), Secure Payment Confirmation, Stellar testnet
+- `web/` (Node 22.12 or later), from the repository root:
+  - Install: `npm --prefix web ci`
+  - Run: `npm --prefix web run dev`, then open <http://localhost:5173>
+  - Check: `npm --prefix web run lint`, `npm --prefix web run typecheck`, `npm --prefix web test`, `npm --prefix web run build`
+- `soroban/`: filled in by T2
 
 ## Rules
 

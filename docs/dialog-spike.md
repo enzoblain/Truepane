@@ -1,0 +1,143 @@
+# Payment dialog test
+
+What the browser's payment dialog shows and signs, and the format Truepane's contract relies on.
+
+| Part | State |
+|---|---|
+| Field names, order and escaping | Read in the specification and in Chrome's source, linked below |
+| Test page and local verification | Built, tested with **generated** signatures |
+| What the real dialog shows and signs | **Pending**: not opened yet (roadmap task T1b) |
+| Payee format | **Provisional** until T1b |
+
+No sample in this repository was captured from a real dialog. Everything under [`web/src/spc/`](../web/src/spc/) named `test-assertion` or `*.test.ts` uses throwaway keys and generated text.
+
+## Sources
+
+Checked on 2026-12-25 against Chrome stable for macOS that day, 159.0.8154.113, and Chromium `main` (162). The two build the signed text identically.
+
+- [Secure Payment Confirmation specification](https://w3c.github.io/secure-payment-confirmation/): [signed fields](https://w3c.github.io/secure-payment-confirmation/#sctn-collectedclientadditionalpaymentdata-dictionary), [what must be displayed](https://w3c.github.io/secure-payment-confirmation/#sctn-transaction-confirmation-ux)
+- Chrome documentation: [register](https://developer.chrome.com/docs/payments/register-secure-payment-confirmation), [authenticate](https://developer.chrome.com/docs/payments/authenticate-secure-payment-confirmation)
+- Chromium source at 159.0.8154.113: [`payment` member](https://github.com/chromium/chromium/blob/159.0.8154.113/content/browser/webauth/client_data_json.cc), [outer object, escaping and extra member](https://github.com/chromium/chromium/blob/159.0.8154.113/components/webauthn/core/browser/client_data_json.cc), [values passed to it](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/content/secure_payment_confirmation_app.cc), [dialog layout](https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/ui/views/payments/secure_payment_confirmation_dialog_view.cc), [dialog text](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/content/secure_payment_confirmation_controller.cc)
+
+The specification fixes the fields but not their order. The order comes from Chromium's code and could change in a later version: a change makes honest payments fail, it does not let false ones through.
+
+## Exact text layout
+
+`clientDataJSON` is UTF-8 with no whitespace between members. Line breaks below are for reading only.
+
+```text
+{"type":"payment.get"
+,"challenge":"<base64url, no padding>"
+,"origin":"<page origin>"
+,"crossOrigin":false
+,"payment":{
+   "rpId":"<relying party id>"
+  ,"topOrigin":"<page origin>"
+  ,"payeeName":"<payee>"
+  ,"paymentEntitiesLogos":[]
+  ,"total":{"value":"<amount>","currency":"<3 letters>"}
+  ,"instrument":{"icon":"<icon URL>","displayName":"<name>","details":"<details>"}
+  [,"browserBoundPublicKey":"<base64url, no padding>"]
+ }
+[,"other_keys_can_be_added_here":"do not compare clientDataJSON against a template. See https://goo.gl/yabPex"]
+}
+```
+
+Generated example, with no optional part (the same text is asserted in [`client-data.test.ts`](../web/src/spc/client-data.test.ts)):
+
+```json
+{"type":"payment.get","challenge":"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc","origin":"http://localhost:5173","crossOrigin":false,"payment":{"rpId":"localhost","topOrigin":"http://localhost:5173","payeeName":"Karim","paymentEntitiesLogos":[],"total":{"value":"5.00","currency":"USD"},"instrument":{"icon":"http://localhost:5173/instrument.png","displayName":"Truepane wallet","details":"Stellar testnet"}}}
+```
+
+Details that matter for a byte comparison:
+
+| Part | Rule |
+|---|---|
+| Strings | Only `"`, `\` and characters below U+0020 are escaped, as `\"`, `\\` and `\u00xx` in lowercase hex. `/` and non-ASCII characters are written as they are |
+| `origin`, `topOrigin` | No trailing slash; the port appears when it is not the default. In a cross-origin frame, `crossOrigin` is `true` and an outer `topOrigin` follows it: Truepane refuses this |
+| `payeeName`, `payeeOrigin` | Each appears only if the page passed it, name first. Truepane never passes an origin |
+| `paymentEntitiesLogos` | Written as `[]` even when the page passes no logo |
+| `total.value` | The page's string, unchanged: `5.00` and `5.0` are different texts. The contract must use one canonical form |
+| `total.currency` | Exactly three uppercase letters, so USDC is shown and signed as `USD` |
+| `instrument.icon` | The normalised URL. It becomes `""` if the icon fails to load and the page set `iconMustBeShown: false`; by default the dialog does not open |
+| `instrument.details` | Absent when not passed |
+
+### What can follow the instrument
+
+Two optional parts come **after** everything the user saw:
+
+1. `browserBoundPublicKey`, **inside** `payment`: a key Chrome may bind to this browser and device. Chrome's documentation lists macOS and Android support. Expect it to appear on some devices and not on others.
+2. `other_keys_can_be_added_here`, outside `payment`: added at random to 20 % of signatures, to discourage templates.
+
+### Rule for the contract (T2)
+
+1. Rebuild the text from the start to the `}` that closes `instrument`, using the requested transfer and the values stored in the account. Require an exact match.
+2. Require the next byte to be `,` or `}`. Ignore the rest: it is signed, but it describes nothing the user was shown.
+3. Do **not** require `}}` right after `instrument`: a browser-bound key can sit there.
+4. Check that the challenge is the base64url form of the 32-byte authorization hash, that the first 32 bytes of `authenticatorData` are SHA-256 of the relying party id, and that flags `0x01` (present) and `0x04` (verified) are set.
+5. Verify P-256 over `SHA-256(authenticatorData || SHA-256(clientDataJSON))`. Authenticators return DER; Soroban takes 64 bytes and [refuses a high `s`](https://github.com/stellar/rs-soroban-env/blob/main/soroban-env-host/src/crypto/mod.rs), so the client converts it ([`signature.ts`](../web/src/spc/signature.ts)).
+
+[`client-data.ts`](../web/src/spc/client-data.ts) implements steps 1 to 3 in TypeScript. The test page is stricter on step 2: it reports any unknown suffix, so that a new Chrome behaviour is noticed.
+
+## What the dialog shows
+
+Read in the desktop source, **not yet observed**. From top to bottom, each row has an icon on the left:
+
+| Row | First line | Second line, smaller |
+|---|---|---|
+| Payee | `payeeName`, or `payeeOrigin` alone if there is no name | `payeeOrigin` without `https://`, only when both are passed |
+| Instrument | `instrument.displayName`, beside `instrument.icon` | `instrument.details` |
+| Total | Currency code, then the amount formatted for the browser's language: `USD $5.00` | — |
+
+- **Name or origin.** `payeeName` is free text that the browser does not check. `payeeOrigin` must be an HTTPS address, so it cannot carry a Stellar address as written.
+- **The instrument text is free too.** A lying page could write anything there, so the contract compares the icon, name and details as strictly as the payee.
+- **Long text is likely cut.** The dialog has a fixed width and each line is a single-line label, which by default ends with `…` when it does not fit. A 56-character address probably does not fit; 28 characters probably do. Only T1b can tell.
+- **The signed text is never cut.** If the dialog hides characters, the signature still covers them, so the contract cannot detect that the user did not see them. This is why the display matters.
+- Windows and macOS share this code. Android has its own dialog and is not covered here.
+
+## Payee format (provisional)
+
+| Payee | `payeeName` | `instrument.displayName` | `instrument.details` |
+|---|---|---|---|
+| Known contact | Contact name | `Truepane wallet` | `Stellar testnet` |
+| Unknown address | Characters 1 to 28 | `Payee address, second half` | Characters 29 to 56 |
+
+- The contract picks the row from its own contact list, never from the page.
+- The two rows cannot be confused, because the instrument name differs. A contact name must still never look like half an address.
+- `payeeOrigin` was rejected for the second half: the browser lowercases it and shows it as a website.
+
+**Fallback.** If T1b shows that 28 characters are also cut, payments go to contacts only. An unknown address then has to be added as a contact first, through a flow that does not depend on reading it in this dialog. If the full address is readable on one line, the split is dropped.
+
+## Test in Chrome (T1b)
+
+Needs Chrome or Edge on macOS with Touch ID or a device password. It takes about five minutes and moves no money.
+
+1. From the repository root, run `npm --prefix web ci && npm --prefix web run dev`.
+2. Open <http://localhost:5173/spike/> in a normal Chrome window, not incognito or guest. The page must say "This browser can open the payment dialog."
+3. Select **Register passkey** and confirm with your fingerprint.
+4. For each of the three payees:
+   1. Select its **Open dialog…** button. **Before confirming**, read the dialog and take a screenshot of the window.
+   2. Compare each line with the text on the page. Look for `…`.
+   3. Confirm with your fingerprint. The page should say "Every check passed".
+   4. Answer "How much of the payee could you read" and note the last characters visible before a cut.
+5. Open the contact dialog about ten more times, to see the extra member that Chromium adds to one signature in five.
+6. Select **Download samples** and keep `dialog-samples.json` with the screenshots.
+
+If a check fails, do not retry until it passes: keep the sample. It shows where the browser differs from this document, which is what the test is for.
+
+The file holds public keys, signatures and the browser version, and no private key. The passkey can be deleted afterwards in Chrome's password manager or in the system's Passwords settings.
+
+## Result
+
+**Pending.** T1b fills in this table from the exported file.
+
+| Question | Answer |
+|---|---|
+| Browser and system version | Pending |
+| Contact name readable | Pending |
+| 56-character address readable on one line | Pending |
+| 28 + 28 characters readable on two lines | Pending |
+| Signed text matches the layout above | Pending |
+| `browserBoundPublicKey` present | Pending |
+| Extra member seen, out of how many signatures | Pending |
+| Final payee format | Pending |
