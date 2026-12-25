@@ -1,0 +1,151 @@
+/* Panels, messages and lists. */
+.hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.panel {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.message {
+  margin-top: 12px;
+}
+
+.message:empty {
+  display: none;
+}
+
+.copy-details {
+  display: flex;
+  margin-top: 8px;
+}
+
+.message[data-tone="success"] {
+  color: var(--success);
+}
+
+.message[data-tone="error"] {
+  color: var(--error);
+}
+
+.address {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.checks {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.checks .status {
+  color: var(--success);
+  font-weight: 500;
+}
+
+.checks li[data-failed] .status {
+  color: var(--error);
+}
+
+.checks .detail {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  margin-bottom: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+}
+
+.rows li + li {
+  border-top: 1px solid var(--border);
+}
+
+.rows li > div {
+  flex: 1 1 256px;
+  min-width: 0;
+}
+
+/* The link at the end of a row, not those inside its text. */
+.rows li > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.rows strong {
+  margin-right: 8px;
+  font-weight: 600;
+}
+
+/* Same height as a balance row, so that nothing moves when it arrives. */
+.placeholder {
+  height: 24px;
+  margin-block: 15px;
+  border-radius: var(--radius);
+  background: var(--border);
+}
+
+.amount {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.step-state {
+  color: var(--muted);
+}
+
+[data-state="done"] .step-state {
+  color: var(--success);
+}
+
+[data-state="stopped"] .step-state {
+  color: var(--error);
+}
+
+[data-state="running"] {
+  font-weight: 500;
+}
+
+.alert {
+  border-color: var(--error);
+}

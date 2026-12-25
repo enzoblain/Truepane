@@ -1,0 +1,115 @@
+/* Fields and choices. */
+fieldset {
+  margin: 24px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 500;
+}
+
+legend + * {
+  clear: both;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+#recovery-shown code {
+  overflow-wrap: anywhere;
+}
+
+.choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.field label {
+  display: block;
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+form > h3 {
+  margin-top: 24px;
+}
+
+.field {
+  margin-top: 16px;
+}
+
+input:not([type="radio"], [type="checkbox"]),
+select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+input.address {
+  font-family: var(--mono);
+}
+
+[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field .hint,
+.field-error {
+  margin-top: 4px;
+}
+
+.field-error {
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 0 12px;
+}
+
+.pair .field-error {
+  grid-column: 1 / -1;
+}
+
+#key-form {
+  margin-top: 16px;
+}

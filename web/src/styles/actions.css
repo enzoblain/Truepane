@@ -1,0 +1,84 @@
+/* Buttons, and links that look like them. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
+button,
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  border-color: var(--border);
+  background: var(--canvas);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+button:hover:not(:disabled),
+.action:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+button.secondary:not(:disabled),
+.action.secondary {
+  border-color: var(--control-border);
+  background: var(--raised);
+  color: var(--text);
+}
+
+button.secondary:hover:not(:disabled),
+.action.secondary:hover {
+  background: var(--canvas);
+}
+
+a.secondary {
+  border-color: var(--control-border);
+  background: var(--raised);
+  color: var(--text);
+}
+
+a.secondary:hover {
+  background: var(--canvas);
+}
+
+button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+button.danger:not(.secondary) {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+button.secondary.danger:not(:disabled) {
+  color: var(--error);
+}
+
+.actions.end {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+@media (max-width: 767.98px) {
+  .actions > * {
+    width: 100%;
+  }
+}
