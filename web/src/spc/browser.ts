@@ -59,8 +59,12 @@ export async function checkSupport(): Promise<Support> {
   let availability: string;
   try {
     availability = await api.securePaymentConfirmationAvailability();
-  } catch {
-    availability = "unavailable-unknown-reason";
+  } catch (error) {
+    // Some browsers have the function without the dialog, and say so this way.
+    availability =
+      error instanceof Error && error.name === "NotSupportedError"
+        ? "unavailable-feature-not-enabled"
+        : "unavailable-unknown-reason";
   }
   if (availability === "available") return { ok: true };
   if (availability === "unavailable-no-user-verifying-platform-authenticator") {
