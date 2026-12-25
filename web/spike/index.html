@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payment dialog test · Truepane</title>
+    <link rel="icon" href="/instrument.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Payment dialog test</h1>
+      <p>
+        Opens the browser's own payment dialog for three kinds of payee, checks what was signed and
+        records it. No money moves, and nothing leaves this browser.
+      </p>
+      <p id="support" class="message" role="status">Checking this browser…</p>
+
+      <section aria-labelledby="register-title">
+        <h2 id="register-title">1. Register a passkey</h2>
+        <p>
+          The dialog only opens for a passkey created for payments. Registering asks for your
+          fingerprint or device password.
+        </p>
+        <div class="actions">
+          <button type="button" id="register" aria-describedby="support" disabled>
+            Register passkey
+          </button>
+        </div>
+        <p id="register-message" class="message" role="status"></p>
+      </section>
+
+      <section aria-labelledby="cases-title">
+        <h2 id="cases-title">2. Open the dialog for each payee</h2>
+        <p>
+          Compare the dialog with the text listed here before confirming, then note what you could
+          read. Repeat a payee to record several samples.
+        </p>
+        <p id="cases-hint" class="hint">Register a passkey to open the dialog.</p>
+        <div id="cases"></div>
+      </section>
+
+      <section aria-labelledby="export-title">
+        <h2 id="export-title">3. Export the samples</h2>
+        <p id="export-summary" role="status"></p>
+        <p class="hint">
+          The file holds the signed text, signatures, public key, your notes and the browser version.
+          It holds no private key.
+        </p>
+        <div class="actions" id="export-actions">
+          <button type="button" id="download">Download samples</button>
+          <button type="button" id="copy" class="secondary">Copy samples</button>
+        </div>
+        <p id="export-message" class="message" role="status"></p>
+      </section>
+    </main>
+
+    <template id="case-template">
+      <article class="panel">
+        <h3>Payee</h3>
+        <dl>
+          <dt>Payee line</dt>
+          <dd data-field="payee"></dd>
+          <dt>Instrument line</dt>
+          <dd data-field="instrument"></dd>
+          <dt>Line below it</dt>
+          <dd data-field="details"></dd>
+          <dt>Amount</dt>
+          <dd data-field="amount"></dd>
+        </dl>
+        <div class="actions">
+          <button type="button" data-action="open" aria-describedby="cases-hint" disabled></button>
+        </div>
+        <p class="message" role="status"></p>
+        <div data-result hidden>
+          <details>
+            <summary>View verification checks</summary>
+            <ul class="checks"></ul>
+          </details>
+          <details>
+            <summary>View signed text</summary>
+            <pre></pre>
+          </details>
+        </div>
+        <fieldset>
+          <legend>How much of the payee could you read in the dialog?</legend>
+          <div data-choices></div>
+          <div class="field">
+            <label>Notes (optional) <textarea></textarea></label>
+            <p class="hint">
+              For example the last characters before the text was cut. Saved in this browser as you
+              type.
+            </p>
+          </div>
+        </fieldset>
+      </article>
+    </template>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
