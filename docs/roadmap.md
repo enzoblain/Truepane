@@ -35,7 +35,7 @@ Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `fea
 | T3 | **UI** Wallet web app: create account, pay, contacts (hard) | Dec 27 | T2 | `feat/wallet-web` | web/ | The app creates a wallet, adds a contact and pays on testnet through its own pages, with the browser's automatic test approval (docs/testnet.md); UI skills from docs/agents/ui.md applied, ux-audit clean | ✅ |
 | T3b | First payment with the real dialog on testnet (enzoblain, needs a fingerprint). Can be done with T1b | When Chrome is available | T3 | `docs/first-payment` | docs/testnet.md | A payment approved by a person in the real dialog lands on testnet, and its transaction is in docs/testnet.md | ⬜ |
 | T4 | **UI** Hacked-page switch and ordinary passkey account for comparison | Dec 27 | T3 | `feat/attacks-hacked-page` | web/, soroban/plain/ | Both attacks fail on Truepane and succeed on the ordinary account, with transaction links; UI skills from docs/agents/ui.md applied, ux-audit clean | ⬜ |
-| T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/attacks-replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ⬜ |
+| T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/attacks-replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ✅ |
 
 ## Assembly and submission
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
