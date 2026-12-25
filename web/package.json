@@ -14,7 +14,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e:testnet": "node e2e/testnet.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
