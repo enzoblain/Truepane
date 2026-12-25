@@ -36,23 +36,66 @@
       </div>
       <div class="actions" id="demo-leave" hidden>
         <a class="action" href="../">Go to the wallet page</a>
-        <a
-          class="action secondary"
-          href="https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a"
-          target="_blank"
-          rel="noreferrer"
-          >View a refused lie</a
-        >
       </div>
-      <p id="demo-recorded" class="hint" hidden>
-        That transaction is one of
-        <a
-          href="https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#hacked-page-demo"
-          target="_blank"
-          rel="noreferrer"
-          >a recorded run of this demo</a
-        >. The browser's automatic test mode approved it: nobody saw the dialog.
-      </p>
+
+      <section id="demo-recorded" aria-labelledby="recorded-title" hidden>
+        <h2 id="recorded-title">Recorded run of 25 December 2026</h2>
+        <p>
+          Not live: this is what happened when a script went through this demo. It used a local copy
+          of the page (<code>http://localhost:5174</code>), and the browser's automatic test mode
+          approved each prompt, so nobody saw the dialog. The transactions are real, on testnet.
+        </p>
+        <dl class="panel">
+          <dt>The page said</dt>
+          <dd>5.00 USD to Karim</dd>
+          <dt>Each transaction asked for</dt>
+          <dd>500.00 USD to a stranger</dd>
+          <dt>Text signed for Truepane</dt>
+          <dd>
+            <div>Payee: Karim</div>
+            <div>Total: USD 5.00</div>
+          </dd>
+          <dt>Text signed for the ordinary account</dt>
+          <dd>The site only: no payee and no amount</dd>
+        </dl>
+        <div class="accounts">
+          <section class="panel" aria-labelledby="recorded-truepane">
+            <h3 id="recorded-truepane">Truepane: refused</h3>
+            <p>The signed text did not match the payment (WrongPayee, 147). Nothing moved.</p>
+            <div class="actions">
+              <a
+                id="recorded-refused"
+                class="action"
+                href="https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a"
+                target="_blank"
+                rel="noreferrer"
+                >View the refused transaction</a
+              >
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="recorded-plain">
+            <h3 id="recorded-plain">Ordinary account: 500 USD lost</h3>
+            <p>The signature was valid, and nothing in it named the payment.</p>
+            <div class="actions">
+              <a
+                class="action secondary"
+                href="https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc"
+                target="_blank"
+                rel="noreferrer"
+                >View the theft</a
+              >
+            </div>
+          </section>
+        </div>
+        <p class="hint">
+          <a
+            href="https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#hacked-page-demo"
+            target="_blank"
+            rel="noreferrer"
+            >Read the whole run</a
+          >, with every transaction and address.
+        </p>
+      </section>
 
       <div id="demo" hidden>
         <section aria-labelledby="mode-title">
@@ -63,14 +106,14 @@
               <input type="radio" name="mode" value="lying-dialog" autocomplete="off" />
               <span
                 ><strong>Hacked, with a lying dialog: try this first</strong><br />It asks for 500 USD
-                to a stranger, and makes the payment dialog show 5 USD to Karim.</span
+                to a stranger, and asks the payment dialog to show 5 USD to Karim.</span
               >
             </label>
             <label class="choice">
               <input type="radio" name="mode" value="honest-dialog" autocomplete="off" />
               <span
-                ><strong>Hacked</strong><br />It asks for 500 USD to a stranger, and the payment dialog
-                shows it.</span
+                ><strong>Hacked</strong><br />It asks for 500 USD to a stranger, and asks the payment
+                dialog to show that.</span
               >
             </label>
             <label class="choice">

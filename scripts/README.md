@@ -39,7 +39,7 @@ Keys stay in memory and are lost at the end. [docs/testnet.md](../docs/testnet.m
 
 ### If the wallet's code is missing
 
-After a testnet reset, or once the code has expired, the script stops and says so. Build the code, which needs [Rust and the Stellar CLI](../README.md#prerequisites), and let the script install it:
+After a testnet reset, or once the code has expired, the script stops and says so. Build the code, which needs [Rust and the Stellar CLI](../README.md#run-each-part), and let the script install it:
 
 ```bash
 (cd soroban && stellar contract build)

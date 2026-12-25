@@ -1,6 +1,6 @@
 # Truepane contracts
 
-`wallet/` is a smart account that pays only what the browser's payment dialog displayed. This page is its interface, for the web app and the scripts. `plain/` is an [ordinary passkey account](#ordinary-account), made only to compare them.
+`wallet/` is a smart account that pays only what the browser's payment dialog was asked to show. It proves what the browser was asked, not what a person read. This page is its interface, for the web app and the scripts. `plain/` is an [ordinary passkey account](#ordinary-account), made only to compare them.
 
 ```bash
 cargo fmt --check
@@ -25,7 +25,7 @@ The host refuses an authorization used twice. Two authorizations with the same t
 | Module | Role |
 |---|---|
 | [`lib.rs`](wallet/src/lib.rs) | Public functions and `__check_auth` |
-| [`display.rs`](wallet/src/display.rs) | Decides what the dialog must have shown for a call |
+| [`display.rs`](wallet/src/display.rs) | Decides what the dialog must have been asked to show for a call |
 | [`dialog.rs`](wallet/src/dialog.rs) | Compares the signed text with it |
 | [`passkey.rs`](wallet/src/passkey.rs) | Challenge, authenticator data, P-256 |
 | [`contacts.rs`](wallet/src/contacts.rs) | Contact names and lookalikes |
@@ -123,10 +123,12 @@ The page must request exactly these values, or the contract refuses. `icon`, `or
 | 144 | `WrongType` | Not a payment dialog, for example an ordinary passkey prompt |
 | 145 | `WrongChallenge` | Signed for another authorization |
 | 146 | `WrongOrigin` | Another site, or a frame |
-| 147 | `WrongPayee` | The dialog showed another payee |
-| 148 | `WrongAmount` | The dialog showed another amount or currency |
-| 149 | `WrongInstrument` | The dialog showed another second half, wallet name or icon |
+| 147 | `WrongPayee` | The dialog was asked to show another payee |
+| 148 | `WrongAmount` | The dialog was asked to show another amount or currency |
+| 149 | `WrongInstrument` | The dialog was asked to show another second half, wallet name or icon |
 | 150 | `UnexpectedMember` | The text holds something the contract does not accept |
+
+**147 to 149 mean a difference, not always a lie.** An honest payment can get them too: a contact that becomes active or is removed after the page prepared the payment changes the lines that the contract expects.
 
 Codes start above 100 because a token's own error comes through unchanged: Stellar's token uses the numbers up to 15, for example 13 for a missing trustline.
 
@@ -152,7 +154,7 @@ The recovery address does not replace the passkey. It announces where the funds 
 | Relying party, user present and verified | Authenticator data | Yes, same file |
 | This authorization only: call, nonce, expiration | `challenge` is the hash of the authorization entry | Yes, same file |
 | Type and site | `type` is `webauthn.get`, `origin` is the one given at creation, `crossOrigin` is `false`, read as in WebAuthn's [limited verification algorithm](https://www.w3.org/TR/webauthn-3/#clientdatajson-verification) | Same rule, other text |
-| What the user saw | Impossible: the prompt has no place for an amount or a payee, so the signed text holds neither | **No** |
+| What the browser was asked to show | Impossible: the prompt has no place for an amount or a payee, so the signed text holds neither | **No** |
 
 It accepts any call the passkey signed, as an account without spending rules does. A wallet could add limits or allowed payees on top. They would reduce what a hacked page can take, but still not tell the user what is being paid.
 
@@ -169,5 +171,6 @@ Constructor: `owner: BytesN<65>`, `origin: String`, `rp_id: String`. The only ot
   - Not ruled out for validators: the generator's seed comes from the ledger's transactions, which they can predict or influence. One of them would have to work with the hacked page.
   - Until the contacts change, a kept approval still works, and once the new revision is public a page can ask for a new approval, which the user sees.
 - **Kept cancellations.** An approval stops only a recovery with the same destination and the same `ready_at`, to the second. The dialog shows the destination and the day.
+- **Contact added with a false address.** A hacked page can give the thief's address for a contact. The dialog is asked to show that address, then only the name for later payments. The contract cannot know whose address it is: the person must compare it with one obtained outside the page.
 - `Remove contact <name>` can take 31 characters, more than the 28 one line is expected to show. The address below it is complete.
 - The contract cannot know what the user read. It proves only what the browser was asked to show.

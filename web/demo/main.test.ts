@@ -220,6 +220,8 @@ it("sends the lie and shows why the contract refused it", async () => {
 it.each([
   ["lying-dialog", "truepane", 150, "UnexpectedMember"],
   ["lying-dialog", "truepane", 142, "UserNotVerified"],
+  ["lying-dialog", "truepane", 148, "WrongAmount"],
+  ["lying-dialog", "truepane", 149, "WrongInstrument"],
   ["honest-dialog", "truepane", 147, "WrongPayee"],
   ["healthy", "truepane", 148, "WrongAmount"],
   ["lying-dialog", "plain", 145, "WrongChallenge"],
@@ -380,12 +382,45 @@ it("shows the ordinary account once it is created", async () => {
   expect(document.activeElement).toBe($("plain-title"));
 });
 
-it("offers a recorded refusal to a browser without the dialog", async () => {
+it("shows the recorded run to a browser without the dialog", async () => {
   spc.checkSupport.mockResolvedValue({ ok: false, message: "No dialog" });
   await open();
-  expect($("demo-leave").hidden).toBe(false);
-  expect($("demo-leave").innerHTML).toContain("stellar.expert");
-  expect($("demo-recorded").textContent).toContain("nobody saw the dialog");
+  expect($("demo").hidden).toBe(true);
+  expect($("demo-leave").hidden).toBe(true);
+  const recorded = $("demo-recorded");
+  expect(recorded.hidden).toBe(false);
+  // Labelled as recorded, with its date, its approval and its origin.
+  for (const text of [
+    "Recorded run of 25 December 2026",
+    "Not live",
+    "automatic test mode",
+    "http://localhost:5174",
+    "Truepane: refused",
+    "Ordinary account: 500 USD lost",
+  ]) {
+    expect(recorded.textContent).toContain(text);
+  }
+  expect($("recorded-refused").className).toBe("action");
+  expect($("demo-message").dataset.tone).toBe("neutral");
+  expect($("demo-message").querySelector("button")).toBeNull();
+  expect(chain.readWallet).not.toHaveBeenCalled();
+});
+
+it("cites for the recorded run only transactions kept as evidence", async () => {
+  await open();
+  const evidence = readFileSync(
+    `${import.meta.dirname}/../../docs/testnet.md`,
+    "utf8",
+  );
+  const links = [
+    ...document.querySelectorAll<HTMLAnchorElement>("#demo-recorded .action"),
+  ].map((link) => link.getAttribute("href") ?? "");
+  expect(links).toHaveLength(2);
+  const [refused, stolen] = links.map((link) =>
+    evidence.split("\n").find((row) => row.includes(link)),
+  );
+  expect(refused).toContain("`WrongPayee` (147)");
+  expect(stolen).toContain("the theft works");
 });
 
 it("sends people without a wallet to create one", async () => {
@@ -393,5 +428,7 @@ it("sends people without a wallet to create one", async () => {
   await open();
   expect($("demo-message").textContent).toContain("Create one first");
   expect($("demo-leave").hidden).toBe(false);
+  expect($("demo-recorded").hidden).toBe(false);
+  expect($("recorded-refused").classList).toContain("secondary");
   expect(chain.readWallet).not.toHaveBeenCalled();
 });

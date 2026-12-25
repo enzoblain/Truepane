@@ -2,27 +2,29 @@
 
 Who builds what, and when, until the Stellar Hacks: Full Orbit submission. Every agent picks its task here and works only on it.
 
-Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets: one Claude account is shared by four projects.
+Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets.
 
 ## Who is who
 | Person | Role | Claude accounts | Time zone | Owns (folders) |
 |--------|------|-----------------|-----------|----------------|
-| enzoblain | Decisions, device tests, accounts, submission | 1 (shared) | Europe/Paris | everything |
+| enzoblain | Decisions, device tests, accounts, submission | 1 | Europe/Paris | everything |
 
 ## Milestones
-| When | Milestone |
-|------|-----------|
-| Dec 25 | T1: riskiest assumption tested, go or no-go |
-| Dec 28 | End-to-end demo on testnet |
-| Dec 29, 09:00 | Crunch start |
-| Dec 29, 20:30 | Merge freeze |
-| Dec 29, 21:00 | Submission deadline |
+| When | Milestone | Status |
+|------|-----------|--------|
+| Dec 25 | T1: riskiest assumption tested, go or no-go | Go: signed text confirmed in Chromium code. The real dialog waits for T1b |
+| Dec 28 | End-to-end demo on testnet | ✅ Dec 25, with automatic approval ([evidence](testnet.md#hacked-page-demo)) |
+| Dec 28 | README, evidence and submission text | ✅ Dec 25 |
+| Before Dec 29, 09:00 | T1b and T3b: a person uses the real dialog ([guide](device-test.md)) | ⬜ |
+| Dec 29, 09:00 | Crunch start | |
+| Dec 29, 20:30 | Merge freeze | |
+| Dec 29, 21:00 | Submission deadline | |
 
 ## Shared groundwork (blocks everything else)
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
 | T1 | **UI** Repository skeleton, CI, and a page that opens the real payment dialog and records what is signed (hard) | Dec 25 | — | `feat/skeleton` | /, web/ | The page registers a passkey, opens the dialog for three payees and verifies the result; docs/dialog-spike.md holds the expected text layout, the provisional format and the test steps; UI skills from docs/agents/ui.md applied, ux-audit clean | ✅ |
-| T1b | User test in Chrome: capture real dialog samples (enzoblain, needs a fingerprint). Blocks no task: T2 starts with generated signatures | When Chrome is available | T1 | `docs/dialog-samples` | docs/dialog-spike.md, contracts/ | The result table of docs/dialog-spike.md is filled in from the exported samples, and the payee format is final | ⬜ |
+| T1b | User test in Chrome: capture real dialog samples ([steps](device-test.md), enzoblain, needs a fingerprint). Blocks no task: T2 starts with generated signatures | When Chrome is available | T1 | `docs/dialog-samples` | docs/dialog-spike.md, contracts/ | The result table of docs/dialog-spike.md is filled in from the exported samples, and the payee format is final | ⬜ |
 | T1c | Publish the static site on GitHub Pages from `main` | Dec 25 | T1 | `ci/pages` | .github/, web/, docs/ | A push to `main` deploys `web/` to https://enzoblain.github.io/Truepane/ and every asset and link works under that path | ✅ |
 | T1d | Shared test samples signed by real Chromium code, with automatic approval. Does not replace T1b | Dec 25 | T1, T2 | `test/wallet-chromium-samples` | contracts/, soroban/, web/src/spc/, docs/ | The contract and the web app accept the captured samples and refuse them for another amount or payee; docs/dialog-spike.md says what this proves and what it does not | ✅ |
 
@@ -33,14 +35,14 @@ Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `fea
 |---|------|------|------------|--------|-------|-----------|--------|
 | T2 | Smart account contract: display check, default deny, contacts, recovery (hard) | Dec 26 | T1 | `feat/wallet-account` | soroban/, contracts/ | Tests use generated signatures in the layout of docs/dialog-spike.md (captured samples once T1b is done) and refuse: wrong amount, wrong payee, other call, two transfers, approve, plain passkey, replay, lookalike contact names, altered instrument | ✅ |
 | T3 | **UI** Wallet web app: create account, pay, contacts (hard) | Dec 27 | T2 | `feat/wallet-web` | web/ | The app creates a wallet, adds a contact and pays on testnet through its own pages, with the browser's automatic test approval (docs/testnet.md); UI skills from docs/agents/ui.md applied, ux-audit clean | ✅ |
-| T3b | First payment with the real dialog on testnet (enzoblain, needs a fingerprint). Can be done with T1b | When Chrome is available | T3 | `docs/first-payment` | docs/testnet.md | A payment approved by a person in the real dialog lands on testnet, and its transaction is in docs/testnet.md | ⬜ |
+| T3b | First payment with the real dialog on testnet ([steps](device-test.md#t3b-a-first-real-payment), enzoblain, needs a fingerprint). Can be done with T1b | When Chrome is available | T3 | `docs/first-payment` | docs/testnet.md | A payment approved by a person in the real dialog lands on testnet, and its transaction is in docs/testnet.md | ⬜ |
 | T4 | **UI** Hacked-page switch and ordinary passkey account for comparison | Dec 27 | T3 | `feat/attacks-hacked-page` | web/, soroban/plain/ | On testnet, with links: a lying dialog is refused by Truepane's contract, an honest one shows the theft (and pays if confirmed), and the ordinary account loses the same money; UI skills from docs/agents/ui.md applied, ux-audit clean | ✅ |
 | T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/attacks-replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ✅ |
 
 ## Assembly and submission
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
-| T6 | README, browser support, limits, evidence table, live link | Dec 28 | T4, T5 | `docs/submission` | README.md, docs/ | Every claim links to a file or a transaction; a clean clone runs with one command; a final `vectorlab-ux-skills:ux-audit` of every screen has no open finding | ⬜ |
+| T6 | README, browser support, limits, evidence table, live link | Dec 28 | T4, T5 | `docs/submission` | README.md, AGENTS.md, docs/, web/ (texts) | Every claim links to a file or a transaction; a clean clone runs with one command; a final `vectorlab-ux-skills:ux-audit` of every screen has no open finding | ✅ |
 
 ## Crunch mode (from Dec 29, 09:00)
 - Only demo-path fixes on `hotfix/...` branches; merge freeze at 20:30; submission at 21:00.

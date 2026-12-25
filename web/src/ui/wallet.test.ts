@@ -173,6 +173,36 @@ it("sends a payment once and records it", async () => {
   expect($("pay-amount").value).toBe("");
 });
 
+it("asks to compare an address the wallet does not know yet", async () => {
+  const lines = (payeeName: string, details: string) => ({
+    payeeName,
+    total: { value: "5.00", currency: "USD" },
+    instrument: { displayName: "", details },
+  });
+  const hint = () => $("review-address-hint").textContent;
+  await open();
+  await reviewFiveToKarim();
+  expect(hint()).toBe("");
+  await click("review-close");
+
+  const halves = lines(KARIM.slice(0, 28), KARIM.slice(28));
+  authorization.prepareCall.mockImplementation(async (_, call) => ({
+    call,
+    expires: EXPIRES,
+    requested: {},
+    lines: halves,
+  }));
+  await reviewFiveToKarim();
+  expect(hint()).toContain("outside this page");
+  await click("review-close");
+
+  $("contact-name").value = "Nora";
+  $("contact-address").value = Keypair.random().publicKey();
+  await click("contact-review");
+  expect(review().open).toBe(true);
+  expect(hint()).toContain("outside this page");
+});
+
 /** Another tab removes this wallet, and maybe stores another one. */
 function otherTabRemoves(replaced: boolean) {
   const saved = loadWallet();

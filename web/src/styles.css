@@ -432,6 +432,13 @@ input.address {
   min-width: 0;
 }
 
+/* The link at the end of a row, not those inside its text. */
+.rows li > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .rows strong {
   margin-right: 8px;
   font-weight: 600;

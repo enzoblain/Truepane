@@ -58,8 +58,15 @@ let prepared: PreparedCall | null = null;
 
 const isBusy = () => confirmButton.getAttribute("aria-busy") === "true";
 
+/** Whether the lines hold an address that the person must recognize. */
+const showsNewAddress = ({ call, lines }: PreparedCall) =>
+  call.kind === "add-contact" ||
+  (call.kind === "pay" &&
+    call.to === lines.payeeName + lines.instrument.details);
+
 /** Lists the lines in the order of the browser's dialog. */
-function showLines({ payeeName, instrument, total }: DialogLines): void {
+function showLines(ready: PreparedCall): void {
+  const { payeeName, instrument, total }: DialogLines = ready.lines;
   const row = (term: string, ...values: string[]) => [
     create("dt", {}, term),
     create("dd", {}, ...values.map((value) => create("div", {}, value))),
@@ -69,6 +76,11 @@ function showLines({ payeeName, instrument, total }: DialogLines): void {
     ...row("Payment method", instrument.displayName, instrument.details),
     ...row("Total", `${total.currency} ${total.value}`),
   );
+  // The dialog cannot help here: a hacked page could give the thief's address,
+  // and the dialog would show it faithfully.
+  find("#review-address-hint").textContent = showsNewAddress(ready)
+    ? "Compare the address with one you got from the payee outside this page."
+    : "";
   find("#review-total-hint").textContent =
     total.currency === "XXX"
       ? "XXX means no currency: this approval moves no money."
@@ -93,7 +105,7 @@ export async function review(next: Approval): Promise<void> {
   approval = next;
   find("#review-title").textContent = next.title;
   find("#review-intro").hidden = false;
-  showLines(prepared.lines);
+  showLines(prepared);
   say(message, "");
   confirmButton.hidden = false;
   confirmButton.textContent = OPEN;
@@ -107,7 +119,7 @@ async function refresh(current: Approval): Promise<void> {
   await whileBusy(confirmButton, "Checking…", async () => {
     try {
       prepared = await prepare(current);
-      showLines(prepared.lines);
+      showLines(prepared);
       confirmButton.textContent = OPEN;
       say(
         message,

@@ -1,0 +1,56 @@
+# Working in this repository
+
+Truepane is a Stellar smart wallet whose contract compares each transfer with the text that the browser's payment dialog signed. Start with the [README](README.md), including its [current state](README.md#not-done-or-simulated) and [limits](README.md#limits).
+
+## Run
+
+From the repository root. Everything uses Stellar testnet; no key, account or environment variable is needed.
+
+```bash
+# Create a wallet on testnet, then try two honest payments and nine lies.
+# About a minute and a half. Exit code 0 when every case behaves as expected.
+npm --prefix scripts ci && npm --prefix scripts run replay
+
+# Web app: http://localhost:5173/, demo: http://localhost:5173/demo/
+npm --prefix web ci && npm --prefix web run dev
+```
+
+## Check
+
+The same commands as [CI](.github/workflows/ci.yml), each in its own folder. The tests need no network.
+
+```bash
+(cd scripts && npm ci && npm run lint && npm test)
+(cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
+(cd soroban && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings \
+  && cargo test --locked && stellar contract build --locked)
+```
+
+| Tool | Version |
+|---|---|
+| Node.js | 22.12 or later |
+| Rust | 1.91 or later, with the `wasm32v1-none` target |
+| Stellar CLI | 28.1, only to build the contracts |
+
+Outside CI, because they use testnet:
+
+```bash
+npm --prefix scripts run lifetimes   # until when testnet keeps the cited contracts
+npm --prefix web run e2e:testnet -- "<path to a Chromium browser>"
+```
+
+The second one clicks through the web app with automatic approval, in about four minutes.
+
+## Where things are
+
+| Question | File |
+|---|---|
+| What the contract accepts, its functions and errors | [soroban/README.md](soroban/README.md) |
+| The signed text, byte by byte | [docs/dialog-spike.md](docs/dialog-spike.md) |
+| Web app and hacked-page demo | [web/README.md](web/README.md) |
+| Replay cases | [scripts/README.md](scripts/README.md) |
+| Transactions and contract addresses | [docs/testnet.md](docs/testnet.md) |
+
+## Change
+
+[CLAUDE.md](CLAUDE.md) has the rules for contributing: branches, commits, reviews and documentation. The text rule exists twice, in [`dialog.rs`](soroban/wallet/src/dialog.rs) and [`client-data.ts`](web/src/spc/client-data.ts): change both, and the shared examples in [`contracts/`](contracts/).

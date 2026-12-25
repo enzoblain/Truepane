@@ -8,7 +8,16 @@
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <main>
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="top">
+      <div>
+        <a class="brand" href="../">Truepane</a>
+        <span class="hint">Stellar testnet: nothing here has any value</span>
+      </div>
+    </header>
+
+    <main id="main">
+      <noscript><p>This test needs JavaScript.</p></noscript>
       <h1>Payment dialog test</h1>
       <p>
         Opens the browser's own payment dialog for three kinds of payee, checks what was signed and
@@ -54,6 +63,13 @@
         <p id="export-message" class="message" role="status"></p>
       </section>
     </main>
+
+    <footer class="bottom">
+      <div>
+        <a href="../">Go to the wallet</a>
+        <a href="https://github.com/enzoblain/Truepane">Read the source code</a>
+      </div>
+    </footer>
 
     <template id="case-template">
       <article class="panel">
