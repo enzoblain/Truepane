@@ -91,7 +91,7 @@ The page must request exactly these values, or the contract refuses. `icon`, `or
 
 **Names** have 1 to 16 ASCII letters and single inner spaces, and cannot start with `Add contact`, `Remove contact` or `Cancel recovery`. Two names are lookalikes when they are equal after ignoring case and spaces and treating `i` as `l`, `m` as `rn`, `w` as `vv` and `d` as `cl`.
 
-[`contracts/dialog-examples.json`](../contracts/dialog-examples.json) has a generated example of each row. Both the contract and the web app are tested on it.
+[`contracts/dialog-examples.json`](../contracts/dialog-examples.json) has a generated example of each row, and [`contracts/chromium-samples.json`](../contracts/chromium-samples.json) has payments [signed by real Chromium code](../docs/dialog-spike.md#samples-from-chromium-code-t1d). Both the contract and the web app are tested on them.
 
 ## Errors
 

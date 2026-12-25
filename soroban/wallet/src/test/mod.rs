@@ -1,7 +1,8 @@
-//! Tests. Every signature is GENERATED with a throwaway key: none was captured
-//! from a browser.
+//! Tests. Signatures are GENERATED with a throwaway key, except in `chromium`,
+//! which uses samples captured from a browser.
 
 mod authorization;
+mod chromium;
 mod contacts;
 mod dialog;
 mod recovery;
@@ -126,8 +127,15 @@ impl Fixture {
     }
 
     pub fn with_karim(env: Env, karim: Address) -> Self {
+        let owner = public_key(&env, &signing_key());
+        let site = site(&env, ORIGIN);
+        Self::with_owner(env, karim, owner, site)
+    }
+
+    /// A wallet for another passkey or page. [`Fixture::sign`] still signs with
+    /// the generated key, so its signatures are valid only if `owner` is that key.
+    pub fn with_owner(env: Env, karim: Address, owner: BytesN<65>, site: Site) -> Self {
         env.ledger().set_timestamp(START);
-        let key = SigningKey::from_slice(&[7; 32]).unwrap();
         let recovery = Address::generate(&env);
         let usd = env
             .register_stellar_asset_contract_v2(Address::generate(&env))
@@ -135,8 +143,8 @@ impl Fixture {
         let wallet = env.register(
             Wallet,
             (
-                public_key(&env, &key),
-                site(&env, ORIGIN),
+                owner,
+                site,
                 vec![&env, token(&env, &usd, "USD")],
                 recovery.clone(),
                 CONTACT_DELAY,
@@ -157,7 +165,7 @@ impl Fixture {
             usd,
             karim,
             recovery,
-            key,
+            key: signing_key(),
             nonce: core::cell::Cell::new(1),
         }
     }
@@ -313,6 +321,10 @@ impl Fixture {
         let entry = self.entry(&self.wallet, function, args, dialog);
         self.env.set_auths(&[entry]);
     }
+}
+
+fn signing_key() -> SigningKey {
+    SigningKey::from_slice(&[7; 32]).unwrap()
 }
 
 pub fn public_key(env: &Env, key: &SigningKey) -> BytesN<65> {
