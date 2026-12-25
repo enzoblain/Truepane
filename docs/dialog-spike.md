@@ -88,7 +88,7 @@ Two optional parts come **after** everything the user saw:
 
 The scan needs one pass, a depth counter and no JSON parser. It does not prove that a skipped value is valid JSON, and does not need to: the browser wrote it, the signature covers it, and no decision depends on it.
 
-[`client-data.ts`](../web/src/spc/client-data.ts) implements steps 1 to 3 in TypeScript, and its tests list accepted and refused endings.
+The rule is implemented twice: [`dialog.rs`](../soroban/wallet/src/dialog.rs) in the contract, which also refuses a text over 2,048 bytes, and [`client-data.ts`](../web/src/spc/client-data.ts) in the web app. Both are tested on the same generated examples, [`contracts/dialog-examples.json`](../contracts/dialog-examples.json).
 
 ## What the dialog shows
 
@@ -114,8 +114,21 @@ Read in the desktop source, **not yet observed**. From top to bottom, each row h
 | Unknown address | Characters 1 to 28 | `Payee address, second half` | Characters 29 to 56 |
 
 - The contract picks the row from its own contact list, never from the page.
+- The amount is written in full: at least two decimals, then only the zeros after the second decimal are dropped (`5.00`, `1.2345`, `0.0000001`). The dialog keeps up to [ten decimals](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/core/currency_formatter.cc), so tokens with more are refused.
 - The two rows cannot be confused, because the instrument name differs. A contact name must still never look like half an address.
 - `payeeOrigin` was rejected for the second half: the browser lowercases it and shows it as a website.
+
+### Messages that pay nothing (provisional)
+
+Changes to the wallet are approved in the same dialog. Their total is always `0.00` in `XXX`, the ISO 4217 code for "no currency". A payment is never zero and no token may use `XXX`, so neither can pass for the other.
+
+| Action | `payeeName` | `instrument.displayName` | `instrument.details` |
+|---|---|---|---|
+| Add a contact | `Add contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
+| Remove or cancel a contact | `Remove contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
+| Cancel a recovery | `Cancel recovery <YYYY-MM-DD>`, the UTC day it is ready | Destination, characters 1 to 28 | Destination, characters 29 to 56 |
+
+T1b must also open one of these: how Chrome shows a zero total in `XXX` has only been read in its source.
 
 **Fallback.** If T1b shows that 28 characters are also cut, payments go to contacts only. An unknown address then has to be added as a contact first, through a flow that does not depend on reading it in this dialog. If the full address is readable on one line, the split is dropped.
 

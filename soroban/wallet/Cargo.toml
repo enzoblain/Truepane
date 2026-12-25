@@ -1,0 +1,19 @@
+[package]
+name = "truepane-wallet"
+version = "0.0.0"
+description = "Stellar smart account that pays only what the browser displayed"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+p256 = "0.13"
+serde_json = "1"
