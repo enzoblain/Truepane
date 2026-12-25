@@ -19,7 +19,7 @@ Creating and paying need Secure Payment Confirmation: Chrome or Edge on macOS, W
 
 ## Creating a wallet
 
-One passkey prompt, then about 30 seconds of testnet transactions, listed on the wallet page:
+One passkey prompt, then a [recovery key](#recovering-a-wallet) to save, then about 30 seconds of testnet transactions, listed on the wallet page:
 
 1. The browser makes a **throwaway account**, funded by Friendbot. It pays every fee and issues the test USD.
 2. It opens an account for Karim, the example payee, which accepts that USD. Karim's key is then forgotten.
@@ -38,9 +38,7 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 | Recovery delay   | 1 day                 | Time to notice a recovery, and short enough to try                                       |
 | Recovery address | A new key, shown once | See below                                                                                |
 
-**Recovery address.** By default the page makes a recovery key, shows it once for the person's password manager, and keeps it nowhere. If it is not saved, nobody can start a recovery: the failure is safe, but a lost passkey then loses the wallet. The throwaway account was rejected for this role, since its key sits in the browser and could then move the funds. A person can also give an address they already have.
-
-The app shows a recovery in progress and cancels it. It has no page to start one: whoever holds the recovery key calls `start_recovery` and `finish_recovery` ([contract](../soroban/README.md#recovery-and-its-trade-off)), after funding that account.
+**Recovery address.** By default the page makes a recovery key and keeps it nowhere. The person downloads, copies or shows it together with the wallet's address, which is known in advance, and confirms having saved both. Only then is the contract created. If the page is reloaded before that, the key is dropped, and the creation resumes with a new key and a new address: a wallet never names a key that an interruption lost. The throwaway account was rejected for this role, since its key sits in the browser and could then move the funds. A person can also give an address they already have.
 
 ## Making a payment
 
@@ -54,7 +52,52 @@ The app shows a recovery in progress and cancels it. It has no page to start one
 
 - The call is prepared before the click that opens the dialog, because the browser opens it only right after a click. After one minute it is prepared again.
 - A new contact cannot be paid during its last five minutes of delay. The contract would expect the address or the name depending on when the payment lands.
-- When testnet does not answer after a payment was sent, the page does not offer to try again: a second approval could pay twice.
+- **No accidental second payment.** The transaction is saved in the browser just before it is sent, as "Sent, result unknown". After a reload, a closed dialog or a slow network, the page looks its hash up. Until the result is known, it refuses the same payment (same payee, token and amount). Once the approval has expired, about five minutes later, a transaction that testnet does not know can no longer arrive, and the payment is offered again.
+
+## Reading testnet
+
+A question that is slow or fails is asked once more on its own, instead of failing the whole read. After a failed read, the page waits 5, 10, then 20 seconds, and stops at the fourth failure. **Try again** starts over.
+
+## Recovering a wallet
+
+**The app cancels a recovery but cannot start or finish one.** That takes the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), the recovery key and the wallet's address. The recovery file holds both.
+
+Without the passkey, nobody can cancel, so the funds arrive after the delay (one day for a wallet made here). `WALLET` is the wallet's address and `DESTINATION` an ordinary account you hold, `G…`.
+
+```bash
+# The CLI asks for the key, so it stays out of the shell history. It is then
+# saved in clear text in the CLI's folder: remove it at the end.
+stellar keys add recovery --secret-key
+stellar keys fund recovery --network testnet
+
+# Announce where the funds will go, then wait for the delay.
+stellar contract invoke --id WALLET --source-account recovery --network testnet \
+  -- start_recovery --to DESTINATION
+stellar contract invoke --id WALLET --source-account recovery --network testnet \
+  --send=no -- recovery
+
+# Move one token at a time. This one is XLM; `config` lists the others.
+stellar contract invoke --id WALLET --source-account recovery --network testnet \
+  -- finish_recovery --token CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+stellar contract invoke --id WALLET --source-account recovery --network testnet \
+  --send=no -- config
+
+stellar keys rm recovery
+```
+
+**The test USD** needs one more step, because `DESTINATION` must first accept it. `USD_CONTRACT` is its address in `config`, and `ISSUER` comes from its name, `USD:ISSUER`. The `change-trust` is signed by `DESTINATION`, here the CLI identity `destination`:
+
+```bash
+stellar contract invoke --id USD_CONTRACT --source-account recovery --network testnet \
+  --send=no -- name
+stellar tx new change-trust --line USD:ISSUER --source-account destination --network testnet
+stellar contract invoke --id WALLET --source-account recovery --network testnet \
+  -- finish_recovery --token USD_CONTRACT
+```
+
+Without that trustline, `finish_recovery` fails with error 13 and can be sent again later. **Never send this USD to another Truepane wallet:** each wallet pays only the USD of its own issuer, so it would stay there, unseen and unusable. XLM has no such limit.
+
+These calls were run once on testnet: see [docs/testnet.md](../docs/testnet.md#recovery-from-the-command-line).
 
 ## What the browser keeps
 
@@ -62,5 +105,5 @@ The app shows a recovery in progress and cancels it. It has no page to start one
 
 ## Tests
 
-- `npm test` covers the expected lines, amounts, names, signature encoding and authorization hash. The examples are [shared with the contract](../contracts/dialog-examples.json).
+- `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The examples are [shared with the contract](../contracts/dialog-examples.json).
 - [`e2e/testnet.mjs`](e2e/testnet.mjs) drives the real pages on testnet with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.

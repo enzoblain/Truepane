@@ -139,7 +139,7 @@ The recovery address does not replace the passkey. It announces where the funds 
 - **Why:** the owner's key, the site and the text rule are all fixed. A lost passkey, a lost domain or a new Chrome text would each block payments, and this one path covers all three without a way to change the contract.
 - **Cost:** the wallet's address changes and contacts must be added again.
 - **Risk:** whoever controls the recovery address can take the funds if the owner does not cancel in time. A longer delay is safer but slower. The delay does not help an owner who has lost the passkey or can no longer use the dialog, since cancelling needs both.
-- **Destination:** a `G…` address needs an account, and a trustline for every token except XLM, before `finish_recovery`. Otherwise the call fails with the token's error. The recovery stays in place, so adding the trustline is enough; changing the destination restarts the delay. The page should check this before `start_recovery`.
+- **Destination:** a `G…` address needs an account, and a trustline for every token except XLM, before `finish_recovery`. Otherwise the call fails with the token's error. The recovery stays in place, so adding the trustline is enough; changing the destination restarts the delay. The web app has no page for this: [web/README.md](../web/README.md#recovering-a-wallet) gives the commands.
 - A finished recovery stays in force until it is cancelled, so tokens that arrive later can be moved too.
 
 ## Limits

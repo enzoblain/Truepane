@@ -36,7 +36,7 @@ sequenceDiagram
     Wallet-->>Token: Yes, or refused
 ```
 
-The page is never trusted: the contract decides what the dialog had to show from the transfer itself and from its own contact list. Any other call is refused. [soroban/README.md](soroban/README.md) describes the contract, and [docs/dialog-spike.md](docs/dialog-spike.md) the signed text, and [web/README.md](web/README.md) the app.
+The page is never trusted: the contract decides what the dialog had to show from the transfer itself and from its own contact list. Any other call is refused. [soroban/README.md](soroban/README.md) describes the contract, [docs/dialog-spike.md](docs/dialog-spike.md) the signed text, and [web/README.md](web/README.md) the app.
 
 **State:** the app creates wallets and pays on testnet. So far its payments were approved by a [browser's automatic test mode](docs/testnet.md#through-the-web-app), with real browser code but no person and no fingerprint. What the dialog displays has not been observed yet.
 
@@ -65,7 +65,7 @@ The page is never trusted: the contract decides what the dialog had to show from
 npm --prefix web ci && npm --prefix web run dev
 ```
 
-Open <http://localhost:5173/>, select **Create test wallet**, then **Fill in 5 USD to Karim**. Everything is on testnet: nothing to install, fund or configure.
+Open <http://localhost:5173/>, select **Create test wallet**, save the recovery key, then **Fill in 5 USD to Karim**. Everything is on testnet: nothing to install, fund or configure.
 
 <http://localhost:5173/spike/> opens the dialog alone and records what it signs: see [docs/dialog-spike.md](docs/dialog-spike.md).
 
