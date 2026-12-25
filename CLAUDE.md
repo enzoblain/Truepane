@@ -6,14 +6,14 @@ Built for **Stellar Hacks: Full Orbit** (submission deadline: 2026-12-29 21:00 E
 
 ## Project context
 
-- **Project note** (Obsidian vault, in French): `/Users/enzoblain/Obsidian/Hackathons/Événements/2026-12-29 Stellar Hacks Full Orbit 2/Projet.md`. Scope, plan, demo script, submission checklist, decision log. When your work decides something about scope, stack, architecture, tracks or way of working, add a French line to its decision log (`- YYYY-MM-DD — décision — raison`, with the PR number) and update the part of the plan it changes. It is outside the repository: nothing to commit.
+- **Project note** (Obsidian vault, in French): `~/Obsidian/Hackathons/Événements/2026-12-29 Stellar Hacks Full Orbit 2/Projet.md`. Scope, plan, demo script, submission checklist, decision log. When your work decides something about scope, stack, architecture, tracks or way of working, add a French line to its decision log (`- YYYY-MM-DD — décision — raison`, with the PR number) and update the part of the plan it changes. It is outside the repository: nothing to commit.
 - **Roadmap**: [`docs/roadmap.md`](docs/roadmap.md), the task breakdown. Work only on your task; update its row in your own pull request.
 - **Detailed rules**, read only when your task needs them:
 
 | Read | When your task... |
 |---|---|
 | [`docs/agents/secrets.md`](docs/agents/secrets.md) | touches config, environment variables, keys, auth, payments, wallets, CORS or frontend variables |
-| [`docs/agents/deployments.md`](docs/agents/deployments.md) | touches hosting, `vercel.json`, CI deploys, or merges to `main` during the hackathon |
+| [`docs/agents/deployments.md`](docs/agents/deployments.md) | touches hosting, `.github/workflows/pages.yml`, CI deploys, or merges to `main` during the hackathon |
 | [`docs/agents/docs.md`](docs/agents/docs.md) | changes behavior, setup, architecture, env vars, folders or a public API (it says which doc to update), or edits the README |
 | [`docs/agents/hygiene.md`](docs/agents/hygiene.md) | adds files, dependencies or folders, or before opening a pull request |
 | [`docs/agents/branches.md`](docs/agents/branches.md) | starts, merges or syncs a branch |
@@ -36,17 +36,24 @@ Built for **Stellar Hacks: Full Orbit** (submission deadline: 2026-12-29 21:00 E
 | `soroban/` | smart account contracts | Rust |
 | `web/` | wallet web app | TypeScript |
 | `contracts/` | example data tested by both sides | JSON |
+| `scripts/` | testnet replay and lifetime checks | JavaScript |
 
 One component per folder, created by its own task; the folder name is the commit scope.
 
 ## Stack and commands
 
-- Stack: Rust (soroban-sdk 28, to match stellar CLI 28.1; T2 confirms it on testnet), TypeScript, static web app (Vite), Secure Payment Confirmation, Stellar testnet
+- Stack: Rust (soroban-sdk 28, to match stellar CLI 28.1; checked on testnet), TypeScript, static web app (Vite), Secure Payment Confirmation, Stellar testnet
 - `web/` (Node 22.12 or later), from the repository root:
   - Install: `npm --prefix web ci`
   - Run: `npm --prefix web run dev`, then open <http://localhost:5173>
   - Check: `npm --prefix web run lint`, `npm --prefix web run typecheck`, `npm --prefix web test`, `npm --prefix web run build`
-- `soroban/`: filled in by T2
+- `soroban/` (Stellar CLI 28.1; Rust 1.91 or later with the `wasm32v1-none` target), from that folder:
+  - Check: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`
+  - Build: `stellar contract build --locked`
+- `scripts/` (Node 22.12 or later), from the repository root:
+  - Install: `npm --prefix scripts ci`
+  - Run on testnet: `npm --prefix scripts run replay`, `npm --prefix scripts run lifetimes`
+  - Check: `npm --prefix scripts run lint`, `npm --prefix scripts test`
 
 ## Rules
 
@@ -84,5 +91,6 @@ Crunch mode starts at **2026-12-29 09:00 Europe/Paris**, the merge freeze at **2
 
 - No secret in code, tests, docs, comments, commits or logs: environment variables only, listed in `.env.example`. If one is committed or exposed, stop and tell the user at once.
 - Comments explain why, not what; no commented-out code, no vague `TODO`; public functions have a docstring.
+- Source files stay at 300 lines at most, tests and stylesheets at 500; the other code quality rules are in [`docs/agents/hygiene.md`](docs/agents/hygiene.md). No personal path (`/Users/<name>/...`, `/home/<name>/...`) in any file: this file is public.
 - Docs are updated in the same pull request as the change (`docs/agents/docs.md` says which).
 - No scratch files, dead code or template leftovers.

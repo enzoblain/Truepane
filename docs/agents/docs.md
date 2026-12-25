@@ -5,15 +5,16 @@ Read when your task changes behavior, setup, architecture, environment variables
 | If your change... | Update |
 |---|---|
 | adds or changes a user-facing feature | README: *Try it*, *How it works*, and *Not done or simulated* if its state changes; `docs/submission.md` |
-| changes the architecture, a component or a data flow | README: *How it works* diagram, and `docs/architecture.md` |
+| changes the architecture, a component or a data flow | README: *How it works* diagram, and the file that details it: `soroban/README.md` (contract), `docs/dialog-spike.md` (signed text), `web/README.md` (web app) or `scripts/README.md` (replay) |
 | adds, removes or changes how a sponsor technology is used | README: *How it works* and *Evidence*, with links to the files |
-| changes setup, commands, dependencies or prerequisites | README: *Run each part*, and `AGENTS.md` |
+| changes setup, commands, dependencies or prerequisites | README: *Run each part*, `AGENTS.md`, and the commands in `CLAUDE.md` |
 | adds or renames an environment variable | `.env.example` |
-| adds, moves or removes a top-level folder | README: *Repository map* |
-| changes a public function, API route or contract interface | its docstring, and `docs/api.md` if it exists |
+| adds, moves or removes a top-level folder | README: *Repository map*, and `CLAUDE.md` |
+| changes the hosting | `docs/agents/deployments.md`, `CLAUDE.md`, and README: the live site links |
+| changes a public function, API route or contract interface | its docstring, and `soroban/README.md` for a contract function or error |
 | finishes or drops a planned item | `docs/roadmap.md`, and README: *Not done or simulated* |
 
-- English, professional tone, no secrets, nothing the code does not actually do; never describe a feature before it works.
+- English, professional tone, no secrets, nothing the code does not actually do; never describe a feature before it works. What was only tested with test data, a fake service or an automatic approval is described that way.
 - Docs go in the same commit or in a `docs(<scope>): ...` commit on the same branch; architecture notes that do not fit the README go in `docs/`, diagrams in Mermaid.
 
 ## README structure
