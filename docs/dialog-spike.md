@@ -126,7 +126,7 @@ Changes to the wallet are approved in the same dialog. Their total is always `0.
 |---|---|---|---|
 | Add a contact | `Add contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
 | Remove or cancel a contact | `Remove contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
-| Cancel a recovery | `Cancel recovery` | `Truepane wallet` | `Stellar testnet` |
+| Cancel a recovery | `Cancel recovery <YYYY-MM-DD>`, the UTC day it is ready | Destination, characters 1 to 28 | Destination, characters 29 to 56 |
 
 T1b must also open one of these: how Chrome shows a zero total in `XXX` has only been read in its source.
 
