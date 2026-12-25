@@ -2,19 +2,30 @@ import { expectedPrefix, type PaymentFields } from "./client-data";
 import { toBase64Url } from "./encoding";
 import type { Assertion } from "./verify";
 
+/** Makes a throwaway P-256 key, as an authenticator would. */
+export function generateKeys(): Promise<CryptoKeyPair> {
+  return crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"],
+  );
+}
+
 /**
  * GENERATED test data: builds an assertion with a throwaway key, following the
  * layout read in Chromium's source. Nothing here was captured from a browser.
  */
 export async function generateAssertion(
   requested: PaymentFields,
-  options: { suffix?: string; flags?: number; text?: string } = {},
+  options: {
+    suffix?: string;
+    flags?: number;
+    text?: string;
+    /** A key to use again, instead of a new one. */
+    keys?: CryptoKeyPair;
+  } = {},
 ): Promise<{ assertion: Assertion; publicKeySpki: Uint8Array<ArrayBuffer> }> {
-  const { publicKey, privateKey } = await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" },
-    true,
-    ["sign", "verify"],
-  );
+  const { publicKey, privateKey } = options.keys ?? (await generateKeys());
   const encoder = new TextEncoder();
   const hash = async (bytes: Uint8Array<ArrayBuffer>) =>
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));

@@ -1,9 +1,9 @@
+import type { Confirmation, StoredCredential } from "../src/spc/browser";
 import type { PaymentFields } from "../src/spc/client-data";
 import { fromBase64Url, toBase64Url } from "../src/spc/encoding";
 import { derToRaw, toLowS } from "../src/spc/signature";
 import type { Check } from "../src/spc/verify";
 import type { CaseId } from "./cases";
-import type { Confirmation, StoredCredential } from "./dialog";
 
 const STORAGE_KEY = "truepane.dialog-test.v1";
 /** An uncompressed P-256 point ends every SPKI encoding of the key. */
