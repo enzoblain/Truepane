@@ -1,9 +1,11 @@
 # Deployments
 
-Read when your task touches hosting, `vercel.json`, CI deploys, or merges to `main` during the hackathon. Free plans cap deployments per day (Vercel Hobby: 100); a hackathon burns through that, and then a crunch-time fix cannot deploy for up to 24 hours.
+Read when your task touches hosting, `.github/workflows/pages.yml`, CI deploys, or merges to `main` during the hackathon.
 
-- **Only `main` deploys.** Preview deployments of branches are off: on Vercel, `vercel.json` (in the project's Root Directory) sets `"git": { "deploymentEnabled": { "**": false, "main": true } }`. Check a branch locally (`npm run build`, `npm run dev`).
+The web app is hosted on GitHub Pages at <https://enzoblain.github.io/Truepane/>, testnet only. Every project page of this GitHub account shares the origin `https://enzoblain.github.io`: a passkey registered there (and the browser storage) is usable by those sibling sites.
+
+- **Only `main` deploys,** through [`pages.yml`](../../.github/workflows/pages.yml), when a push touches `web/` or the workflow. Branches have no preview: check them locally.
+- **The site lives under `/Truepane/`.** Never write a root-absolute path in a page link or a URL built in code: use a relative link, or `import.meta.env.BASE_URL` (Vite rewrites the asset paths in HTML). To check a build as it is served: `npm run build -- --base=/Truepane/`, then `npm run preview -- --base=/Truepane/` (from `web/`).
 - **Push a branch when its pull request is ready for review,** not after every commit; review fixes go in one push.
-- **Never deploy by hand** (`vercel deploy --prod`, a dashboard redeploy) when a merge to `main` will deploy anyway; a manual deploy is for an urgent production fix, with the user's go-ahead.
-- **Check that each merge to `main` deployed:** `gh api repos/<owner>/<repo>/commits/<sha>/statuses`. "Rate limited" means no deploy until the limit frees up: tell the user at once.
-- Merges that do not touch the app still deploy; group them when the day's count is high.
+- **A manual run** (`gh workflow run pages.yml`) is only for redeploying `main` after a failed deployment.
+- **Check that each merge to `main` touching the app deployed:** `gh run list --workflow pages.yml --limit 3`. If a run failed, tell the user at once.
