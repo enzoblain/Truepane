@@ -230,7 +230,7 @@ export async function verifyAssertion(
     label: "Exact text layout",
     ok: layout.ok,
     detail: layout.ok
-      ? `Matches byte for byte. Empty logo list: ${layout.logosMember ? "written" : "omitted"}. Browser-bound key: ${layout.browserBoundKey ? "present" : "absent"}. Extra Chromium member: ${layout.extraMember ? "present" : "absent"}.`
+      ? `Matches byte for byte. Empty logo list: ${layout.logosMember ? "written" : "omitted"}. Browser-bound key: ${layout.browserBoundKey ? "present" : "absent"}. Extra members: ${layout.extraMembers.join(", ") || "none"}.`
       : layout.reason,
   });
   return checks;

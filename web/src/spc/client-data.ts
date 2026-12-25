@@ -22,7 +22,8 @@ export type LayoutMatch =
       /** Whether the empty logo list is written, as Chromium does. */
       logosMember: boolean;
       browserBoundKey: string | null;
-      extraMember: boolean;
+      /** Names of the members added after `payment`. */
+      extraMembers: string[];
     }
   | { ok: false; reason: string };
 
@@ -70,18 +71,70 @@ export function expectedPrefix(
   );
 }
 
-/** The fixed member Chromium adds to about one signature in five. */
-const CHROMIUM_EXTRA_MEMBER =
-  ',"other_keys_can_be_added_here":"do not compare clientDataJSON against a template. See https://goo.gl/yabPex"';
-
 // What may close `payment`: nothing more, or a browser-bound key.
 const PAYMENT_END = /^(?:,"browserBoundPublicKey":"([A-Za-z0-9_-]+)")?\}/;
+
+// Members already compared: a second one could be read instead of the first.
+const COMPARED_MEMBERS = new Set([
+  "type",
+  "challenge",
+  "origin",
+  "crossOrigin",
+  "topOrigin",
+  "payment",
+]);
+
+/**
+ * Finds the end of a JSON value by counting brackets outside strings. It does
+ * not validate the value: only where the next member starts matters.
+ */
+function skipValue(text: string, start: number): number | null {
+  let depth = 0;
+  let inString = false;
+  for (let at = start; at < text.length; at += 1) {
+    const char = text[at];
+    if (inString) {
+      if (char === "\\") at += 1;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === "{" || char === "[") depth += 1;
+    else if (depth === 0 && (char === "," || char === "}")) {
+      return at > start ? at : null;
+    } else if (char === "}" || char === "]") {
+      if (depth === 0) return null;
+      depth -= 1;
+    }
+  }
+  return null;
+}
+
+/**
+ * Reads what follows `payment` up to the end of the text. Returns the names of
+ * the added members, or null when the text must be refused. Names with an
+ * escape are refused, since `pa\u0079ment` would mean `payment`.
+ */
+function readExtraMembers(text: string): string[] | null {
+  const names: string[] = [];
+  let at = 0;
+  while (text[at] === ",") {
+    const member = /^,"([^"\\]*)":/.exec(text.slice(at));
+    const name = member?.[1];
+    if (!member || name === undefined || COMPARED_MEMBERS.has(name))
+      return null;
+    const end = skipValue(text, at + member[0].length);
+    if (end === null) return null;
+    names.push(name);
+    at = end;
+  }
+  return text.slice(at) === "}" ? names : null;
+}
 
 /**
  * Compares signed text with the text rebuilt from what was requested.
  *
- * Anything not listed here is refused, even after the payment details: a later
- * browser could display a new field, which the page would control.
+ * Everything displayed is inside `payment`, so an unknown member there is
+ * refused. Members added after it are accepted, as WebAuthn asks: Chromium adds
+ * one to about one signature in five.
  */
 export function matchLayout(text: string, fields: PaymentFields): LayoutMatch {
   const withoutLogos = expectedPrefix(fields, false);
@@ -97,18 +150,19 @@ export function matchLayout(text: string, fields: PaymentFields): LayoutMatch {
   }
   const suffix = text.slice(prefix.length);
   const end = PAYMENT_END.exec(suffix);
-  const rest = end ? suffix.slice(end[0].length) : "";
-  const extraMember = rest === `${CHROMIUM_EXTRA_MEMBER}}`;
-  if (!end || (rest !== "}" && !extraMember)) {
+  const extraMembers = end
+    ? readExtraMembers(suffix.slice(end[0].length))
+    : null;
+  if (!end || !extraMembers) {
     return {
       ok: false,
-      reason: `Unknown text after the payment details: ${JSON.stringify(suffix.slice(0, 48))}`,
+      reason: `Refused text after the payment details: ${JSON.stringify(suffix.slice(0, 48))}`,
     };
   }
   return {
     ok: true,
     logosMember,
     browserBoundKey: end[1] ?? null,
-    extraMember,
+    extraMembers,
   };
 }

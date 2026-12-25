@@ -19,7 +19,7 @@ Checked on 2026-12-25 against Chrome stable for macOS that day, 159.0.8154.113, 
 - Chrome documentation: [register](https://developer.chrome.com/docs/payments/register-secure-payment-confirmation), [authenticate](https://developer.chrome.com/docs/payments/authenticate-secure-payment-confirmation)
 - Chromium source at 159.0.8154.113: [`payment` member](https://github.com/chromium/chromium/blob/159.0.8154.113/content/browser/webauth/client_data_json.cc), [outer object, escaping and extra member](https://github.com/chromium/chromium/blob/159.0.8154.113/components/webauthn/core/browser/client_data_json.cc), [values passed to it](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/content/secure_payment_confirmation_app.cc), [dialog layout](https://github.com/chromium/chromium/blob/159.0.8154.113/chrome/browser/ui/views/payments/secure_payment_confirmation_dialog_view.cc), [dialog text](https://github.com/chromium/chromium/blob/159.0.8154.113/components/payments/content/secure_payment_confirmation_controller.cc)
 
-The specification fixes the fields but not their order. The order comes from Chromium's code and could change in a later version. Because anything unknown is refused, such a change blocks honest payments; it does not let false ones through.
+The specification fixes the fields but not their order. The order comes from Chromium's code and could change in a later version. A change up to the end of `payment` is refused, so it blocks honest payments rather than letting false ones through.
 
 ## Exact text layout
 
@@ -39,7 +39,7 @@ The specification fixes the fields but not their order. The order comes from Chr
   ,"instrument":{"icon":"<icon URL>","displayName":"<name>","details":"<details>"}
   [,"browserBoundPublicKey":"<base64url, no padding>"]
  }
-[,"other_keys_can_be_added_here":"do not compare clientDataJSON against a template. See https://goo.gl/yabPex"]
+[,"<name>":<value>]...
 }
 ```
 
@@ -67,20 +67,26 @@ Details that matter for a byte comparison:
 Two optional parts come **after** everything the user saw:
 
 1. `browserBoundPublicKey`, **inside** `payment`: a key Chrome may bind to this browser and device. Chrome's documentation covers macOS, Windows and Android. Expect it to appear on some devices and not on others.
-2. `other_keys_can_be_added_here`, outside `payment`: added at random to 20 % of signatures, always with the text above, to discourage templates.
+2. `other_keys_can_be_added_here`, outside `payment`: added at random to 20 % of signatures, to discourage templates. Today it is `"other_keys_can_be_added_here":"do not compare clientDataJSON against a template. See https://goo.gl/yabPex"`; the wording may change and other members may be added.
 
 ### Rule for the contract (T2)
 
 1. Rebuild the text from the start to the `}` that closes `instrument`, using the requested transfer and the values stored in the account. Require an exact match, with `paymentEntitiesLogos` either absent or `[]`.
-2. After `instrument`, accept only this, in this order, and refuse everything else:
-   1. optionally `,"browserBoundPublicKey":"…"`, where the value holds only base64url characters, so no escape;
-   2. `}`, which closes `payment`;
-   3. optionally the extra member, with exactly the text above;
-   4. `}`, then the end of the text.
-3. Never skip unknown text. A later Chrome could display a new field that the page controls and write it after `instrument`: skipping it would let a hacked page mislead the user with a valid signature.
-   **Cost:** any field Chrome adds, even a harmless one, blocks payments until the contract is updated. Recovery must therefore not depend on this dialog.
+2. Finish `payment`: accept an optional `,"browserBoundPublicKey":"…"` whose value holds only base64url characters, then require `}`. Refuse anything else.
+3. After `payment`, accept either the final `}` or added members, then the final `}` as the last byte:
+   1. If the byte is `,`, require `"`, then read the name up to the next `"`. Refuse a `\` in the name: `pa\u0079ment` would mean `payment`. Require `:` right after.
+   2. Refuse the names `type`, `challenge`, `origin`, `crossOrigin`, `topOrigin` and `payment`.
+   3. Skip the value, which cannot be empty. Inside a string, skip the byte after each `\` and stop at `"`. Outside strings, add one to a depth counter on `{` or `[` and subtract one on `}` or `]`. At depth 0, `,` or `}` ends the value and `]` is refused.
+   4. Start again at that byte. If it is `}`, it must be the last one.
 4. Check that the challenge is the base64url form of the 32-byte authorization hash, that the first 32 bytes of `authenticatorData` are SHA-256 of the relying party id, and that flags `0x01` (present) and `0x04` (verified) are set.
 5. Verify P-256 over `SHA-256(authenticatorData || SHA-256(clientDataJSON))`. Authenticators return DER; Soroban takes 64 bytes and [refuses a high `s`](https://github.com/stellar/rs-soroban-env/blob/main/soroban-env-host/src/crypto/mod.rs), so the client converts it ([`signature.ts`](../web/src/spc/signature.ts)).
+
+**Why the two parts differ**
+
+- Inside `payment`, everything is meant to be displayed. A later Chrome could show a new field that the page controls, and skipping it would let a hacked page mislead the user with a valid signature. **Cost:** any field Chrome adds there, even a harmless one, blocks payments until the contract is updated. Recovery must therefore not depend on this dialog.
+- After `payment`, nothing is displayed. WebAuthn's [limited verification algorithm](https://www.w3.org/TR/webauthn-3/#clientdatajson-verification) tolerates later members there and Chromium adds one on purpose, so requiring its exact text would block honest payments the day it changes. Names already compared are refused, so that no second value can compete with the first.
+
+The scan needs one pass, a depth counter and no JSON parser. It does not prove that a skipped value is valid JSON, and does not need to: the browser wrote it, the signature covers it, and no decision depends on it.
 
 [`client-data.ts`](../web/src/spc/client-data.ts) implements steps 1 to 3 in TypeScript, and its tests list accepted and refused endings.
 
