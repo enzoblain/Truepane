@@ -58,6 +58,7 @@ h3 {
 p {
   max-width: 70ch;
   margin: 8px 0 0;
+  overflow-wrap: anywhere;
 }
 
 a {
@@ -222,7 +223,12 @@ legend + * {
   min-height: 44px;
 }
 
+#recovery-shown code {
+  overflow-wrap: anywhere;
+}
+
 .choice input {
+  flex: none;
   width: 20px;
   height: 20px;
   margin: 0;
@@ -287,7 +293,248 @@ textarea {
     margin-bottom: 12px;
   }
 
-  .actions button {
+  .actions > * {
     width: 100%;
   }
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip:focus {
+  left: 16px;
+  top: 8px;
+}
+
+.top,
+.bottom {
+  background: var(--raised);
+  border-block: 1px solid var(--border);
+}
+
+.top {
+  border-top: 0;
+}
+
+.bottom {
+  border-bottom: 0;
+}
+
+.top > div,
+.bottom > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 4px 16px;
+}
+
+.brand,
+.bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.brand {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.address {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+form > h3 {
+  margin-top: 24px;
+}
+
+.field {
+  margin-top: 16px;
+}
+
+input:not([type="radio"], [type="checkbox"]),
+select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+input.address {
+  font-family: var(--mono);
+}
+
+[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field .hint,
+.field-error {
+  margin-top: 4px;
+}
+
+.field-error {
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 0 12px;
+}
+
+.pair .field-error {
+  grid-column: 1 / -1;
+}
+
+.rows {
+  margin-bottom: 0;
+  padding: 0 16px;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+}
+
+.rows li + li {
+  border-top: 1px solid var(--border);
+}
+
+.rows li > div {
+  flex: 1 1 256px;
+  min-width: 0;
+}
+
+.rows strong {
+  margin-right: 8px;
+  font-weight: 600;
+}
+
+/* Same height as a balance row, so that nothing moves when it arrives. */
+.placeholder {
+  height: 24px;
+  margin-block: 15px;
+  border-radius: var(--radius);
+  background: var(--border);
+}
+
+.amount {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.step-state {
+  color: var(--muted);
+}
+
+[data-state="done"] .step-state {
+  color: var(--success);
+}
+
+[data-state="stopped"] .step-state {
+  color: var(--error);
+}
+
+[data-state="running"] {
+  font-weight: 500;
+}
+
+.alert {
+  border-color: var(--error);
+}
+
+a.secondary {
+  border-color: var(--control-border);
+  background: var(--raised);
+  color: var(--text);
+}
+
+a.secondary:hover {
+  background: var(--canvas);
+}
+
+button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+button.danger:not(.secondary) {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+button.secondary.danger:not(:disabled) {
+  color: var(--error);
+}
+
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+dialog .panel {
+  background: var(--canvas);
+}
+
+.actions.end {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+/* Half an address fits on one line of a phone, as in the browser's dialog. */
+#review-lines dd {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+#key-form {
+  margin-top: 16px;
 }

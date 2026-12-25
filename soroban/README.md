@@ -73,7 +73,7 @@ The `signature` of the authorization entry is a map with these symbol keys, in t
 | `client_data_json` | `Bytes` | As returned by the browser, 2,048 bytes at most |
 | `signature` | `BytesN<64>` | `r \|\| s` with a low `s`: see `derToRaw` and `toLowS` in [`signature.ts`](../web/src/spc/signature.ts) |
 
-The dialog's `challenge` is the 32-byte hash of the `HashIdPreimage` for the entry (`envelopeTypeSorobanAuthorization`), so the nonce and the expiration ledger must be set before the dialog opens. **Expiration:** the page should use the latest ledger plus 60, about five minutes.
+The dialog's `challenge` is the 32-byte hash of the `HashIdPreimage` for the entry (`envelopeTypeSorobanAuthorization`, or `envelopeTypeSorobanAuthorizationWithAddress` for version 2 credentials, which testnet returns by default), so the nonce and the expiration ledger must be set before the dialog opens. **Expiration:** the page should use the latest ledger plus 60, about five minutes.
 
 ## What the dialog must show
 
@@ -139,7 +139,7 @@ The recovery address does not replace the passkey. It announces where the funds 
 - **Why:** the owner's key, the site and the text rule are all fixed. A lost passkey, a lost domain or a new Chrome text would each block payments, and this one path covers all three without a way to change the contract.
 - **Cost:** the wallet's address changes and contacts must be added again.
 - **Risk:** whoever controls the recovery address can take the funds if the owner does not cancel in time. A longer delay is safer but slower. The delay does not help an owner who has lost the passkey or can no longer use the dialog, since cancelling needs both.
-- **Destination:** a `G…` address needs an account, and a trustline for every token except XLM, before `finish_recovery`. Otherwise the call fails with the token's error. The recovery stays in place, so adding the trustline is enough; changing the destination restarts the delay. The page should check this before `start_recovery`.
+- **Destination:** a `G…` address needs an account, and a trustline for every token except XLM, before `finish_recovery`. Otherwise the call fails with the token's error. The recovery stays in place, so adding the trustline is enough; changing the destination restarts the delay. The web app has no page for this: [web/README.md](../web/README.md#recovering-a-wallet) gives the commands.
 - A finished recovery stays in force until it is cancelled, so tokens that arrive later can be moved too.
 
 ## Limits
@@ -149,8 +149,8 @@ The recovery address does not replace the passkey. It announces where the funds 
 - **Unused approvals.** The contract sees neither the nonce nor the expiration of an authorization. An honest page sets a short expiration, but a hacked one can choose up to the network's maximum, about 180 days on testnet, and keep what the user approved until then. The dialog does not show it.
 - **Two identical approvals are two payments.** If a page says "failed, try again" after a payment and the user confirms again, it can send both. The user should check the balance or the history somewhere else before confirming a second time.
 - **Kept contact approvals.** An approval works only while the contact list has the revision it names. The page chooses that number and the dialog does not show it, so each change draws a new one with Soroban's [generator](https://docs.rs/soroban-sdk/28.0.0/soroban_sdk/prng/index.html).
-  - Guaranteed: a hacked page, or any other user of the network, cannot know the next revision in advance. An `add_contact` approved before a removal is refused after it, except with a chance of one in 2^64 per guess.
-  - Not guaranteed against validators: the generator's seed comes from the ledger's transactions, which they can predict or influence. One of them would have to work with the hacked page.
+  - Not feasible for a hacked page or another user: guessing the next revision. An `add_contact` approved before a removal is refused after it, except with a chance of one in 2^64 per try. One try is one draw of the generator, not one transaction: a contract can roll back a draw it does not like and draw again.
+  - Not ruled out for validators: the generator's seed comes from the ledger's transactions, which they can predict or influence. One of them would have to work with the hacked page.
   - Until the contacts change, a kept approval still works, and once the new revision is public a page can ask for a new approval, which the user sees.
 - **Kept cancellations.** An approval stops only a recovery with the same destination and the same `ready_at`, to the second. The dialog shows the destination and the day.
 - `Remove contact <name>` can take 31 characters, more than the 28 one line is expected to show. The address below it is complete.

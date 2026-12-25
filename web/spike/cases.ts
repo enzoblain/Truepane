@@ -1,4 +1,6 @@
+import { iconUrl } from "../src/spc/browser";
 import type { PaymentFields } from "../src/spc/client-data";
+import { toBase64Url } from "../src/spc/encoding";
 
 /** A valid but unused public address, generated for this page. */
 export const TEST_ADDRESS =
@@ -46,3 +48,15 @@ export const CASES: readonly DialogCase[] = [
     },
   },
 ];
+
+/** What to ask the dialog for, with a new challenge. */
+export function requestFor(dialogCase: DialogCase): PaymentFields {
+  return {
+    challenge: toBase64Url(crypto.getRandomValues(new Uint8Array(32))),
+    origin: location.origin,
+    rpId: location.hostname,
+    payeeName: dialogCase.payeeName,
+    total: TOTAL,
+    instrument: { icon: iconUrl(), ...dialogCase.instrument },
+  };
+}

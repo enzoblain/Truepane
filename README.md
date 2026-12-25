@@ -6,7 +6,7 @@ Built for **Stellar Hacks: Full Orbit**.
 
 ## Demo
 
-- Live: [payment dialog test page](https://enzoblain.github.io/Truepane/spike/) (testnet only; the wallet itself is not available yet)
+- Live: [the wallet](https://enzoblain.github.io/Truepane/), on testnet with test tokens that have no value. Creating one and paying need Chrome or Edge on macOS, Windows or Android; any other browser can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X)
 - Demo video: _coming soon_
 
 ## The problem
@@ -16,6 +16,8 @@ A passkey prompt only says which site you are on. The amount and recipient are d
 ## The solution
 
 Payments go through the browser's Secure Payment Confirmation dialog, which the page cannot draw. The signature covers the displayed amount and payee, and the smart account rebuilds that text from the requested transfer and rejects any difference.
+
+The web app creates a test wallet with one passkey, pays an address or a contact, and lists the exact lines to expect before the dialog opens. A new contact takes effect after a delay, and a recovery the owner did not ask for can be cancelled.
 
 ## How it works
 
@@ -34,9 +36,9 @@ sequenceDiagram
     Wallet-->>Token: Yes, or refused
 ```
 
-The page is never trusted: the contract decides what the dialog had to show from the transfer itself and from its own contact list. Any other call is refused. [soroban/README.md](soroban/README.md) describes the contract, and [docs/dialog-spike.md](docs/dialog-spike.md) the signed text.
+The page is never trusted: the contract decides what the dialog had to show from the transfer itself and from its own contact list. Any other call is refused. [soroban/README.md](soroban/README.md) describes the contract, [docs/dialog-spike.md](docs/dialog-spike.md) the signed text, and [web/README.md](web/README.md) the app.
 
-**State:** the contract runs on testnet with [generated signatures](docs/testnet.md). The web wallet is not built yet, and the real dialog has not been tried yet.
+**State:** the app creates wallets and pays on testnet. So far its payments were approved by a [browser's automatic test mode](docs/testnet.md#through-the-web-app), with real browser code but no person and no fingerprint. What the dialog displays has not been observed yet.
 
 ## Built with Stellar
 
@@ -45,11 +47,11 @@ The page is never trusted: the contract decides what the dialog had to show from
 | Smart account (`__check_auth`) that authorizes one displayed call at a time | [`soroban/wallet/src/lib.rs`](soroban/wallet/src/lib.rs), [`display.rs`](soroban/wallet/src/display.rs) |
 | P-256 verification by the network (`secp256r1_verify`) | [`soroban/wallet/src/passkey.rs`](soroban/wallet/src/passkey.rs) |
 | Payments in any Stellar asset through its token contract | [`soroban/wallet/src/display.rs`](soroban/wallet/src/display.rs) |
+| Wallets created from the browser, with their own test token (Stellar Asset Contract) | [`web/src/wallet/setup.ts`](web/src/wallet/setup.ts) |
+| Authorization entries signed by the payment dialog | [`web/src/wallet/authorization.ts`](web/src/wallet/authorization.ts) |
 | Accepted and refused payments on testnet | [`docs/testnet.md`](docs/testnet.md) |
 
 ## Getting started
-
-The web wallet is not built yet. What runs today is the contract's tests and a page that opens the real payment dialog and records what it signs.
 
 ### Prerequisites
 
@@ -63,7 +65,9 @@ The web wallet is not built yet. What runs today is the contract's tests and a p
 npm --prefix web ci && npm --prefix web run dev
 ```
 
-Open <http://localhost:5173/spike/>. [docs/dialog-spike.md](docs/dialog-spike.md) explains the test and the format of the signed text.
+Open <http://localhost:5173/>, select **Create test wallet**, save the recovery key, then **Fill in 5 USD to Karim**. Everything is on testnet: nothing to install, fund or configure.
+
+<http://localhost:5173/spike/> opens the dialog alone and records what it signs: see [docs/dialog-spike.md](docs/dialog-spike.md).
 
 To test and build the contract:
 
@@ -78,8 +82,11 @@ soroban/    Smart contracts (Rust)
   wallet/   The smart account
 contracts/  Examples of signed text, generated and from Chromium, tested by both sides
 web/        Web app (Vite, TypeScript)
-  spike/    Payment dialog test page
-  src/spc/  Rebuilds and verifies the text signed by the dialog
+  src/spc/     Opens the dialog, rebuilds and verifies the text it signs
+  src/wallet/  Calls, authorizations, testnet access, wallet creation
+  src/ui/      Pages
+  spike/       Payment dialog test page
+  e2e/         Scripted run on testnet, outside CI
 docs/       Roadmap, dialog format, working rules
 ```
 
