@@ -40,19 +40,26 @@ pub fn contacts(env: &Env) -> Vec<Contact> {
         .unwrap_or_else(|| Vec::new(env))
 }
 
-/// Saves the whole contact list and moves to the next revision.
+/// Saves the whole contact list and draws a new revision. It is random, and not
+/// a counter, because the page chooses the revision that the owner approves
+/// without seeing it: a counter would let it have a later one approved early.
 pub fn set_contacts(env: &Env, contacts: &Vec<Contact>) {
     let storage = env.storage().instance();
     storage.set(&Key::Contacts, contacts);
-    storage.set(&Key::ContactsRevision, &(contacts_revision(env) + 1));
+    let current: Option<u64> = storage.get(&Key::ContactsRevision);
+    let mut next: u64 = env.prng().gen();
+    if current == Some(next) {
+        next = next.wrapping_add(1);
+    }
+    storage.set(&Key::ContactsRevision, &next);
 }
 
-/// Returns how many times the contacts changed.
-pub fn contacts_revision(env: &Env) -> u32 {
+/// Returns the revision of the contact list, first drawn by the constructor.
+pub fn contacts_revision(env: &Env) -> u64 {
     env.storage()
         .instance()
         .get(&Key::ContactsRevision)
-        .unwrap_or(0)
+        .unwrap()
 }
 
 /// Returns the recovery in progress.

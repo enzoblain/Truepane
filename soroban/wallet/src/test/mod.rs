@@ -146,7 +146,8 @@ impl Fixture {
         env.mock_all_auths();
         StellarAssetClient::new(&env, &usd).mint(&wallet, &10_000_000_000);
         let client = WalletClient::new(&env, &wallet);
-        client.add_contact(&String::from_str(&env, "Karim"), &karim, &0);
+        let revision = client.contacts_revision();
+        client.add_contact(&String::from_str(&env, "Karim"), &karim, &revision);
         env.ledger().set_timestamp(START + CONTACT_DELAY);
         // Leaves the mocked mode: from here on, signatures are really checked.
         env.set_auths(&[]);

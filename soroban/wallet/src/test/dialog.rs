@@ -10,8 +10,8 @@ fn address(env: &Env, value: &Value) -> Address {
     Address::from_str(env, value.as_str().unwrap())
 }
 
-fn revision(call: &Value) -> u32 {
-    call["revision"].as_u64().unwrap() as u32
+fn revision(call: &Value) -> u64 {
+    call["revision"].as_str().unwrap().parse().unwrap()
 }
 
 fn setup(examples: &Value) -> Fixture {

@@ -137,7 +137,7 @@
         "function": "add_contact",
         "name": "Lea",
         "address": "CC5JYXZR4YMBFKZ2WXJT3ZAZOAKPFQR2RYVJFTV4UQDCFRHSF5OE5DRO",
-        "revision": 1
+        "revision": "14507846105731229531"
       },
       "fields": {
         "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
@@ -161,7 +161,7 @@
       "call": {
         "function": "remove_contact",
         "address": "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ",
-        "revision": 1
+        "revision": "14507846105731229531"
       },
       "fields": {
         "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",

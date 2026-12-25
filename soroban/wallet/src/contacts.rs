@@ -93,7 +93,7 @@ pub fn active_name(env: &Env, address: &Address) -> Result<Option<Name>, Error> 
 ///
 /// # Errors
 /// [`Error::StaleRevision`].
-pub fn check_revision(env: &Env, revision: u32) -> Result<(), Error> {
+pub fn check_revision(env: &Env, revision: u64) -> Result<(), Error> {
     if revision == storage::contacts_revision(env) {
         Ok(())
     } else {

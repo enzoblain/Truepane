@@ -49,13 +49,7 @@ fn removes_an_active_or_waiting_contact() {
     let lea = Address::generate(&fixture.env);
     add(&fixture, "Lea", &lea);
     for (name, address) in [("Lea", &lea), ("Karim", &fixture.karim)] {
-        let revision = fixture.client().contacts_revision();
-        fixture.approve(
-            "remove_contact",
-            (address.clone(), revision).into_val(&fixture.env),
-            &Dialog::about(&format!("Remove contact {name}"), address),
-        );
-        fixture.client().remove_contact(address, &revision);
+        remove(&fixture, name, address);
     }
     assert!(fixture.client().contacts().is_empty());
     fixture.wait(CONTACT_DELAY);
@@ -70,10 +64,13 @@ fn needs_the_owner_to_change_contacts() {
     let fixture = Fixture::new();
     let lea = Address::generate(&fixture.env);
     let client = fixture.client();
+    let revision = client.contacts_revision();
     assert!(client
-        .try_add_contact(&fixture.string("Lea"), &lea, &1)
+        .try_add_contact(&fixture.string("Lea"), &lea, &revision)
         .is_err());
-    assert!(client.try_remove_contact(&fixture.karim, &1).is_err());
+    assert!(client
+        .try_remove_contact(&fixture.karim, &revision)
+        .is_err());
     assert_eq!(client.contacts().len(), 1);
 }
 
@@ -81,7 +78,7 @@ fn needs_the_owner_to_change_contacts() {
 fn keeps_contact_messages_and_payments_apart() {
     let fixture = Fixture::new();
     let lea = Address::generate(&fixture.env);
-    let args = (fixture.string("Lea"), lea.clone(), 1u32).into_val(&fixture.env);
+    let args = (fixture.string("Lea"), lea.clone(), 1u64).into_val(&fixture.env);
     let add = fixture.call(&fixture.wallet, "add_contact", args);
     let message = Dialog::about("Add contact Lea", &lea);
     assert_eq!(fixture.check_dialog(add.clone(), &message), Ok(()));
@@ -177,7 +174,9 @@ fn refuses_known_and_unknown_addresses_and_a_full_list() {
         Some(Error::KnownAddress)
     );
     assert_eq!(
-        fixture.client().try_remove_contact(&stranger, &1),
+        fixture
+            .client()
+            .try_remove_contact(&stranger, &fixture.client().contacts_revision()),
         Err(Ok(Error::UnknownContact))
     );
     env.mock_all_auths();
@@ -186,7 +185,8 @@ fn refuses_known_and_unknown_addresses_and_a_full_list() {
     let names = letters
         .flat_map(|letter| [format!("{letter}a"), format!("{letter}z")])
         .take(31);
-    for (revision, name) in (1..).zip(names) {
+    for name in names {
+        let revision = fixture.client().contacts_revision();
         fixture
             .client()
             .add_contact(&fixture.string(&name), &Address::generate(env), &revision);
@@ -197,28 +197,64 @@ fn refuses_known_and_unknown_addresses_and_a_full_list() {
     );
 }
 
-#[test]
-fn refuses_a_kept_approval_once_the_contacts_changed() {
-    let fixture = Fixture::new();
-    let env = &fixture.env;
-    let client = fixture.client();
-    let lea = Address::generate(env);
-    let name = fixture.string("Lea");
-    // The page obtains two approvals and keeps one.
-    let args: Vec<Val> = (name.clone(), lea.clone(), 1u32).into_val(env);
-    let message = Dialog::about("Add contact Lea", &lea);
-    let kept = fixture.entry(&fixture.wallet, "add_contact", args.clone(), &message);
-    fixture.approve("add_contact", args, &message);
-    client.add_contact(&name, &lea, &1);
-    env.mock_all_auths();
-    client.remove_contact(&lea, &2);
-
-    env.set_auths(&[kept]);
-    assert_eq!(
-        client.try_add_contact(&name, &lea, &1),
-        Err(Ok(Error::StaleRevision))
+fn remove(fixture: &Fixture, name: &str, address: &Address) {
+    let revision = fixture.client().contacts_revision();
+    fixture.approve(
+        "remove_contact",
+        (address.clone(), revision).into_val(&fixture.env),
+        &Dialog::about(&format!("Remove contact {name}"), address),
     );
-    // Naming the current revision makes it another call than the approved one.
-    assert!(client.try_add_contact(&name, &lea, &3).is_err());
+    fixture.client().remove_contact(address, &revision);
+}
+
+#[test]
+fn refuses_an_addition_kept_until_after_the_removal() {
+    let fixture = Fixture::new();
+    let client = fixture.client();
+    let lea = Address::generate(&fixture.env);
+    let name = fixture.string("Lea");
+    let current = client.contacts_revision();
+    // The page has "Add contact Lea" approved for the current revision and for
+    // guesses of a later one, and keeps those approvals.
+    let kept = [current, current.wrapping_add(1), current.wrapping_add(2), 3].map(|revision| {
+        let args = (name.clone(), lea.clone(), revision).into_val(&fixture.env);
+        let message = Dialog::about("Add contact Lea", &lea);
+        let entry = fixture.entry(&fixture.wallet, "add_contact", args, &message);
+        (revision, entry)
+    });
+    add(&fixture, "Lea", &lea);
+    remove(&fixture, "Lea", &lea);
+
+    for (revision, entry) in kept {
+        fixture.env.set_auths(std::slice::from_ref(&entry));
+        assert_eq!(
+            client.try_add_contact(&name, &lea, &revision),
+            Err(Ok(Error::StaleRevision))
+        );
+        // Naming the current revision makes it another call than the approved one.
+        let actual = client.contacts_revision();
+        assert!(client.try_add_contact(&name, &lea, &actual).is_err());
+        assert!(
+            fixture.log().contains("Unauthorized function call"),
+            "{}",
+            fixture.log()
+        );
+    }
     assert_eq!(client.contacts().len(), 1);
+}
+
+#[test]
+fn adds_a_removed_contact_again_with_a_new_approval() {
+    let fixture = Fixture::new();
+    let client = fixture.client();
+    let lea = Address::generate(&fixture.env);
+    let mut revisions = std::vec![client.contacts_revision()];
+    for change in [add, remove, add] {
+        change(&fixture, "Lea", &lea);
+        revisions.push(client.contacts_revision());
+    }
+    assert_eq!(client.contacts().len(), 2);
+    revisions.sort();
+    revisions.dedup();
+    assert_eq!(revisions.len(), 4);
 }

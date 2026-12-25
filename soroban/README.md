@@ -47,17 +47,19 @@ None of these can be changed, and the contract cannot be upgraded.
 
 | Function | Approved by | Effect |
 |---|---|---|
-| `add_contact(name: String, address: Address, revision: u32)` | Owner, in the dialog | The name replaces the address in the dialog after `contact_delay` |
-| `remove_contact(address: Address, revision: u32)` | Owner, in the dialog | Removes a contact, or cancels one still waiting. Immediate |
+| `add_contact(name: String, address: Address, revision: u64)` | Owner, in the dialog | The name replaces the address in the dialog after `contact_delay` |
+| `remove_contact(address: Address, revision: u64)` | Owner, in the dialog | Removes a contact, or cancels one still waiting. Immediate |
 | `cancel_recovery(to: Address, ready_at: u64)` | Owner, in the dialog | Stops the recovery in progress, which must be exactly this one |
 | `start_recovery(to: Address)` | `recovery` | Announces a move of the funds to `to`. Calling it again replaces it and restarts the delay |
 | `finish_recovery(token: Address)` | `recovery` | After the delay, moves the whole balance of one token to the announced address |
 | `config() -> Config` | Nobody | The settings above. Each token also has its `decimals` |
 | `contacts() -> Vec<Contact { active_at, address, name }>` | Nobody | Every contact. One is shown by name once the ledger time reaches `active_at` |
-| `contacts_revision() -> u32` | Nobody | How many times the contacts changed |
+| `contacts_revision() -> u64` | Nobody | Random number drawn again at each contact change |
 | `recovery() -> Option<Recovery { ready_at, to }>` | Nobody | The recovery in progress |
 
-`revision` must be the current `contacts_revision()`, and `to` and `ready_at` the values returned by `recovery()`. Read them just before opening the dialog: an approval obtained earlier, or for something else, is then refused.
+`revision` must be the current `contacts_revision()`, and `to` and `ready_at` the values returned by `recovery()`. Read them just before opening the dialog; with any other value the call is refused.
+
+**Reading `revision` in JavaScript.** It uses all 64 bits, so a `number` would round it and the call would be refused. Keep it as a `BigInt`: `scValToNative` of `@stellar/stellar-sdk` returns one, and `nativeToScVal(revision, { type: "u64" })` writes it back. In JSON, store it as a string. After a contact change is confirmed, read it again from the ledger: a simulation draws another value than the real transaction.
 
 Events: `contact_added`, `contact_removed`, `recovery_started`, `recovery_cancelled`, `recovery_finished`. A client should warn the owner of a `recovery_started` they did not ask for.
 
@@ -146,6 +148,10 @@ The recovery address does not replace the passkey. It announces where the funds 
 - The page that creates a wallet chooses its settings, so it must be trusted at that moment.
 - **Unused approvals.** The contract sees neither the nonce nor the expiration of an authorization. An honest page sets a short expiration, but a hacked one can choose up to the network's maximum, about 180 days on testnet, and keep what the user approved until then. The dialog does not show it.
 - **Two identical approvals are two payments.** If a page says "failed, try again" after a payment and the user confirms again, it can send both. The user should check the balance or the history somewhere else before confirming a second time.
-- Changes to contacts and recoveries are safer: each approval names the revision or the recovery it was made for, so it is useless once that has changed. Until then, a kept approval still works.
+- **Kept contact approvals.** An approval works only while the contact list has the revision it names. The page chooses that number and the dialog does not show it, so each change draws a new one with Soroban's [generator](https://docs.rs/soroban-sdk/28.0.0/soroban_sdk/prng/index.html).
+  - Guaranteed: a hacked page, or any other user of the network, cannot know the next revision in advance. An `add_contact` approved before a removal is refused after it, except with a chance of one in 2^64 per guess.
+  - Not guaranteed against validators: the generator's seed comes from the ledger's transactions, which they can predict or influence. One of them would have to work with the hacked page.
+  - Until the contacts change, a kept approval still works, and once the new revision is public a page can ask for a new approval, which the user sees.
+- **Kept cancellations.** An approval stops only a recovery with the same destination and the same `ready_at`, to the second. The dialog shows the destination and the day.
 - `Remove contact <name>` can take 31 characters, more than the 28 one line is expected to show. The address below it is complete.
 - The contract cannot know what the user read. It proves only what the browser was asked to show.

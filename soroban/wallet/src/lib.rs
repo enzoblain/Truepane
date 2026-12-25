@@ -87,6 +87,7 @@ impl Wallet {
                 tokens,
             },
         );
+        storage::set_contacts(&env, &Vec::new(&env));
         Ok(())
     }
 
@@ -101,7 +102,7 @@ impl Wallet {
         env: Env,
         name: String,
         address: Address,
-        revision: u32,
+        revision: u64,
     ) -> Result<(), Error> {
         contacts::check_revision(&env, revision)?;
         let mut contacts = storage::contacts(&env);
@@ -129,7 +130,7 @@ impl Wallet {
     ///
     /// # Errors
     /// [`Error::StaleRevision`] or [`Error::UnknownContact`].
-    pub fn remove_contact(env: Env, address: Address, revision: u32) -> Result<(), Error> {
+    pub fn remove_contact(env: Env, address: Address, revision: u64) -> Result<(), Error> {
         contacts::check_revision(&env, revision)?;
         let mut contacts = storage::contacts(&env);
         let (index, _) = contacts::find(&contacts, &address).ok_or(Error::UnknownContact)?;
@@ -214,9 +215,9 @@ impl Wallet {
         storage::contacts(&env)
     }
 
-    /// Returns how many times the contacts changed. A contact change must name
-    /// the current value.
-    pub fn contacts_revision(env: Env) -> u32 {
+    /// Returns the revision of the contact list: a random number drawn again at
+    /// each change. A contact change must name the current one.
+    pub fn contacts_revision(env: Env) -> u64 {
         storage::contacts_revision(&env)
     }
 
