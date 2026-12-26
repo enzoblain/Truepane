@@ -48,6 +48,13 @@ it("reports an exception, except the one that means unsupported", async () => {
   });
 });
 
+/** The options of a new passkey that must change each time, and its timeout. */
+interface AskedPasskey {
+  challenge: Uint8Array;
+  user: { id: Uint8Array };
+  timeout: number;
+}
+
 describe("the prompts", () => {
   const bytes = (...values: number[]) => new Uint8Array(values).buffer;
 
@@ -92,6 +99,23 @@ describe("the prompts", () => {
         extensions: { payment: { isPayment: true } },
       }),
     });
+  });
+
+  it("gives each passkey its own random challenge and user", async () => {
+    const prompt = authenticatorReturning(passkey());
+    await createPasskey("First");
+    await createPasskey("Second");
+    const asked = prompt.mock.calls.map(
+      ([options]) => (options as { publicKey: AskedPasskey }).publicKey,
+    );
+    for (const { challenge, user, timeout } of asked) {
+      expect(challenge).toHaveLength(32);
+      expect(user.id).toHaveLength(16);
+      expect(timeout).toBe(180_000);
+    }
+    const distinct = (values: Uint8Array[]) => new Set(values.map(String)).size;
+    expect(distinct(asked.map(({ challenge }) => challenge))).toBe(2);
+    expect(distinct(asked.map(({ user }) => user.id))).toBe(2);
   });
 
   it("makes an ordinary passkey without the payment extension", async () => {

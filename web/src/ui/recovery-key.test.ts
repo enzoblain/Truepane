@@ -2,7 +2,9 @@
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { recoveryFile } from "../wallet/recovery-file";
+import { RECOVERY_DELAY } from "../wallet/setup";
 import { $, contract, showPage } from "./test-page";
+import { duration } from "./wallet/time";
 
 const WALLET = contract(1);
 const key = Keypair.random();
@@ -27,6 +29,13 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it("tells the real delay everywhere it is written", () => {
+  expect(duration(RECOVERY_DELAY)).toBe("1 day");
+  expect(file).toContain("after one day");
+  expect($("recovery-key").textContent).toContain("after one day");
+  expect($("create-form").textContent).toContain("one day to cancel");
 });
 
 it("downloads a file with the key and the address, then goes on", async () => {
