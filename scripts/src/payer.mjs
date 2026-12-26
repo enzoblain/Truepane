@@ -6,14 +6,13 @@ import {
   SorobanDataBuilder,
 } from "@stellar/stellar-sdk/base";
 import { Api, assembleTransaction } from "@stellar/stellar-sdk/rpc";
+import { forcedResources } from "../../web/src/shared/forced.mjs";
 import { eventErrors, NetworkError, Refusal, refusalName } from "./errors.mjs";
 import { FRIENDBOT_URL } from "./network.mjs";
 import { pause, retry, rpc, sawLedger, server } from "./rpc.mjs";
 import { build, simulate, TRANSACTION_LIFETIME } from "./transactions.mjs";
 
 const FRIENDBOT_MS = 40_000;
-/** Resources for a transaction sent although its simulation refuses it. */
-const FORCED = { instructions: 20_000_000, writeBytes: 5_000, fee: 5_000_000 };
 
 /** Creates a throwaway account with 10,000 XLM from testnet's faucet. */
 export async function fundedAccount() {
@@ -85,29 +84,14 @@ export class Payer {
   }
 
   /**
-   * Sends a call that the simulation refuses, to get the refusal on chain. The
-   * footprint comes from a simulation without signature, which does not run the
-   * wallet's check, so what that check reads is added.
+   * Sends a call that the simulation refuses, to get the refusal on chain.
    *
    * @param {SorobanDataBuilder} recorded footprint without the wallet's check
    * @param {LedgerKey[]} checkKeys what the wallet's check reads
    * @throws {Refusal | NetworkError}
    */
   async force(operation, recorded, checkKeys) {
-    const writable = recorded.getReadWrite();
-    const known = new Set(
-      [...writable, ...recorded.getReadOnly()].map((key) =>
-        key.toXdr("base64"),
-      ),
-    );
-    const data = new SorobanDataBuilder(recorded.build())
-      .setReadOnly([
-        ...recorded.getReadOnly(),
-        ...checkKeys.filter((key) => !known.has(key.toXdr("base64"))),
-      ])
-      .setResources(FORCED.instructions, 5_000, FORCED.writeBytes)
-      .setResourceFee(FORCED.fee)
-      .build();
+    const data = forcedResources(SorobanDataBuilder, recorded, checkKeys);
     return this.#send(build(this.account, [operation], data));
   }
 
