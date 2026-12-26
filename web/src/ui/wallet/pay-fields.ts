@@ -1,18 +1,20 @@
-/** The fields of the payment form: what they hold, and what is wrong there. */
-import { addressProblem, cleanAddress } from "../../wallet/address";
-import { amountText, parseAmount } from "../../wallet/amount";
+/** The fields of the payment form: what they hold, and how they are filled. */
+import { cleanAddress } from "../../wallet/address";
 import type { OwnerCall } from "../../wallet/calls";
 import type { WalletState } from "../../wallet/chain";
-import { isTooNew } from "../../wallet/payee";
-import { checkField, choose, create, find, setFieldError } from "../dom";
-import { afterFilling, firstWrong } from "./fields";
+import { choose, create, find } from "../dom";
+import { afterFilling } from "./fields";
+import {
+  chosenToken,
+  connectPayChecks,
+  OTHER,
+  type PayInputs,
+  sayMissing,
+  typedAmount,
+} from "./pay-checks";
 import type { WalletSession } from "./session";
-import { waitText } from "./time";
 
 type Payment = Extract<OwnerCall, { kind: "pay" }>;
-
-/** The choice of the payee list that asks for an address. */
-const OTHER = "other";
 
 /** The payment that the form holds. */
 export interface PayFields {
@@ -51,124 +53,70 @@ function setOptions(
   if (value && !choose(select, value)) onMissing(select);
 }
 
+/** Shows the wallet's contacts and tokens in the two lists. */
+function renderLists(
+  inputs: PayInputs,
+  { contacts, tokens }: WalletState,
+): void {
+  const onMissing = (list: HTMLSelectElement) => sayMissing(inputs, list);
+  const payees = contacts.map(({ address, name }) => ({
+    value: address,
+    text: name,
+  }));
+  setOptions(
+    inputs.payee,
+    [...payees, { value: OTHER, text: "Another address" }],
+    onMissing,
+    OTHER,
+  );
+  setOptions(
+    inputs.token,
+    tokens.map(({ address, currency }) => ({ value: address, text: currency })),
+    onMissing,
+  );
+}
+
+/** The payment now in the form, or null when it is not complete. */
+function readPayment(
+  inputs: PayInputs,
+  session: WalletSession,
+): Payment | null {
+  const { payee, address } = inputs;
+  const typed = typedAmount(inputs, session);
+  const token = chosenToken(inputs, session);
+  if (!typed.ok || !token) return null;
+  const to = payee.value === OTHER ? cleanAddress(address.value) : payee.value;
+  return { kind: "pay", token, to, units: typed.units };
+}
+
 /** Connects the fields of the payment form to a wallet. */
 export function createPayFields(
   form: HTMLFormElement,
   session: WalletSession,
 ): PayFields {
-  const payee = find<HTMLSelectElement>("#pay-to");
+  const inputs: PayInputs = {
+    payee: find("#pay-to"),
+    address: find("#pay-address"),
+    amount: find("#pay-amount"),
+    token: find("#pay-token"),
+  };
+  const { payee, address, amount, token } = inputs;
   const addressField = find("#pay-address-field");
-  const address = find<HTMLInputElement>("#pay-address");
-  const amount = find<HTMLInputElement>("#pay-amount");
-  const token = find<HTMLSelectElement>("#pay-token");
+  const isRight = connectPayChecks(inputs, session);
 
+  const read = () => readPayment(inputs, session);
   const showAddress = () => {
     addressField.hidden = payee.value !== OTHER;
   };
-  const chosenPayee = () =>
-    payee.value === OTHER ? cleanAddress(address.value) : payee.value;
-  const chosenToken = () =>
-    session.state?.tokens.find((other) => other.address === token.value);
-  const parsedAmount = () =>
-    parseAmount(amount.value, chosenToken()?.decimals ?? 0);
-
-  const sayMissing = (select: HTMLSelectElement) =>
-    setFieldError(
-      select,
-      select === payee
-        ? "The contact chosen before is no longer in your contacts. Choose who to pay again."
-        : "The token chosen before is not in this wallet. Choose one.",
-    );
-
-  /** Says why a contact cannot be paid yet. */
-  const waitProblem = (to: string) => {
-    const contact = session.state?.contacts.find(
-      (other) => other.address === to,
-    );
-    const left = contact ? session.secondsLeft(contact) : 0;
-    return contact && isTooNew(left)
-      ? `${contact.name} is a new contact: pay ${waitText(left)}, once the wallet knows this name.`
-      : null;
-  };
-
-  const checkAddress = checkField(address, () => {
-    const to = cleanAddress(address.value);
-    return addressProblem(to, session.page.id) ?? waitProblem(to);
-  });
-  const checkAmount = checkField(amount, () => {
-    const parsed = parsedAmount();
-    if (!parsed.ok) return parsed.message;
-    const held = chosenToken();
-    return held && parsed.units > held.balance
-      ? `Enter at most ${amountText(held.balance, held.decimals)} ${held.currency}, what the wallet holds.`
-      : null;
-  });
-  const checkContact = () => {
-    const problem = waitProblem(payee.value);
-    setFieldError(payee, problem);
-    return problem === null;
-  };
-  const checkOther = () => {
-    const valid = checkAddress();
-    // The address is the payee now: nothing is left to choose again.
-    if (valid) setFieldError(payee, null);
-    return valid;
-  };
-
-  const read = (): Payment | null => {
-    const parsed = parsedAmount();
-    const paid = chosenToken();
-    if (!parsed.ok || !paid) return null;
-    return { kind: "pay", token: paid, to: chosenPayee(), units: parsed.units };
-  };
-
-  const check = () => {
-    const wrong = firstWrong([
-      payee.value === OTHER ? [address, checkOther] : [payee, checkContact],
-      [amount, checkAmount],
-    ]);
-    if (!chosenToken()) {
-      setFieldError(token, "Choose a token.");
-      token.focus();
-      return null;
-    }
-    wrong?.focus();
-    return wrong ? null : read();
-  };
-
-  token.addEventListener("change", () => setFieldError(token, null));
-  // Typing a valid address chooses the payee without touching the list.
-  address.addEventListener("input", () => {
-    if (!addressProblem(cleanAddress(address.value), session.page.id)) {
-      setFieldError(payee, null);
-    }
-  });
-  payee.addEventListener("change", () => {
-    setFieldError(payee, null);
-    showAddress();
-  });
+  payee.addEventListener("change", showAddress);
 
   return {
-    render: ({ contacts, tokens }) => {
-      const payees = contacts.map((contact) => ({
-        value: contact.address,
-        text: contact.name,
-      }));
-      setOptions(
-        payee,
-        [...payees, { value: OTHER, text: "Another address" }],
-        sayMissing,
-        OTHER,
-      );
-      setOptions(
-        token,
-        tokens.map((held) => ({ value: held.address, text: held.currency })),
-        sayMissing,
-      );
+    render: (wallet) => {
+      renderLists(inputs, wallet);
       showAddress();
     },
     read,
-    check,
+    check: () => (isRight() ? read() : null),
     fill: (payment) => {
       const known = session.state?.contacts.some(
         (contact) => contact.address === payment.to,
@@ -185,6 +133,6 @@ export function createPayFields(
       address.value = "";
     },
     showAddress,
-    sayMissing,
+    sayMissing: (list) => sayMissing(inputs, list),
   };
 }
