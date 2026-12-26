@@ -178,6 +178,24 @@ jobs:
           tar -xzf "$archive" stellar
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: stellar contract build --locked
+      # New wallets use the code already installed on testnet, so the source
+      # must keep building to it. docs/testnet.md holds the expected hashes.
+      - name: Check the build gives the published code
+        run: |
+          set -o pipefail
+          failed=0
+          for contract in wallet plain; do
+            file="truepane_$contract.wasm"
+            built=$(sha256sum "target/wasm32v1-none/release/$file" | cut -d ' ' -f 1)
+            published=$(sed -nE "s/^([0-9a-f]{64})  $file\$/\1/p" ../docs/testnet.md)
+            if [ "$built" = "$published" ]; then
+              echo "$file: $built, as published"
+              continue
+            fi
+            echo "::error file=docs/testnet.md::$file builds to $built, but docs/testnet.md publishes ${published:-no hash for it}. Undo the change to the contract, or install the new code on testnet and update the hash everywhere it is written."
+            failed=1
+          done
+          exit "$failed"
 
   # The only required status check. Fails if any job above failed or was
   # cancelled; skipped jobs (unchanged components, pr-title on push) pass.
