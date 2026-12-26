@@ -14,7 +14,7 @@ import {
   saveWallet,
 } from "../../wallet/store";
 import { $, contract, showPage } from "../test-page";
-import type { WalletPage } from "./page";
+import type { WalletPage } from "./session";
 
 const chain = vi.hoisted(() => ({ lookUp: vi.fn(), readWallet: vi.fn() }));
 const spc = vi.hoisted(() => ({ openDialog: vi.fn() }));
