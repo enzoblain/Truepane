@@ -29,6 +29,7 @@ The host refuses an authorization used twice. Two authorizations with the same t
 | [`dialog.rs`](wallet/src/dialog.rs) | Compares the signed text with it |
 | [`passkey.rs`](wallet/src/passkey.rs) | Challenge, authenticator data, P-256 |
 | [`contacts.rs`](wallet/src/contacts.rs) | Contact names and lookalikes |
+| [`recovery.rs`](wallet/src/recovery.rs) | Starts, cancels and finishes a recovery |
 
 ## Constructor
 
@@ -174,3 +175,11 @@ Constructor: `owner: BytesN<65>`, `origin: String`, `rp_id: String`. The only ot
 - **Contact added with a false address.** A hacked page can give the thief's address for a contact. The dialog is asked to show that address, then only the name for later payments. The contract cannot know whose address it is: the person must compare it with one obtained outside the page.
 - `Remove contact <name>` can take 31 characters, more than the 28 one line is expected to show. The address below it is complete.
 - The contract cannot know what the user read. It proves only what the browser was asked to show.
+
+## Dependency advisories
+
+Checked on 2026-12-26 with `cargo audit`, `cargo tree -e normal --target wasm32v1-none` and the function names of an unstripped build. None of these crates has code in the deployed contracts, and soroban-sdk 28 accepts no patched version.
+
+- `crypto-bigint` 0.5.5 ([RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387), timing leaks) and `curve25519-dalek` 4.1.3 ([RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620), wrong results with AVX-512) come only with the tests: both through the SDK's test tools (`soroban-env-host`, `ed25519-dalek`), and `crypto-bigint` also through our dev-dependency `p256`, which signs the test payloads. The WebAssembly build does not compile them, and the command above does not list them. The tests hold no real key, and the second fault needs a nightly compiler.
+- `heapless` 0.8.0 (nine soundness warnings, such as [RUSTSEC-2026-0577](https://rustsec.org/advisories/RUSTSEC-2026-0577)) comes with `stellar-strkey`. The command lists it and the build compiles it, but the SDK uses it only outside WebAssembly, to print addresses, so none of it is linked.
+- `chrono` and `paste` are reported as unmaintained, with no known fault.

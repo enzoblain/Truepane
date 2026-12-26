@@ -12,6 +12,7 @@ mod display;
 mod errors;
 mod events;
 mod passkey;
+mod recovery;
 mod storage;
 #[cfg(test)]
 mod test;
@@ -148,20 +149,7 @@ impl Wallet {
     /// # Errors
     /// [`Error::InvalidRecovery`] when `to` is the wallet itself.
     pub fn start_recovery(env: Env, to: Address) -> Result<(), Error> {
-        let config = storage::config(&env);
-        config.recovery.require_auth();
-        if to == env.current_contract_address() {
-            return Err(Error::InvalidRecovery);
-        }
-        storage::renew(&env);
-        let ready_at = env.ledger().timestamp() + config.recovery_delay;
-        events::RecoveryStarted {
-            to: to.clone(),
-            ready_at,
-        }
-        .publish(&env);
-        storage::set_recovery(&env, Some(&Recovery { ready_at, to }));
-        Ok(())
+        recovery::start(&env, to)
     }
 
     /// Stops the recovery in progress. The owner approves it in the dialog.
@@ -171,14 +159,7 @@ impl Wallet {
     /// # Errors
     /// [`Error::NoRecovery`] or [`Error::WrongRecovery`].
     pub fn cancel_recovery(env: Env, to: Address, ready_at: u64) -> Result<(), Error> {
-        let recovery = storage::recovery(&env).ok_or(Error::NoRecovery)?;
-        if recovery != (Recovery { ready_at, to }) {
-            return Err(Error::WrongRecovery);
-        }
-        env.current_contract_address().require_auth();
-        storage::set_recovery(&env, None);
-        events::RecoveryCancelled {}.publish(&env);
-        Ok(())
+        recovery::cancel(&env, to, ready_at)
     }
 
     /// Moves the whole balance of `token` to the announced address. Only the
@@ -187,22 +168,7 @@ impl Wallet {
     /// # Errors
     /// [`Error::NoRecovery`] or [`Error::RecoveryNotReady`].
     pub fn finish_recovery(env: Env, token: Address) -> Result<(), Error> {
-        storage::config(&env).recovery.require_auth();
-        let recovery = storage::recovery(&env).ok_or(Error::NoRecovery)?;
-        if env.ledger().timestamp() < recovery.ready_at {
-            return Err(Error::RecoveryNotReady);
-        }
-        let wallet = env.current_contract_address();
-        let client = TokenClient::new(&env, &token);
-        let amount = client.balance(&wallet);
-        client.transfer(&wallet, &recovery.to, &amount);
-        events::RecoveryFinished {
-            to: recovery.to,
-            token,
-            amount,
-        }
-        .publish(&env);
-        Ok(())
+        recovery::finish(&env, token)
     }
 
     /// Returns the settings fixed at creation.
