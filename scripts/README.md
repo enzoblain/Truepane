@@ -60,20 +60,22 @@ To extend all of them to the network's maximum, about 180 days, with a throwaway
 npm --prefix scripts run lifetimes -- --extend
 ```
 
-Other contract addresses can be added at the end of either command. The exit code is 1 when something is missing or expired.
+Other contract addresses can be added at the end of either command. The exit code is 1 when something is missing or expired, and 2 when testnet does not answer.
 
 ## Develop
 
 ```bash
 npm run lint
+npm run typecheck
 npm test
 ```
 
-The tests need no network. They compare the generated text with [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), which the contract and the web app also use, and the error names with the contract's source. The authorizations must equal those of [`contracts/authorization-examples.json`](../contracts/authorization-examples.json), which the web app's tests read too. Testnet's answers are replaced by fixed ones. CI runs them, not the replay.
+The tests need no network. They compare the generated text with [`contracts/dialog-examples.json`](../contracts/dialog-examples.json), which the contract and the web app also use, and the error names with the contract's source. The authorizations must equal those of [`contracts/authorization-examples.json`](../contracts/authorization-examples.json), which the web app's tests read too. Testnet is replaced by fixed answers, and for the whole replay by a small copy in memory, which checks the signed text roughly as the wallet does: it tests the order of the steps and the exit codes, not the contract. CI runs these tests, not the replay on testnet.
 
 | File                                                                         | Role                                                   |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
 | [`replay.mjs`](replay.mjs), [`lifetimes.mjs`](lifetimes.mjs)                 | The two commands                                       |
+| [`src/replay.mjs`](src/replay.mjs), [`src/lifetimes.mjs`](src/lifetimes.mjs) | Their steps and exit codes                             |
 | [`src/cases.mjs`](src/cases.mjs)                                             | The cases and their expected results                   |
 | [`src/run.mjs`](src/run.mjs), [`src/report.mjs`](src/report.mjs)             | Runs the cases, prints them, sets the exit code        |
 | [`src/wallet.mjs`](src/wallet.mjs)                                           | Creates the wallet, its money and its contact          |
@@ -82,5 +84,6 @@ The tests need no network. They compare the generated text with [`contracts/dial
 | [`src/calls.mjs`](src/calls.mjs)                                             | Contract calls and their authorizations                |
 | [`src/payer.mjs`](src/payer.mjs), [`src/contracts.mjs`](src/contracts.mjs)   | Throwaway accounts that send, contracts and their code |
 | [`src/rpc.mjs`](src/rpc.mjs), [`src/transactions.mjs`](src/transactions.mjs) | Testnet: retries, simulation                           |
+| [`fakes/testnet.mjs`](fakes/testnet.mjs)                                     | Testnet in memory, for the tests                       |
 
 The dialog's lines and text, the encoded values, the building of transactions, the error names and the testnet settings come from [`web/src/shared/`](../web/src/shared/), so that the replay and the web app cannot differ. Those modules import no package: the scripts pass them the classes of their own Stellar SDK. Each side still makes its own authorization entries, and `authorization-examples.json` keeps them equal.

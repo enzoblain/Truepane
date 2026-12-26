@@ -13,6 +13,7 @@ import { runCases } from "../src/run.mjs";
 const WRONG_PAYEE = "WrongPayee (147)";
 const call = { contract: XLM.address, name: "decimals", args: [] };
 const included = { hash: "ab12", ledger: 1, time: new Date(0) };
+/** @type {import("../src/cases.mjs").Case} */
 const lie = {
   title: "Lie",
   shown: "one thing",
@@ -41,7 +42,10 @@ function simulations(...answers) {
   mock.method(server, "simulateTransaction", async () => answers.shift());
 }
 
-/** An account whose forced transaction fails with `refusal`, or passes. */
+/**
+ * An account whose forced transaction fails with `refusal`, or passes.
+ * @returns {any}
+ */
 const fakePayer = (refusal) => ({
   submit: mock.fn(async () => included),
   force: mock.fn(async () => {
@@ -74,12 +78,15 @@ afterEach(() => {
   mock.restoreAll();
 });
 
+/** @type {any} the footprint is only passed on */
 const attempt = { operation: toOperation(call), recorded: "footprint" };
 
 test("records the same refusal in simulation and on chain", async () => {
   simulations(wrongPayee);
   const payer = fakePayer(WRONG_PAYEE);
-  assert.deepEqual(await refuse(attempt, payer, ["key"], true), {
+  /** @type {any} */
+  const checkKeys = ["key"];
+  assert.deepEqual(await refuse(attempt, payer, checkKeys, true), {
     observed: WRONG_PAYEE,
     where: "in simulation, then on chain in a failed transaction",
     transaction: included,
@@ -87,7 +94,7 @@ test("records the same refusal in simulation and on chain", async () => {
   assert.deepEqual(payer.force.mock.calls[0].arguments, [
     attempt.operation,
     "footprint",
-    ["key"],
+    checkKeys,
   ]);
 });
 
@@ -169,8 +176,11 @@ test("a refused honest payment fails, and is not tried again", async () => {
 
 test("a case that cannot finish does not stop the others", async () => {
   mock.method(server, "simulateTransaction", async () => wrongPayee);
+  /** @type {any} */
   const broken = { ...lie, title: "Broken", call: undefined };
-  const { passed, stopped } = await runCases([broken, lie], {});
+  /** @type {any} */
+  const nowhere = {};
+  const { passed, stopped } = await runCases([broken, lie], nowhere);
   assert.equal(passed, 1);
   assert.match(printed, /Signed text {2}none, refused before any signature/);
   assert.deepEqual(

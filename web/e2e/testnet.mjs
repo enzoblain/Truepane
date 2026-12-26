@@ -41,9 +41,16 @@ if (!browserPath) {
   process.exit(2);
 }
 
+/** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Repeats a check until it gives a value. */
+/**
+ * Repeats a check until it gives a value.
+ *
+ * @template T
+ * @param {string} label
+ * @param {() => Promise<T>} check
+ */
 async function until(label, check, seconds = 90) {
   const end = Date.now() + seconds * 1000;
   while (Date.now() < end) {
@@ -58,7 +65,9 @@ async function until(label, check, seconds = 90) {
 async function connect() {
   const target = await until("browser", async () => {
     const list = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`);
-    return (await list.json()).find(({ type }) => type === "page");
+    /** @type {{ type: string, webSocketDebuggerUrl: string }[]} */
+    const targets = await list.json();
+    return targets.find(({ type }) => type === "page");
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
@@ -71,11 +80,13 @@ async function connect() {
     const answer = JSON.parse(data);
     waiting.get(answer.id)?.(answer);
   };
+  /** @param {string} method */
   const send = async (method, params = {}) => {
     id += 1;
     const current = id;
     // A reload can lose an answer: without a limit, the script would wait for
     // it forever.
+    /** @type {NodeJS.Timeout | undefined} */
     let timer;
     const answer = await new Promise((resolve, reject) => {
       timer = setTimeout(
@@ -103,9 +114,13 @@ async function connect() {
       automaticPresenceSimulation: true,
     },
   });
-  /** Answers the next payment dialogs: `autoAccept` or `autoReject`. */
+  /**
+   * Answers the next payment dialogs.
+   * @param {"autoAccept" | "autoReject"} mode
+   */
   const answerDialogs = (mode) => send("Page.setSPCTransactionMode", { mode });
   await answerDialogs("autoAccept");
+  /** @param {string} expression */
   const inPage = async (expression) => {
     const { result, exceptionDetails } = await send("Runtime.evaluate", {
       expression,
@@ -121,7 +136,14 @@ async function connect() {
   return { inPage, answerDialogs };
 }
 
-/** Starts a recovery with the key the page showed, as its holder would. */
+/** @typedef {Awaited<ReturnType<typeof connect>>} Page */
+
+/**
+ * Starts a recovery with the key the page showed, as its holder would.
+ *
+ * @param {string} wallet
+ * @param {string} secret
+ */
 async function startRecovery(wallet, secret) {
   const key = Keypair.fromSecret(secret);
   await fetch(`${FRIENDBOT_URL}/?addr=${key.publicKey()}`);
@@ -150,17 +172,28 @@ async function startRecovery(wallet, secret) {
 /**
  * Goes through the hacked-page demo, from the wallet page and back. The dialog
  * is refused once, as a person who reads it would, then always accepted.
+ *
+ * @param {Page["inPage"]} inPage
+ * @param {Page["answerDialogs"]} answerDialogs
  */
 async function runDemo(inPage, answerDialogs) {
+  /** @param {string} selector */
   const text = (selector) =>
     inPage(`document.querySelector(${JSON.stringify(selector)}).innerText`);
+  /** @param {string} selector */
   const click = (selector) =>
     inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  /** @param {string} selector */
   const shown = (selector) =>
     inPage(
       `Boolean(document.querySelector(${JSON.stringify(selector)})?.checkVisibility())`,
     );
-  /** Pays from one account and returns what the page says of it. */
+  /**
+   * Pays from one account and prints what the page says of it.
+   *
+   * @param {"truepane" | "plain"} account
+   * @param {string} expected
+   */
   const pay = async (account, expected) => {
     const button = `#${account}-pay`;
     const message = `#${account}-message`;
@@ -189,6 +222,7 @@ async function runDemo(inPage, answerDialogs) {
     console.log(
       `  Truepane ${await text("#truepane-balance")}, ordinary ${await text("#plain-balance")}`,
     );
+  /** @param {string} mode */
   const choose = (mode) => click(`input[value="${mode}"]`);
 
   await click('a[href="demo/"]');
@@ -231,16 +265,28 @@ async function runDemo(inPage, answerDialogs) {
   await until("wallet page", () => shown("#wallet-body"), 60);
 }
 
+/**
+ * Goes through the whole wallet page, with the demo in the middle.
+ *
+ * @param {Page["inPage"]} inPage
+ * @param {Page["answerDialogs"]} answerDialogs
+ */
 async function run(inPage, answerDialogs) {
+  /** @param {string} selector */
   const text = (selector) =>
     inPage(`document.querySelector(${JSON.stringify(selector)}).innerText`);
+  /** @param {string} selector */
   const click = (selector) =>
     inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  /** @param {string} selector */
   const shown = (selector) =>
     inPage(
       `document.querySelector(${JSON.stringify(selector)}).checkVisibility()`,
     );
-  /** Goes through the review and the dialog. Returns the transaction. */
+  /**
+   * Goes through the review and the dialog, and prints the transaction.
+   * @param {string} button
+   */
   const approve = async (button) => {
     await click(button);
     await until(`review after ${button}`, () =>

@@ -48,7 +48,9 @@ test("writes every shared example of a payment or a new contact", () => {
   const covered = accepted.filter(({ call }) => linesOf(call));
   assert.ok(covered.length >= 4);
   for (const { name, call, text } of covered) {
-    assert.equal(paymentText(linesOf(call), site, challenge), text, name);
+    const lines = linesOf(call);
+    assert.ok(lines);
+    assert.equal(paymentText(lines, site, challenge), text, name);
   }
 });
 
