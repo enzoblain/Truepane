@@ -1,8 +1,9 @@
 <div id="start" hidden>
-  <h1>A wallet that only pays what you saw</h1>
+  <h1>A wallet that pays only what the payment dialog was asked to show</h1>
   <p>
-    Your browser shows each payment in its own dialog, which this page cannot draw or change.
-    The wallet is a contract that pays only what the dialog was asked to show.
+    For each payment, your browser opens its own dialog, which this page cannot draw or change.
+    The wallet is a contract: it compares the payment with what the dialog was asked to show,
+    and refuses any difference.
   </p>
   <p id="support" class="message" role="status"></p>
 

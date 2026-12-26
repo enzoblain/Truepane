@@ -41,7 +41,7 @@ export async function findCode(payer, wasmPath) {
     [
       "The wallet's code is no longer on testnet: testnet was reset, or the code expired.",
       "Build it (Rust and Stellar CLI needed, see README.md) and let this script install it, from the repository root:",
-      "  (cd soroban && stellar contract build)",
+      "  (cd soroban && stellar contract build --locked)",
       "  npm --prefix scripts run replay -- --wasm soroban/target/wasm32v1-none/release/truepane_wallet.wasm",
     ].join("\n"),
   );

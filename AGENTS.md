@@ -70,9 +70,11 @@ Then start a branch from `main`, such as `fix/<topic>` or `docs/<topic>`, push i
 | add files, code or dependencies | [Hygiene](docs/agents/hygiene.md): file sizes, tests, no duplicates |
 | open the pull request | [Documentation](docs/agents/docs.md): which file to update with your change |
 
-Two rules exist both in the contract and in JavaScript. Change both sides, and the examples that their tests share in [`contracts/`](contracts/):
+These rules exist both in the contract and in JavaScript. Change both sides, and the examples in [`contracts/`](contracts/) when their tests share some:
 
-| Rule | Contract | JavaScript | Examples |
+| Rule | Contract | JavaScript | Kept equal by |
 |---|---|---|---|
-| Signed text | [`dialog.rs`](soroban/wallet/src/dialog.rs) | [`shared/dialog.mjs`](web/src/shared/dialog.mjs), which the web app and the scripts use, and the comparison in [`client-data.ts`](web/src/spc/client-data.ts) | [`dialog-examples.json`](contracts/dialog-examples.json) |
+| Lines to show for each call | [`display.rs`](soroban/wallet/src/display.rs) | [`wallet/display.ts`](web/src/wallet/display.ts) chooses them, [`shared/dialog.mjs`](web/src/shared/dialog.mjs) writes them | [`dialog-examples.json`](contracts/dialog-examples.json) |
+| Signed text | [`dialog.rs`](soroban/wallet/src/dialog.rs) | [`shared/dialog.mjs`](web/src/shared/dialog.mjs), which the web app and the scripts use, and the comparison in [`client-data.ts`](web/src/spc/client-data.ts) | The same examples |
 | Contact names | [`contacts.rs`](soroban/wallet/src/contacts.rs) | [`names.ts`](web/src/wallet/names.ts) | [`name-examples.json`](contracts/name-examples.json) |
+| Error codes and names | [`errors.rs`](soroban/wallet/src/errors.rs) | [`shared/contract-errors.mjs`](web/src/shared/contract-errors.mjs) | [`cases.test.mjs`](scripts/test/cases.test.mjs), which reads the Rust file |

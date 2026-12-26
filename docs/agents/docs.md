@@ -21,15 +21,16 @@ Read when your task changes behavior, setup, architecture, environment variables
 
 The reader may have two minutes and no Chrome, so the proof comes first.
 
-1. Title and one-line pitch.
-2. **Try it**: a transaction to open, one command to run, the live site.
+1. Title, one-line pitch, then what a hurried judge needs: the dialog, for whom, why it is new, the same attack on two accounts, the replay command, what is not proven.
+2. **Try it**: how to read the transaction, what the replay does, the live site.
 3. **Evidence**: each claim with its file or transaction. Judges look for this.
 4. **The problem**: who has it and why it matters.
 5. **How it works**: short, with one Mermaid diagram and what uses Stellar.
-6. **Not done or simulated**: the only place where the README states it.
+6. **Not done or simulated**: the full list; the top gives the summary.
 7. **Browser support**, **Limits**, then **Questions**.
-8. **Related projects**: what each does and what differs, checked in its code.
-9. **Run each part**, then **Repository map**.
-10. **License**.
+8. **For wallet teams**: what to reuse, what changes, what is missing.
+9. **Related projects**: what each does and what differs, checked in its code.
+10. **Run each part**, then **Repository map**.
+11. **License**.
 
 Concise and factual: no marketing superlatives, no emoji in headings, no claim the code does not support.
