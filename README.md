@@ -173,7 +173,7 @@ web/        Web app (TypeScript, Vite)
   spike/       Payment dialog test page
   e2e/         Scripted run on testnet, outside CI
 scripts/    Replays honest payments and lies on testnet, extends lifetimes
-contracts/  Examples of signed texts and calls, tested by the parts that share them
+contracts/  Examples of signed texts, calls and contact names, tested by the parts that share them
 docs/       Testnet evidence, signed text, test guide, roadmap, working rules
 ```
 

@@ -3,7 +3,7 @@ import { addressProblem, cleanAddress } from "../../wallet/address";
 import { amountText, parseAmount } from "../../wallet/amount";
 import type { OwnerCall } from "../../wallet/calls";
 import type { WalletState } from "../../wallet/chain";
-import { APPROVAL_LIFE } from "../../wallet/payee";
+import { isTooNew } from "../../wallet/payee";
 import { checkField, choose, create, find, setFieldError } from "../dom";
 import { afterFilling, firstWrong } from "./fields";
 import type { WalletSession } from "./session";
@@ -80,16 +80,13 @@ export function createPayFields(
         : "The token chosen before is not in this wallet. Choose one.",
     );
 
-  /**
-   * Says why a contact cannot be paid yet. Near the end of its delay, the page
-   * cannot know whether the contract will expect the name or the address.
-   */
+  /** Says why a contact cannot be paid yet. */
   const waitProblem = (to: string) => {
     const contact = session.state?.contacts.find(
       (other) => other.address === to,
     );
     const left = contact ? session.secondsLeft(contact) : 0;
-    return contact && left > 0 && left < APPROVAL_LIFE
+    return contact && isTooNew(left)
       ? `${contact.name} is a new contact: pay ${waitText(left)}, once the wallet knows this name.`
       : null;
   };

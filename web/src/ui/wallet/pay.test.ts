@@ -125,6 +125,15 @@ it.each([true, false])(
   },
 );
 
+it("opens no dialog once another tab replaced the wallet", async () => {
+  await open();
+  await reviewFiveToKarim();
+  otherTabRemoves(true);
+  await click("review-confirm");
+  expect(spc.openDialog).not.toHaveBeenCalled();
+  expect($("review-message").textContent).toContain("Another tab");
+});
+
 it("does not store what it settled over another wallet", async () => {
   await open([toKarim("unknown")]);
   const other = otherTabRemoves(true);

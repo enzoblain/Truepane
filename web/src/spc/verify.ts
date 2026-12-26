@@ -93,6 +93,83 @@ async function signatureIsValid(
 }
 
 /**
+ * Compares members of the signed text with what was requested.
+ *
+ * @param data the parsed text
+ * @param rows path of the member, which is also the id of its check, then its
+ *   label and the only value it may hold
+ */
+function memberChecks(
+  data: unknown,
+  rows: [path: string, label: string, expected: unknown][],
+): Check[] {
+  return rows.map(([path, label, expected]) => {
+    const found = read(data, ...path.split("."));
+    const ok = found === expected;
+    return {
+      id: path,
+      label,
+      ok,
+      detail: ok
+        ? String(expected ?? "Absent, as requested")
+        : `Expected ${JSON.stringify(expected) ?? "nothing"}, found ${JSON.stringify(found) ?? "nothing"}`,
+    };
+  });
+}
+
+async function signatureCheck(
+  assertion: Assertion,
+  publicKeySpki: Uint8Array<ArrayBuffer>,
+): Promise<Check> {
+  const ok = await signatureIsValid(assertion, publicKeySpki);
+  return {
+    id: "signature",
+    label: "Signature",
+    ok,
+    detail: `${ok ? "Valid" : "Not valid"} for the registered P-256 key`,
+  };
+}
+
+/** Checks the site and the flags that the authenticator signed. */
+async function authenticatorChecks(
+  data: Uint8Array<ArrayBuffer>,
+  rpId: string,
+): Promise<Check[]> {
+  const rpIdHash = await sha256(new TextEncoder().encode(rpId));
+  const whole = data.length >= AUTHENTICATOR_DATA_MIN_BYTES;
+  const matches = whole && sameBytes(data.subarray(0, 32), rpIdHash);
+  const flags = whole ? (data[32] ?? 0) : 0;
+  const present = (flags & USER_PRESENT) !== 0;
+  const verified = (flags & USER_VERIFIED) !== 0;
+  return [
+    {
+      id: "rpIdHash",
+      label: "Relying party hash",
+      ok: matches,
+      detail: `${matches ? "" : "Not the "}SHA-256 of ${rpId}`,
+    },
+    {
+      id: "flags",
+      label: "User present and verified",
+      ok: present && verified,
+      detail: `Flags 0x${flags.toString(16).padStart(2, "0")}: ${present ? "present" : "not present"}, ${verified ? "verified" : "not verified"}`,
+    },
+  ];
+}
+
+function layoutCheck(text: string, requested: PaymentFields): Check {
+  const layout = matchLayout(text, requested);
+  return {
+    id: "layout",
+    label: "Exact text layout",
+    ok: layout.ok,
+    detail: layout.ok
+      ? `Matches byte for byte. Empty logo list: ${layout.logosMember ? "written" : "omitted"}. Browser-bound key: ${layout.browserBoundKey ? "present" : "absent"}. Extra members: ${layout.extraMembers.join(", ") || "none"}.`
+      : layout.reason,
+  };
+}
+
+/**
  * Checks a payment assertion against what the page requested. Every check
  * runs, even after a failure, so that a surprising browser result can be read
  * in full.
@@ -108,130 +185,31 @@ export async function verifyAssertion(
 ): Promise<Check[]> {
   const text = decode(assertion.clientDataJSON);
   const data = parse(text);
-  const checks: Check[] = [];
-
-  const equal = (
-    id: string,
-    label: string,
-    found: unknown,
-    expected: unknown,
-  ) => {
-    const ok = found === expected;
-    checks.push({
-      id,
-      label,
-      ok,
-      detail: ok
-        ? String(expected ?? "Absent, as requested")
-        : `Expected ${JSON.stringify(expected) ?? "nothing"}, found ${JSON.stringify(found) ?? "nothing"}`,
-    });
-  };
-
-  const signed = await signatureIsValid(assertion, publicKeySpki);
-  checks.push({
-    id: "signature",
-    label: "Signature",
-    ok: signed,
-    detail: signed
-      ? "Valid for the registered P-256 key"
-      : "Not valid for the registered P-256 key",
-  });
-
-  equal("type", "Type", read(data, "type"), "payment.get");
-  equal("challenge", "Challenge", read(data, "challenge"), requested.challenge);
-  equal("origin", "Origin", read(data, "origin"), requested.origin);
-  equal("crossOrigin", "Cross-origin", read(data, "crossOrigin"), false);
-
-  const rpIdHash = await sha256(new TextEncoder().encode(requested.rpId));
-  const wholeData =
-    assertion.authenticatorData.length >= AUTHENTICATOR_DATA_MIN_BYTES;
-  const rpIdMatches =
-    wholeData &&
-    sameBytes(assertion.authenticatorData.subarray(0, 32), rpIdHash);
-  checks.push({
-    id: "rpIdHash",
-    label: "Relying party hash",
-    ok: rpIdMatches,
-    detail: rpIdMatches
-      ? `SHA-256 of ${requested.rpId}`
-      : `Not the SHA-256 of ${requested.rpId}`,
-  });
-
-  const flags = wholeData ? (assertion.authenticatorData[32] ?? 0) : 0;
-  const present = (flags & USER_PRESENT) !== 0;
-  const verified = (flags & USER_VERIFIED) !== 0;
-  checks.push({
-    id: "flags",
-    label: "User present and verified",
-    ok: present && verified,
-    detail: `Flags 0x${flags.toString(16).padStart(2, "0")}: ${present ? "present" : "not present"}, ${verified ? "verified" : "not verified"}`,
-  });
-
-  const { instrument, total } = requested;
-  const payment = read(data, "payment");
-  equal(
-    "payment.rpId",
-    "Payment relying party",
-    read(payment, "rpId"),
-    requested.rpId,
-  );
-  equal(
-    "payment.topOrigin",
-    "Top origin",
-    read(payment, "topOrigin"),
-    requested.origin,
-  );
-  equal(
-    "payment.payeeName",
-    "Payee name",
-    read(payment, "payeeName"),
-    requested.payeeName,
-  );
-  equal(
-    "payment.payeeOrigin",
-    "Payee origin",
-    read(payment, "payeeOrigin"),
-    undefined,
-  );
-  equal(
-    "payment.total.value",
-    "Amount",
-    read(payment, "total", "value"),
-    total.value,
-  );
-  equal(
-    "payment.total.currency",
-    "Currency",
-    read(payment, "total", "currency"),
-    total.currency,
-  );
-  equal(
-    "payment.instrument.icon",
-    "Instrument icon",
-    read(payment, "instrument", "icon"),
-    instrument.icon,
-  );
-  equal(
-    "payment.instrument.displayName",
-    "Instrument name",
-    read(payment, "instrument", "displayName"),
-    instrument.displayName,
-  );
-  equal(
-    "payment.instrument.details",
-    "Instrument details",
-    read(payment, "instrument", "details"),
-    instrument.details,
-  );
-
-  const layout = matchLayout(text, requested);
-  checks.push({
-    id: "layout",
-    label: "Exact text layout",
-    ok: layout.ok,
-    detail: layout.ok
-      ? `Matches byte for byte. Empty logo list: ${layout.logosMember ? "written" : "omitted"}. Browser-bound key: ${layout.browserBoundKey ? "present" : "absent"}. Extra members: ${layout.extraMembers.join(", ") || "none"}.`
-      : layout.reason,
-  });
-  return checks;
+  const { challenge, origin, rpId, payeeName, total, instrument } = requested;
+  return [
+    await signatureCheck(assertion, publicKeySpki),
+    ...memberChecks(data, [
+      ["type", "Type", "payment.get"],
+      ["challenge", "Challenge", challenge],
+      ["origin", "Origin", origin],
+      ["crossOrigin", "Cross-origin", false],
+    ]),
+    ...(await authenticatorChecks(assertion.authenticatorData, rpId)),
+    ...memberChecks(data, [
+      ["payment.rpId", "Payment relying party", rpId],
+      ["payment.topOrigin", "Top origin", origin],
+      ["payment.payeeName", "Payee name", payeeName],
+      ["payment.payeeOrigin", "Payee origin", undefined],
+      ["payment.total.value", "Amount", total.value],
+      ["payment.total.currency", "Currency", total.currency],
+      ["payment.instrument.icon", "Instrument icon", instrument.icon],
+      [
+        "payment.instrument.displayName",
+        "Instrument name",
+        instrument.displayName,
+      ],
+      ["payment.instrument.details", "Instrument details", instrument.details],
+    ]),
+    layoutCheck(text, requested),
+  ];
 }

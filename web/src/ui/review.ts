@@ -13,16 +13,13 @@ import {
 import type { OwnerCall } from "../wallet/calls";
 import { readWallet, type WalletState } from "../wallet/chain";
 import type { DialogLines } from "../wallet/display";
-import { WalletError, wasNotTaken } from "../wallet/errors";
-import { whileNoOtherTabPays } from "../wallet/payment-lock";
-import { aboutToSend } from "../wallet/sent";
-import type { Activity } from "../wallet/store";
+import { type Ending, type SendGuards, sendOnce } from "../wallet/send-once";
 import { create, find, say, whileBusy } from "./dom";
 import { explain, wasCancelled } from "./messages";
 import { appendLink } from "./transactions";
 
-/** One approval to ask for. */
-export interface Approval {
+/** One approval to ask for, with what keeps it from being sent twice. */
+export interface Approval extends SendGuards {
   walletId: string;
   title: string;
   /** Said once it is done, such as "Paid 5.00 USD to Karim." */
@@ -33,17 +30,8 @@ export interface Approval {
   credentialId: string;
   /** Builds the call from the wallet as it is now. */
   call: (wallet: WalletState) => OwnerCall;
-  /** Throws when another tab sent the same call since the review started. */
-  refuseTwin: () => void;
   /** Throws the reason why the call would be asked for too early. */
   check?: (wallet: WalletState) => void;
-  /**
-   * Records the transaction: once before it is sent, with an unknown result,
-   * then with its result. Throws when the browser cannot store it.
-   */
-  record: (activity: Activity) => void;
-  /** Forgets a transaction that the network did not take. */
-  forget: (hash: string) => void;
 }
 
 const dialog = find<HTMLDialogElement>("#review");
@@ -90,6 +78,7 @@ function showLines(ready: PreparedCall): void {
 
 async function prepare(next: Approval): Promise<PreparedCall> {
   const { walletId, call, check } = next;
+  next.refuseReplaced();
   next.refuseTwin();
   const wallet = await readWallet(walletId);
   check?.(wallet);
@@ -137,69 +126,52 @@ async function refresh(current: Approval): Promise<void> {
 
 async function approve(current: Approval, call: PreparedCall): Promise<void> {
   await whileBusy(confirmButton, "Waiting for the browser…", async () => {
-    let sent: Activity | null = null;
-    const conclude = (result: Activity["result"]) => {
-      if (sent) current.record({ ...sent, result });
-    };
-    const askAndSend = async () => {
-      current.refuseTwin();
-      const { assertion } = await openDialog(
-        call.requested,
-        current.credentialId,
-      );
-      confirmButton.textContent = "Sending…";
-      say(message, "Approved. Sending it to testnet, about five seconds…");
-      return submitCall(call, assertion, current.payer, (hash) => {
-        const activity = aboutToSend(current.label, hash, call);
-        current.record(activity);
-        sent = activity;
-      });
-    };
     say(message, "");
-    try {
-      // Only payments wait for each other: a dialog left open in another tab
-      // must not stop someone from cancelling a recovery.
-      const hash = await (call.call.kind === "pay"
-        ? whileNoOtherTabPays(current.walletId, askAndSend)
-        : askAndSend());
+    const ending = await sendOnce(current.label, call, {
+      ...current,
+      payingFrom: call.call.kind === "pay" ? current.walletId : null,
+      sign: () => openDialog(call.requested, current.credentialId),
+      send: ({ assertion }, beforeSend) => {
+        confirmButton.textContent = "Sending…";
+        say(message, "Approved. Sending it to testnet, about five seconds…");
+        return submitCall(call, assertion, current.payer, beforeSend);
+      },
+    });
+    if (ending.outcome === "done") {
       say(message, current.success, "success");
-      appendLink(message, hash);
-      conclude("done");
+      appendLink(message, ending.hash);
       find("#review-intro").hidden = true;
       confirmButton.hidden = true;
       closeButton.textContent = "Close";
       closeButton.focus();
-    } catch (error) {
-      if (wasCancelled(error)) {
-        confirmButton.textContent = OPEN;
-        say(
-          message,
-          "The dialog was closed or timed out, or found no passkey for this wallet. Nothing was sent.",
-          "error",
-        );
-        return;
-      }
-      prepared = null;
-      confirmButton.textContent = CHECK;
-      const { text, details } = explain(error);
-      say(message, text, "error", details);
-      if (!sent) return;
-      const { hash } = sent as Activity;
-      if (wasNotTaken(error)) {
-        current.forget(hash);
-        return;
-      }
-      const known =
-        error instanceof WalletError &&
-        error.failure.kind !== "unknown-outcome";
-      appendLink(message, hash);
-      if (known) conclude("refused");
-      // Another approval could pay twice, so this one must be looked up first.
-      confirmButton.hidden = !known;
-      closeButton.textContent = "Close";
-      if (!known) closeButton.focus();
+      return;
     }
+    sayFailure(ending);
   });
+}
+
+/** Says why it was not approved, and offers what is safe to do next. */
+function sayFailure(ending: Exclude<Ending, { outcome: "done" }>): void {
+  if (wasCancelled(ending.error)) {
+    confirmButton.textContent = OPEN;
+    say(
+      message,
+      "The dialog was closed or timed out, or found no passkey for this wallet. Nothing was sent.",
+      "error",
+    );
+    return;
+  }
+  prepared = null;
+  confirmButton.textContent = CHECK;
+  const { text, details } = explain(ending.error);
+  say(message, text, "error", details);
+  if (ending.outcome === "unsent") return;
+  appendLink(message, ending.hash);
+  closeButton.textContent = "Close";
+  // Another approval could pay twice, so this one must be looked up first.
+  const unknown = ending.outcome === "unknown";
+  confirmButton.hidden = unknown;
+  if (unknown) closeButton.focus();
 }
 
 confirmButton.addEventListener("click", () => {

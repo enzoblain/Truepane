@@ -124,6 +124,13 @@ export function addActivity(saved: SavedWallet, activity: Activity): void {
   );
 }
 
+/** Forgets a transaction that the network did not take. */
+export function forgetActivity(saved: SavedWallet, hash: string): void {
+  syncActivity(saved);
+  saved.activity = saved.activity.filter((sent) => sent.hash !== hash);
+  saveWallet(saved);
+}
+
 /** Takes in what another tab recorded for the same wallet. */
 export function syncActivity(saved: SavedWallet): void {
   const stored = loadWallet();

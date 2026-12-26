@@ -7,6 +7,7 @@ import { refuseTwin, settle } from "../src/wallet/sent";
 import {
   type Activity,
   addActivity,
+  forgetActivity,
   saveWallet,
   syncActivity,
 } from "../src/wallet/store";
@@ -125,8 +126,6 @@ export function forgetResult(session: DemoSession, hash: string): void {
   syncResults(own, demo);
   demo.results = demo.results.filter((result) => result.hash !== hash);
   saveDemo(own, demo);
-  syncActivity(own);
-  own.activity = own.activity.filter((sent) => sent.hash !== hash);
-  saveWallet(own);
+  forgetActivity(own, hash);
   renderResults(session);
 }
