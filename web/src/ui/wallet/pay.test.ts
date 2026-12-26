@@ -448,6 +448,18 @@ it.each([
   },
 );
 
+it("keeps what another tab records while a payment is on its way", async () => {
+  const other = { ...toKarim("done"), label: "Add contact Nora", payment: "" };
+  network(HASH, () => otherTabSends(other));
+  await open();
+  await reviewFiveToKarim();
+  await click("review-confirm");
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: other.hash, result: "done" },
+    { hash: HASH, result: "done" },
+  ]);
+});
+
 it("shows what to correct before anything is prepared", async () => {
   await open();
   $("pay-to").value = "other";
