@@ -3,6 +3,7 @@ import { say } from "../src/ui/dom";
 import { explain } from "../src/ui/messages";
 import { WalletError } from "../src/wallet/errors";
 import type { Mode } from "./attack";
+import { payMessage } from "./controls";
 import type { Account } from "./session";
 
 const NAMES = {
@@ -63,6 +64,35 @@ export function cancelledText(account: Account, mode: Mode): string {
   return `The prompt was closed or timed out, or found no passkey. Nothing was sent.${hidden}`;
 }
 
+/** Says that the same payment is not asked for again yet. */
+export function pendingText(account: Account): string {
+  const elsewhere =
+    account === "truepane"
+      ? " If you sent it from your wallet page, open that page first to check it."
+      : "";
+  return `The same payment was just sent and may still arrive. Nothing new was sent. Wait a few minutes, then try again.${elsewhere}`;
+}
+
+/** Explains why a payment was not made, or not known to be. */
+export function sayPaymentFailure(account: Account, error: unknown): void {
+  const message = payMessage(account);
+  const failure = error instanceof WalletError ? error.failure : null;
+  if (failure?.kind !== "already-sent") {
+    sayFailure(message, error);
+    return;
+  }
+  const time = new Date(failure.at).toLocaleTimeString();
+  const tab =
+    account === "truepane"
+      ? "another tab, of this demo or of your wallet"
+      : "another tab of this demo";
+  say(
+    message,
+    `The same payment was sent at ${time} from ${tab}. Nothing was sent from here. Check its result there before you pay again.`,
+    "error",
+  );
+}
+
 /** Explains a failure that is not a refusal by the contract on testnet. */
 export function sayFailure(message: HTMLElement, error: unknown): void {
   const failure = error instanceof WalletError ? error.failure : null;
@@ -82,15 +112,6 @@ export function sayFailure(message: HTMLElement, error: unknown): void {
     say(
       message,
       "The transaction was sent but testnet did not answer in time. Its result is looked up again when you pay or reload this page.",
-      "error",
-    );
-    return;
-  }
-  if (failure?.kind === "already-sent") {
-    const time = new Date(failure.at).toLocaleTimeString();
-    say(
-      message,
-      `The same payment was sent at ${time} from another tab, of this demo or of your wallet. Nothing was sent from here. Check its result there before you pay again.`,
       "error",
     );
     return;

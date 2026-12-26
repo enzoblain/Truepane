@@ -15,6 +15,7 @@ import {
 } from "../src/wallet/authorization";
 import { type Failure, WalletError, wasNotTaken } from "../src/wallet/errors";
 import { checkPayee } from "../src/wallet/payee";
+import { whileNoOtherTabPays } from "../src/wallet/payment-lock";
 import { aboutToSend, paymentKey, sameUnknown } from "../src/wallet/sent";
 import { refreshBalances, renderAccounts } from "./accounts";
 import { lie, shownLines } from "./attack";
@@ -34,9 +35,10 @@ import type { Result } from "./store";
 import {
   cancelledText,
   paidText,
+  pendingText,
   readyText,
   resultLabel,
-  sayFailure,
+  sayPaymentFailure,
 } from "./texts";
 
 const PAY = "Pay 5.00 USD to Karim";
@@ -77,13 +79,10 @@ async function prepare(
   const { paid, shown } = session.plan();
   if (sameUnknown(sentFrom(session, account), paymentKey(paid))) return null;
   await refreshBalances(session);
-  const { demo, state } = session;
+  const { state } = session;
   if (account === "plain") {
-    if (!demo.plain) throw new Error("The ordinary account does not exist");
-    return prepareCall(
-      { id: demo.plain, contacts: [], site: state.site },
-      paid,
-    );
+    const id = session.addressOf("plain");
+    return prepareCall({ id, contacts: [], site: state.site }, paid);
   }
   checkPayee(shown.to, state);
   const call = await prepareCall(state, paid);
@@ -92,7 +91,11 @@ async function prepare(
     : call;
 }
 
-/** Signs in the browser, then sends. Returns the hash if it was accepted. */
+/**
+ * Signs in the browser, then sends. Runs while no other tab pays.
+ *
+ * @returns the hash if it was accepted
+ */
 async function signAndSend(
   account: Account,
   { call, since }: Prepared,
@@ -175,14 +178,17 @@ async function pay(
   };
   say(message, "");
   try {
-    const hash = await signAndSend(account, prepared, session, (hash) => {
+    const record = (hash: string) => {
       // First, so that a result which could not be stored is forgotten below.
       sent = {
         account,
         ...aboutToSend(resultLabel(account, mode), hash, prepared.call),
       };
       recordResult(session, sent);
-    });
+    };
+    const hash = await whileNoOtherTabPays(session.addressOf(account), () =>
+      signAndSend(account, prepared, session, record),
+    );
     conclude("done");
     say(
       message,
@@ -203,7 +209,7 @@ async function pay(
       conclude("refused", sayRefusal(account, refusal, text, session));
       return;
     }
-    sayFailure(message, error);
+    sayPaymentFailure(account, error);
     if (!sent) return;
     const { hash } = sent as Result;
     if (wasNotTaken(error)) {
@@ -241,18 +247,14 @@ export function createPayments(session: DemoSession): Payments {
       }
       const call = await prepare(account, session);
       if (!call) {
-        say(
-          message,
-          "The same payment was just sent and may still arrive. Nothing new was sent. Wait a few minutes, then try again. If you sent it from your wallet page, open that page first to check it.",
-          "error",
-        );
+        say(message, pendingText(account), "error");
         return;
       }
       ready[account] = { call, since };
       payButton(account).textContent = OPEN[account];
       say(message, readyText(account, session.mode));
     } catch (error) {
-      sayFailure(message, error);
+      sayPaymentFailure(account, error);
     }
   };
 

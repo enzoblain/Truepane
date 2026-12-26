@@ -42,6 +42,8 @@ export type Failure =
   | { kind: "wallet-replaced" }
   /** The same payment left from another tab. Nothing was sent from this one. */
   | { kind: "already-sent"; at: string }
+  /** Another tab is paying from this account now. Nothing was sent from here. */
+  | { kind: "payment-in-progress" }
   /** The contract may expect the name or the address: too early to tell. */
   | { kind: "contact-too-new"; name: string };
 

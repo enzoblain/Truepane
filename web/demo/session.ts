@@ -41,6 +41,14 @@ export class DemoSession {
     return token;
   }
 
+  /** Address of the contract that pays from this account. */
+  addressOf(account: Account): string {
+    if (account === "truepane") return this.own.wallet;
+    if (!this.demo.plain)
+      throw new Error("The ordinary account does not exist");
+    return this.demo.plain;
+  }
+
   /** The payment that a healthy page asks for: the one the page says. */
   said(): Plan {
     return planPayment("healthy", this.usd, this.own.karim, "");

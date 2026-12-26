@@ -34,6 +34,25 @@ export function renderResults({ demo: { results } }: DemoSession): void {
   );
 }
 
+/**
+ * Gives the results known here to the wallet's copies. One left unknown would
+ * stop the same payment once the demo's own entry is gone from its list.
+ */
+function settleCopies({ own, demo }: DemoSession): void {
+  syncActivity(own);
+  const known = new Map(demo.results.map(({ hash, result }) => [hash, result]));
+  const stale = own.activity.filter(
+    ({ hash, result }) =>
+      result === "unknown" && (known.get(hash) ?? "unknown") !== "unknown",
+  );
+  if (stale.length === 0) return;
+  for (const sent of stale) {
+    addActivity(own, { ...sent, result: known.get(sent.hash) ?? sent.result });
+  }
+  // Not saved, a copy is only settled again next time.
+  saveWallet(own);
+}
+
 /** Looks up the payments whose result this browser never read. */
 export async function settleResults(session: DemoSession): Promise<void> {
   const { own, demo } = session;
@@ -43,13 +62,14 @@ export async function settleResults(session: DemoSession): Promise<void> {
   for (const result of settled) addResult(demo, result as Result);
   // Not saved, a result is only looked up again next time.
   saveDemo(own, demo);
+  settleCopies(session);
   renderResults(session);
 }
 
 /**
  * Reads again what this browser sent from an account, in any tab. The wallet
  * page keeps its own payments in the wallet's list, next to a copy of the
- * demo's. That copy is left out: only the wallet page brings it up to date.
+ * demo's.
  */
 export function sentFrom(
   { own, demo }: DemoSession,
@@ -59,8 +79,7 @@ export function sentFrom(
   const mine = demo.results.filter((result) => result.account === account);
   if (account === "plain") return mine;
   syncActivity(own);
-  const known = new Set(mine.map(({ hash }) => hash));
-  return [...mine, ...own.activity.filter(({ hash }) => !known.has(hash))];
+  return [...mine, ...own.activity];
 }
 
 /**

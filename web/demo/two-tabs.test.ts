@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { $ } from "../src/ui/test-page";
 import { paymentKey } from "../src/wallet/sent";
 import { type Activity, loadWallet, saveWallet } from "../src/wallet/store";
+import { installLocks } from "../src/wallet/test-locks";
 import type { Account } from "./session";
 import { loadDemo, saveDemo } from "./store";
 import {
@@ -14,6 +15,7 @@ import {
   open,
   otherTabRemoves,
   own,
+  PLAIN,
   plain,
   spc,
   startAgain,
@@ -65,6 +67,7 @@ const senders = [
   ["truepane", "the wallet page", walletPageSends],
 ] as const;
 
+afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
   startAgain();
   chain.lookUp.mockResolvedValue({
@@ -77,6 +80,11 @@ beforeEach(() => {
 for (const [account, sender, send] of senders) {
   const ask = asks[account];
   const message = () => $(`${account}-message`).textContent;
+  // The wallet page cannot pay from the ordinary account.
+  const tab =
+    account === "truepane"
+      ? "another tab, of this demo or of your wallet"
+      : "another tab of this demo.";
 
   it.each(["unknown", "done"] as const)(
     `asks nothing when ${sender} just sent the same payment, ${account}: %s`,
@@ -87,9 +95,7 @@ for (const [account, sender, send] of senders) {
       await click(`${account}-pay`);
       expect(ask).not.toHaveBeenCalled();
       expect(authorization.submitCall).not.toHaveBeenCalled();
-      expect(message()).toContain(
-        "another tab, of this demo or of your wallet",
-      );
+      expect(message()).toContain(tab);
       expect($(`${account}-pay`).textContent).toBe("Pay 5.00 USD to Karim");
     },
   );
@@ -112,7 +118,7 @@ for (const [account, sender, send] of senders) {
     await click(`${account}-pay`);
     expect(ask).toHaveBeenCalledTimes(1);
     expect(sent).not.toHaveBeenCalled();
-    expect(message()).toContain("another tab, of this demo or of your wallet");
+    expect(message()).toContain(tab);
     // Only what the other tab recorded is kept.
     const kept = [
       ...loadDemo(WALLET).results,
@@ -129,6 +135,7 @@ for (const [account, sender, send] of senders) {
     await click(`${account}-pay`);
     expect(authorization.prepareCall).toHaveBeenCalledTimes(1);
     expect(message()).toContain("may still arrive");
+    expect(message()?.includes("wallet page")).toBe(account === "truepane");
   });
 
   it(`still pays when ${sender} sent another payment, or this one before, ${account}`, async () => {
@@ -206,3 +213,93 @@ it("prepares nothing once another tab replaced the wallet", async () => {
   expect(authorization.prepareCall).not.toHaveBeenCalled();
   expect($("truepane-message").textContent).toContain("Another tab");
 });
+
+it.each(["truepane", "plain"] as const)(
+  "refuses a payment that arrived while this one was prepared: %s",
+  async (account) => {
+    await open();
+    const prepare = authorization.prepareCall.getMockImplementation();
+    authorization.prepareCall.mockImplementation(async (...args) => {
+      const prepared = await prepare?.(...args);
+      otherDemoSends(account, samePayment({ result: "done" }));
+      // Long enough for the clock to move before the preparation ends.
+      await new Promise((resolve) => setTimeout(resolve, 3));
+      return prepared;
+    });
+    await click(`${account}-pay`);
+    await click(`${account}-pay`);
+    expect(asks[account]).not.toHaveBeenCalled();
+  },
+);
+
+it("pays again after its settled entry left the list of results", async () => {
+  await open();
+  await click("truepane-pay");
+  walletPageSends(samePayment());
+  otherDemoSends("truepane", samePayment());
+  chain.lookUp.mockResolvedValue({
+    status: "SUCCESS",
+    latestLedger: 150,
+    oldestLedger: 1,
+  });
+  await open();
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: OTHER_HASH, result: "done" },
+  ]);
+  saveDemo(own, { ...loadDemo(WALLET), results: [] });
+  await click("truepane-pay");
+  await click("truepane-pay");
+  expect(spc.openDialog).toHaveBeenCalledTimes(1);
+});
+
+const accounts = [
+  ["truepane", WALLET, PLAIN],
+  ["plain", PLAIN, WALLET],
+] as const;
+
+it.each(accounts)(
+  "asks nothing while another tab pays from the same account: %s",
+  async (account, address) => {
+    const { held, otherTabPays } = installLocks();
+    await open();
+    await click(`${account}-pay`);
+    otherTabPays(address);
+    await click(`${account}-pay`);
+    expect(asks[account]).not.toHaveBeenCalled();
+    expect($(`${account}-message`).textContent).toContain(
+      "already open in another tab",
+    );
+    held.clear();
+    await click(`${account}-pay`);
+    await click(`${account}-pay`);
+    expect(authorization.submitCall).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each(accounts)(
+  "pays while another tab pays from the other account: %s",
+  async (account, _, other) => {
+    installLocks().otherTabPays(other);
+    await open();
+    await click(`${account}-pay`);
+    await click(`${account}-pay`);
+    expect(authorization.submitCall).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each(accounts)(
+  "frees the lock when the request is closed: %s",
+  async (account) => {
+    const { held } = installLocks();
+    let during = 0;
+    asks[account].mockImplementation(async () => {
+      during = held.size;
+      throw new DOMException("", "NotAllowedError");
+    });
+    await open();
+    await click(`${account}-pay`);
+    await click(`${account}-pay`);
+    expect(during).toBe(1);
+    expect(held.size).toBe(0);
+  },
+);
