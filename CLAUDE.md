@@ -1,10 +1,8 @@
 # Truepane
 
-A Stellar smart wallet that only pays what you actually saw: the browser shows the payment, and the contract checks it.
+A Stellar smart wallet that pays only what the browser's payment dialog was asked to show, checked by the contract.
 
 Built for **Stellar Hacks: Full Orbit** (submission deadline: 2026-12-29 21:00 Europe/Paris (UTC+1)), targeting: Open track (single track).
-
-These rules apply to everyone. A session started by the owner also follows [Owner's sessions](#owners-sessions), at the end.
 
 ## Project context
 
@@ -86,18 +84,3 @@ Crunch mode starts at **2026-12-29 09:00 Europe/Paris**, the merge freeze at **2
 - Source files stay at 300 lines at most, tests and stylesheets at 500; the other code quality rules are in [`docs/agents/hygiene.md`](docs/agents/hygiene.md). No personal path (`/Users/<name>/...`, `/home/<name>/...`) in any file: this file is public.
 - Docs are updated in the same pull request as the change (`docs/agents/docs.md` says which).
 - No scratch files, dead code or template leftovers.
-
-## Owner's sessions
-
-**Contributors can skip this section.** It is for the Claude Code sessions that enzoblain starts: the project note, `/pilot` and `/scout-audit` exist only on the owner's computer.
-
-- Talking to the user (chat, questions, reports) is always in **French**.
-- **Project note** (Obsidian vault, in French): `~/Obsidian/Hackathons/Événements/2026-12-29 Stellar Hacks Full Orbit 2/Projet.md`. Scope, plan, demo script, submission checklist, decision log. When your work decides something about scope, stack, architecture, tracks or way of working, add a French line to its decision log (`- YYYY-MM-DD — décision — raison`, with the PR number) and update the part of the plan it changes. It is outside the repository: nothing to commit.
-- A session handles **exactly one task**: a roadmap row, a review or an audit. A session started by the pilot (`/pilot`) has its task confirmed; otherwise propose the next ⬜ task whose dependencies are ✅ and wait for confirmation.
-- Read this file, the project note, the roadmap, and only what the task needs.
-- Work outside the task (another feature, a bug elsewhere) goes to a new session: say so and hand it off. Review fixes for this task are part of it.
-- **End** once the pull request is open and its checks have run; do not start the next task. Report: PR number, CI result, what was done, how it was tested, anything uncertain. Without the pilot, suggest `/pilot` for the next task.
-- Nothing lives only in the conversation: what the next session needs goes in the PR body, the roadmap row or the decision log.
-- Parallel sessions on one machine each use their own git worktree.
-- Merging is autonomous under the conditions of [Branches and pull requests](#branches-and-pull-requests).
-- `/scout-audit` reviews the whole project before submission.
