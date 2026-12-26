@@ -1,13 +1,16 @@
 /** The browser's locks for tests, which happy-dom does not have. */
 import { vi } from "vitest";
 
+type Options = { ifAvailable?: boolean };
 type Grant = (lock: { name: string } | null) => Promise<unknown>;
 
 /** Gives this browser locks. Undo with `vi.unstubAllGlobals()`. */
 export function installLocks() {
   const held = new Set<string>();
-  const request = vi.fn(async (name: string, _options: object, run: Grant) => {
-    if (held.has(name)) return run(null);
+  const request = vi.fn(async (name: string, options: Options, run: Grant) => {
+    if (options.ifAvailable && held.has(name)) return run(null);
+    // Like the browser, waits for its turn when not told otherwise.
+    while (held.has(name)) await new Promise((next) => setTimeout(next, 1));
     held.add(name);
     try {
       return await run({ name });
