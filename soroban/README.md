@@ -71,7 +71,7 @@ The `signature` of the authorization entry is a map with these symbol keys, in t
 |---|---|---|
 | `authenticator_data` | `Bytes` | As returned by the browser |
 | `client_data_json` | `Bytes` | As returned by the browser, 2,048 bytes at most |
-| `signature` | `BytesN<64>` | `r \|\| s` with a low `s`: see `derToRaw` and `toLowS` in [`signature.ts`](../web/src/spc/signature.ts) |
+| `signature` | `BytesN<64>` | `r \|\| s` with a low `s`: see `derToRaw` in [`spc/signature.ts`](../web/src/spc/signature.ts) and `toLowS` in [`shared/signature.mjs`](../web/src/shared/signature.mjs) |
 
 The dialog's `challenge` is the 32-byte hash of the `HashIdPreimage` for the entry (`envelopeTypeSorobanAuthorization`, or `envelopeTypeSorobanAuthorizationWithAddress` for version 2 credentials, which testnet returns by default), so the nonce and the expiration ledger must be set before the dialog opens. **Expiration:** the page should use the latest ledger plus 60, about five minutes.
 
