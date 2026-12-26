@@ -1,0 +1,39 @@
+{
+  "note": "Contact names, with the verdict that the contract and the web app must both give when the wallet already has these contacts.",
+  "contacts": ["Karim", "William Dorn", "Dan"],
+  "accepted": ["Lea", "Karima", "Jean Paul", "Jean Paul B", "Contact", "abcdefghijklmnop"],
+  "lookalikes": [
+    { "name": "Karim", "contact": "Karim" },
+    { "name": "karim", "contact": "Karim" },
+    { "name": "KARIM", "contact": "Karim" },
+    { "name": "Karlm", "contact": "Karim" },
+    { "name": "Karirn", "contact": "Karim" },
+    { "name": "Kar im", "contact": "Karim" },
+    { "name": "VViIIiam Dorn", "contact": "William Dorn" },
+    { "name": "WilliamDom", "contact": "William Dorn" },
+    { "name": "William clorn", "contact": "William Dorn" },
+    { "name": "clan", "contact": "Dan" }
+  ],
+  "invalid": [
+    "",
+    " ",
+    " Lea",
+    "Lea ",
+    "Lea  B",
+    "Lea2",
+    "L\u00e9a",
+    "\u041bea",
+    "Lea\"",
+    "Lea\\",
+    "Lea\n",
+    "abcdefghijklmnopq",
+    "Add contact",
+    "Add contact Lea",
+    "Acld contact Lea",
+    "aclcl contact",
+    "ADDC0NTACT",
+    "cancel recovery",
+    "Cancel recovery",
+    "Remove contact"
+  ]
+}

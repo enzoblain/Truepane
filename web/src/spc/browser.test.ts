@@ -1,5 +1,11 @@
-import { afterEach, expect, it, vi } from "vitest";
-import { checkSupport } from "./browser";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  checkSupport,
+  createPasskey,
+  openDialog,
+  registerCredential,
+} from "./browser";
+import { sampleRequest } from "./test-assertion";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -39,5 +45,147 @@ it("reports an exception, except the one that means unsupported", async () => {
   expect(await checkSupport()).toMatchObject({
     ok: false,
     details: "unavailable-unknown-reason",
+  });
+});
+
+describe("the prompts", () => {
+  const bytes = (...values: number[]) => new Uint8Array(values).buffer;
+
+  beforeEach(() =>
+    vi.stubGlobal("location", {
+      hostname: "w.example",
+      origin: "https://w.example",
+    }),
+  );
+
+  /** A browser whose passkey prompt returns `credential`. */
+  function authenticatorReturning(credential: unknown) {
+    const prompt = vi.fn(async (_options: unknown) => credential);
+    vi.stubGlobal("navigator", { credentials: { create: prompt } });
+    return prompt;
+  }
+  const passkey = (algorithm = -7, publicKey: unknown = bytes(4, 5)) => ({
+    rawId: bytes(1, 2, 3),
+    response: {
+      getPublicKey: () => publicKey,
+      getPublicKeyAlgorithm: () => algorithm,
+    },
+  });
+
+  it("registers a verified P-256 passkey that may open the dialog", async () => {
+    const prompt = authenticatorReturning(passkey());
+    expect(await registerCredential("Test wallet")).toEqual({
+      id: "AQID",
+      publicKeySpki: "BAU",
+      registeredAt: expect.any(String),
+    });
+    expect(prompt).toHaveBeenCalledExactlyOnceWith({
+      publicKey: expect.objectContaining({
+        rp: { id: "w.example", name: "Truepane" },
+        user: expect.objectContaining({ name: "Test wallet" }),
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          residentKey: "required",
+          userVerification: "required",
+        },
+        extensions: { payment: { isPayment: true } },
+      }),
+    });
+  });
+
+  it("makes an ordinary passkey without the payment extension", async () => {
+    const prompt = authenticatorReturning(passkey());
+    await createPasskey("Ordinary account");
+    expect(prompt).toHaveBeenCalledExactlyOnceWith({
+      publicKey: expect.objectContaining({ extensions: {} }),
+    });
+  });
+
+  it.each([
+    ["an RSA key", passkey(-257)],
+    ["a key it cannot export", passkey(-7, null)],
+    ["nothing", null],
+  ])("refuses an authenticator that returns %s", async (_, credential) => {
+    authenticatorReturning(credential);
+    await expect(registerCredential("Test wallet")).rejects.toThrow(
+      "did not return a P-256 key",
+    );
+  });
+
+  /** A browser whose payment dialog is confirmed, or fails with `refusal`. */
+  function dialogReturning(extensions: unknown, refusal?: DOMException) {
+    const asked = vi.fn();
+    const complete = vi.fn();
+    const details = {
+      response: {
+        clientDataJSON: bytes(1),
+        authenticatorData: bytes(2),
+        signature: bytes(3),
+      },
+      getClientExtensionResults: () => extensions,
+    };
+    vi.stubGlobal(
+      "PaymentRequest",
+      class {
+        constructor(methods: unknown, total: unknown) {
+          asked(methods, total);
+        }
+        async show() {
+          if (refusal) throw refusal;
+          return { details, complete };
+        }
+      },
+    );
+    return { asked, complete };
+  }
+
+  it("asks the dialog to show exactly the requested payment", async () => {
+    const { asked, complete } = dialogReturning({});
+    const confirmation = await openDialog(sampleRequest, "AQID");
+    expect(asked).toHaveBeenCalledExactlyOnceWith(
+      [
+        {
+          supportedMethods: "secure-payment-confirmation",
+          data: {
+            challenge: new Uint8Array(32).fill(7),
+            credentialIds: [new Uint8Array([1, 2, 3])],
+            rpId: sampleRequest.rpId,
+            payeeName: "Karim",
+            instrument: sampleRequest.instrument,
+            timeout: expect.any(Number),
+          },
+        },
+      ],
+      {
+        total: { label: "Total", amount: { value: "5.00", currency: "USD" } },
+      },
+    );
+    expect(complete).toHaveBeenCalledExactlyOnceWith("success");
+    expect(confirmation).toEqual({
+      requested: sampleRequest,
+      assertion: {
+        clientDataJSON: new Uint8Array([1]),
+        authenticatorData: new Uint8Array([2]),
+        signature: new Uint8Array([3]),
+      },
+      browserBoundSignature: null,
+    });
+  });
+
+  it("keeps the browser's own signature when there is one", async () => {
+    dialogReturning({
+      payment: { browserBoundSignature: { signature: bytes(1, 2, 3) } },
+    });
+    expect(await openDialog(sampleRequest, "AQID")).toMatchObject({
+      browserBoundSignature: "AQID",
+    });
+  });
+
+  it("passes on that the dialog was closed", async () => {
+    const closed = new DOMException("Closed", "NotAllowedError");
+    const { complete } = dialogReturning({}, closed);
+    await expect(openDialog(sampleRequest, "AQID")).rejects.toBe(closed);
+    expect(complete).not.toHaveBeenCalled();
   });
 });

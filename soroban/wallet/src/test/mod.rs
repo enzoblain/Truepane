@@ -5,8 +5,10 @@ mod authorization;
 mod chromium;
 mod contacts;
 mod dialog;
+mod events;
 mod recovery;
 mod setup;
+mod storage;
 
 extern crate std;
 

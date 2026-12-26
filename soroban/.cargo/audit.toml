@@ -1,0 +1,5 @@
+# Read by `cargo audit`, here and in CI. These two are used only by the contract
+# tests, and soroban-sdk accepts no patched version: see "Dependency advisories"
+# in soroban/README.md. Remove each one as soon as an update allows it.
+[advisories]
+ignore = ["RUSTSEC-2026-0387", "RUSTSEC-2026-0620"]

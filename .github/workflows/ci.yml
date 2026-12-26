@@ -101,6 +101,45 @@ jobs:
           done < "$files"
           exit "$failed"
 
+  # Known vulnerabilities in the dependencies. A job of its own: an advisory
+  # published today fails it on an unchanged branch, and the other jobs still
+  # give their results.
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_AUDIT_VERSION: 0.23.0
+      # SHA-256 of the linux x86_64 archive, copied from the release when the
+      # version was pinned. Update both values together.
+      CARGO_AUDIT_SHA256: 4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811
+      FAILED: "reported a vulnerability or could not run: the reason is in the log of this step. An advisory can be newer than this change. Update the dependency in a pull request of its own: docs/agents/hygiene.md, Dependencies are current."
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Audit the web app
+        run: npm --prefix web audit || { echo "::error file=web/package-lock.json::npm audit $FAILED"; exit 1; }
+      # Each audit runs even if another one failed, to report everything at once.
+      - name: Audit the replay script
+        if: ${{ !cancelled() }}
+        run: npm --prefix scripts audit || { echo "::error file=scripts/package-lock.json::npm audit $FAILED"; exit 1; }
+      - name: Install cargo-audit
+        if: ${{ !cancelled() }}
+        run: |
+          archive="cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}.tgz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v${CARGO_AUDIT_VERSION}/$archive"
+          echo "$CARGO_AUDIT_SHA256  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" --strip-components=1
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # soroban/.cargo/audit.toml lists the two accepted advisories.
+      - name: Audit the contracts
+        if: ${{ !cancelled() }}
+        working-directory: soroban
+        run: cargo-audit audit || { echo "::error file=soroban/Cargo.lock::cargo audit $FAILED"; exit 1; }
+
   # Web app: static checks, unit tests and production build.
   web:
     runs-on: ubuntu-latest
@@ -205,14 +244,17 @@ jobs:
   # cancelled; skipped jobs (unchanged components, pr-title on push) pass.
   ci:
     if: always()
-    needs: [pr-title, secrets, file-size, web, scripts, soroban]  # add every component job
+    needs: [pr-title, secrets, file-size, audit, web, scripts, soroban]  # add every component job
     runs-on: ubuntu-latest
     steps:
       - name: Check every job passed or was skipped
         env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "$RESULTS"
-          if printf '%s' "$RESULTS" | grep -qE '"(failure|cancelled)"'; then
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          # Named, so that a new advisory is not mistaken for a broken build.
+          failed=$(jq -r '[to_entries[] | select(.value.result | IN("failure", "cancelled")) | .key] | join(", ")' <<< "$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::These jobs failed or were cancelled: $failed."
             exit 1
           fi

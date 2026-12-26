@@ -4,7 +4,7 @@ extern crate std;
 
 use p256::ecdsa::{signature::Signer, SigningKey};
 use soroban_sdk::{
-    testutils::Address as _,
+    testutils::{storage::Instance as _, Address as _},
     token::{StellarAssetClient, TokenClient},
     vec,
     xdr::{
@@ -74,8 +74,12 @@ fn sign(env: &Env, key: &SigningKey, rp_id: &str, flags: u8, text: &str) -> Sign
 /// Runs `__check_auth` alone. `Err(None)` is a refusal by the host, such as a
 /// signature that is not valid.
 fn check(env: &Env, signature: Signature) -> Result<(), Option<Error>> {
+    check_for(env, &create(env), signature)
+}
+
+fn check_for(env: &Env, account: &Address, signature: Signature) -> Result<(), Option<Error>> {
     env.try_invoke_contract_check_auth::<Error>(
-        &create(env),
+        account,
         &BytesN::from_array(env, &PAYLOAD),
         signature.into_val(env),
         &vec![env],
@@ -111,6 +115,19 @@ fn accepts_an_ordinary_prompt() {
         r#","crossOrigin":false,"other":"kept for later"}"#,
     );
     assert_eq!(check_text(&more), Ok(()));
+}
+
+#[test]
+fn an_approved_call_keeps_the_account_for_90_days() {
+    const DAY_IN_LEDGERS: u32 = 17_280;
+    let env = Env::default();
+    let account = create(&env);
+    let lifetime = || env.as_contract(&account, || env.storage().instance().get_ttl());
+    assert!(lifetime() < 30 * DAY_IN_LEDGERS);
+    let text = honest(&PAYLOAD);
+    let signature = sign(&env, &key(7), "localhost", PRESENT_AND_VERIFIED, &text);
+    assert_eq!(check_for(&env, &account, signature), Ok(()));
+    assert_eq!(lifetime(), 90 * DAY_IN_LEDGERS);
 }
 
 #[test]

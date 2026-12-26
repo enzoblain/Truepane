@@ -109,8 +109,8 @@ export function forgetWallet(saved: SavedWallet): void {
 
 /**
  * Adds a transaction, or replaces the one with the same hash, newest first. Only
- * a new one makes room: a result just found must stay to be announced. One whose
- * result is unknown is never dropped.
+ * a new one makes room, so a result just found stays until the next new one:
+ * long enough to be announced. One whose result is unknown is never dropped.
  */
 export function addActivity(saved: SavedWallet, activity: Activity): void {
   if (saved.activity.some(({ hash }) => hash === activity.hash)) {
