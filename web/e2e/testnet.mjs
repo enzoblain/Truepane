@@ -274,7 +274,7 @@ async function run(inPage, answerDialogs) {
   // startup, then reload the page. Wait for that to be over.
   const reachable = () =>
     inPage(
-      `fetch("${RPC}", { method: "POST", headers: { "content-type": "application/json" }, body: '{"jsonrpc":"2.0","id":1,"method":"getHealth"}', signal: AbortSignal.timeout(2000) }).then((r) => r.ok)`,
+      `fetch("${RPC_URL}", { method: "POST", headers: { "content-type": "application/json" }, body: '{"jsonrpc":"2.0","id":1,"method":"getHealth"}', signal: AbortSignal.timeout(2000) }).then((r) => r.ok)`,
     );
   await until("testnet from the browser", reachable);
   await sleep(2000);
