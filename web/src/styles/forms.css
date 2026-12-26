@@ -82,7 +82,8 @@ input.address {
   font-family: var(--mono);
 }
 
-[aria-invalid="true"] {
+/* As specific as the border of the fields above, so that it wins over it. */
+:is(input, select)[aria-invalid="true"] {
   border-color: var(--error);
 }
 
