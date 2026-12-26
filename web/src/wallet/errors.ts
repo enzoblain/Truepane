@@ -1,6 +1,7 @@
 import {
   contractErrorCodes,
   WALLET_ERRORS,
+  walletErrorCode,
 } from "../shared/contract-errors.mjs";
 
 /** Errors of Stellar's own token contract that a payment can meet. */
@@ -71,15 +72,11 @@ export function wasNotTaken(error: unknown): boolean {
   );
 }
 
-/**
- * Finds the contract error in the text of a simulation or of diagnostic events.
- * The wallet's own code wins over the `Auth` error that the token reports next.
- */
+/** Finds the contract error in the text of a simulation or of events. */
 export function findContractError(text: string): ContractError | null {
   const codes = contractErrorCodes(text);
-  for (const names of [WALLET_ERRORS, TOKEN_ERRORS]) {
-    const code = codes.find((candidate) => names[candidate]);
-    if (code !== undefined) return { code, name: names[code] ?? "" };
-  }
-  return null;
+  const code =
+    walletErrorCode(codes) ?? codes.find((other) => TOKEN_ERRORS[other]);
+  if (code === undefined) return null;
+  return { code, name: WALLET_ERRORS[code] ?? TOKEN_ERRORS[code] ?? "" };
 }

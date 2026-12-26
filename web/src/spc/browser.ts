@@ -4,8 +4,11 @@ import { fromBase64Url, toBase64Url, toBytes } from "./encoding";
 import type { Assertion } from "./verify";
 
 const METHOD = "secure-payment-confirmation";
-/** Shorter than the five minutes an authorization lives. */
-const TIMEOUT_MS = 3 * 60 * 1000;
+/**
+ * How long a browser prompt waits for the person. Shorter than the five minutes
+ * an authorization lives.
+ */
+export const PROMPT_TIMEOUT_MS = 3 * 60 * 1000;
 const ES256 = -7;
 
 // Secure Payment Confirmation is missing from TypeScript's DOM types.
@@ -134,7 +137,7 @@ export async function createPasskey(
         residentKey: "required",
         userVerification: "required",
       },
-      timeout: TIMEOUT_MS,
+      timeout: PROMPT_TIMEOUT_MS,
       extensions,
     },
   })) as PublicKeyCredential | null;
@@ -177,7 +180,7 @@ export async function openDialog(
           rpId: requested.rpId,
           payeeName: requested.payeeName,
           instrument: requested.instrument,
-          timeout: TIMEOUT_MS,
+          timeout: PROMPT_TIMEOUT_MS,
         },
       },
     ],

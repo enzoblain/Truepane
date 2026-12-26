@@ -16,7 +16,10 @@ import { openPrompt, openStranger, refill, setUp } from "./plain";
 import type { Demo } from "./store";
 
 /** Only the browser and testnet are fake. */
-const spc = vi.hoisted(() => ({ createPasskey: vi.fn() }));
+const spc = vi.hoisted(() => ({
+  createPasskey: vi.fn(),
+  PROMPT_TIMEOUT_MS: 180_000,
+}));
 const chain = vi.hoisted(() => ({
   balance: vi.fn(),
   codeExists: vi.fn(),
@@ -231,7 +234,7 @@ it("asks the ordinary passkey for a verified signature of the challenge", async 
       rpId: "w.example",
       allowCredentials: [{ type: "public-key", id: new Uint8Array([1, 2, 3]) }],
       userVerification: "required",
-      timeout: expect.any(Number),
+      timeout: spc.PROMPT_TIMEOUT_MS,
     },
   });
 
