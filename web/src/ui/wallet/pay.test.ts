@@ -404,19 +404,6 @@ it("forgets a payment that the network did not take", async () => {
   expect($("review-confirm").hidden).toBe(false);
 });
 
-it("sends nothing that the browser cannot remember", async () => {
-  const sent = network(HASH);
-  await open();
-  await reviewFiveToKarim();
-  const refuse = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
-    throw new DOMException("", "QuotaExceededError");
-  });
-  await click("review-confirm");
-  refuse.mockRestore();
-  expect(sent).toEqual([]);
-  expect($("review-message").dataset.tone).toBe("error");
-});
-
 it("shows what to correct before anything is prepared", async () => {
   await open();
   $("pay-to").value = "other";

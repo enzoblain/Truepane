@@ -307,6 +307,24 @@ it("keeps no trace of a payment that only one of its two lists could store", asy
   expect($("results-section").hidden).toBe(true);
 });
 
+it.each(["truepane", "plain"])(
+  "says so when the key that pays the fees is damaged: %s",
+  async (account) => {
+    const key = "truepane.wallet.v1";
+    const saved = JSON.parse(localStorage.getItem(key) ?? "");
+    localStorage.setItem(key, JSON.stringify({ ...saved, payerSecret: "S" }));
+    await open();
+    await click(`${account}-pay`);
+    await click(`${account}-pay`);
+    expect($(`${account}-message`).dataset.tone).toBe("error");
+    expect($(`${account}-message`).textContent).toContain(
+      "Something went wrong in this page",
+    );
+    expect(spc.openDialog).not.toHaveBeenCalled();
+    expect(plain.openPrompt).not.toHaveBeenCalled();
+  },
+);
+
 it("forgets a payment that the network did not take", async () => {
   authorization.submitCall.mockImplementation(
     async (_call, _assertion, _payer, beforeSend) => {

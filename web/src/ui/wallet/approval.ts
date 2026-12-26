@@ -102,6 +102,8 @@ async function openReview(
     record: (activity) => {
       addActivity(own, activity);
       const problem = saveWallet(own);
+      // It will not be sent, so nothing may take it for a payment on its way.
+      if (problem) forgetActivity(own, activity.hash);
       renderActivity(session);
       if (problem) throw new WalletError({ kind: problem });
     },
