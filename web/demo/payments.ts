@@ -15,6 +15,7 @@ import {
 } from "../src/wallet/authorization";
 import { type Failure, WalletError, wasNotTaken } from "../src/wallet/errors";
 import { checkPayee } from "../src/wallet/payee";
+import { whileNoOtherTabPays } from "../src/wallet/payment-lock";
 import { aboutToSend, paymentKey, sameUnknown } from "../src/wallet/sent";
 import { refreshBalances, renderAccounts } from "./accounts";
 import { lie, shownLines } from "./attack";
@@ -22,15 +23,22 @@ import { exclusively, payButton, payMessage } from "./controls";
 import { sendWithoutSimulation } from "./force";
 import { renderMode } from "./mode";
 import { openPrompt, openStranger } from "./plain";
-import { forgetResult, recordResult, settleResults } from "./results";
+import {
+  forgetResult,
+  recordResult,
+  refuseSentElsewhere,
+  sentFrom,
+  settleResults,
+} from "./results";
 import { ACCOUNTS, type Account, type DemoSession } from "./session";
 import type { Result } from "./store";
 import {
   cancelledText,
   paidText,
+  pendingText,
   readyText,
   resultLabel,
-  sayFailure,
+  sayPaymentFailure,
 } from "./texts";
 
 const PAY = "Pay 5.00 USD to Karim";
@@ -47,6 +55,13 @@ const OPEN = {
  */
 const LIE_CODE = 147;
 
+/** A payment ready to sign. */
+interface Prepared {
+  call: PreparedCall;
+  /** Browser time when its preparation started, in milliseconds. */
+  since: number;
+}
+
 /** Whether this payment is the one whose dialog lies. */
 const isLie = (account: Account, { mode }: DemoSession) =>
   account === "truepane" && mode === "lying-dialog";
@@ -61,18 +76,13 @@ async function prepare(
   account: Account,
   session: DemoSession,
 ): Promise<PreparedCall | null> {
-  const { demo } = session;
   const { paid, shown } = session.plan();
-  const mine = demo.results.filter((result) => result.account === account);
-  if (sameUnknown(mine, paymentKey(paid))) return null;
+  if (sameUnknown(sentFrom(session, account), paymentKey(paid))) return null;
   await refreshBalances(session);
   const { state } = session;
   if (account === "plain") {
-    if (!demo.plain) throw new Error("The ordinary account does not exist");
-    return prepareCall(
-      { id: demo.plain, contacts: [], site: state.site },
-      paid,
-    );
+    const id = session.addressOf("plain");
+    return prepareCall({ id, contacts: [], site: state.site }, paid);
   }
   checkPayee(shown.to, state);
   const call = await prepareCall(state, paid);
@@ -81,23 +91,35 @@ async function prepare(
     : call;
 }
 
-/** Signs in the browser, then sends. Returns the hash if it was accepted. */
+/**
+ * Signs in the browser, then sends. Runs while no other tab pays.
+ *
+ * @returns the hash if it was accepted
+ */
 async function signAndSend(
   account: Account,
-  call: PreparedCall,
+  { call, since }: Prepared,
   session: DemoSession,
-  beforeSend: (hash: string) => void,
+  record: (hash: string) => void,
 ): Promise<string> {
   const { own, demo } = session;
   const payer = Keypair.fromSecret(own.payerSecret);
   const { requested } = call;
+  const refuseTwin = () =>
+    refuseSentElsewhere(session, account, paymentKey(call.call), since);
   session.refuseReplaced();
+  refuseTwin();
   const assertion =
     account === "plain"
       ? await openPrompt(requested.challenge, demo.credential?.id ?? "")
       : (await openDialog(requested, own.credential.id)).assertion;
   payButton(account).textContent = "Sending…";
   say(payMessage(account), "Sending it to testnet, about five seconds…");
+  const beforeSend = (hash: string) => {
+    // The last moment before sending: another tab may have been faster.
+    refuseTwin();
+    record(hash);
+  };
   return isLie(account, session)
     ? sendWithoutSimulation(own.wallet, call, assertion, payer, beforeSend)
     : submitCall(call, assertion, payer, beforeSend);
@@ -135,7 +157,7 @@ function sayRefusal(
 /** Sends a prepared payment and says what became of it. */
 async function pay(
   account: Account,
-  call: PreparedCall,
+  prepared: Prepared,
   session: DemoSession,
 ): Promise<void> {
   const message = payMessage(account);
@@ -156,14 +178,17 @@ async function pay(
   };
   say(message, "");
   try {
-    const hash = await signAndSend(account, call, session, (hash) => {
+    const record = (hash: string) => {
       // First, so that a result which could not be stored is forgotten below.
       sent = {
         account,
-        ...aboutToSend(resultLabel(account, mode), hash, call),
+        ...aboutToSend(resultLabel(account, mode), hash, prepared.call),
       };
       recordResult(session, sent);
-    });
+    };
+    const hash = await whileNoOtherTabPays(session.addressOf(account), () =>
+      signAndSend(account, prepared, session, record),
+    );
     conclude("done");
     say(
       message,
@@ -184,7 +209,7 @@ async function pay(
       conclude("refused", sayRefusal(account, refusal, text, session));
       return;
     }
-    sayFailure(message, error);
+    sayPaymentFailure(account, error);
     if (!sent) return;
     const { hash } = sent as Result;
     if (wasNotTaken(error)) {
@@ -205,10 +230,11 @@ export interface Payments {
 /** Connects the payment button of each account. */
 export function createPayments(session: DemoSession): Payments {
   /** What each account is ready to sign. */
-  const prepared: Partial<Record<Account, PreparedCall>> = {};
+  const ready: Partial<Record<Account, Prepared>> = {};
 
   const prepareFor = async (account: Account) => {
     const message = payMessage(account);
+    const since = Date.now();
     say(message, "");
     try {
       session.refuseReplaced();
@@ -221,34 +247,30 @@ export function createPayments(session: DemoSession): Payments {
       }
       const call = await prepare(account, session);
       if (!call) {
-        say(
-          message,
-          "The same payment was just sent and may still arrive. Wait a few minutes, then try again. Nothing new was sent.",
-          "error",
-        );
+        say(message, pendingText(account), "error");
         return;
       }
-      prepared[account] = call;
+      ready[account] = { call, since };
       payButton(account).textContent = OPEN[account];
       say(message, readyText(account, session.mode));
     } catch (error) {
-      sayFailure(message, error);
+      sayPaymentFailure(account, error);
     }
   };
 
   const onPay = (account: Account) => {
     const button = payButton(account);
-    const call = prepared[account];
-    if (!call || !isFresh(call)) {
+    const prepared = ready[account];
+    if (!prepared || !isFresh(prepared.call)) {
       exclusively(button, "Checking…", () => prepareFor(account));
       return;
     }
     exclusively(button, "Waiting for the browser…", async () => {
       try {
-        await pay(account, call, session);
+        await pay(account, prepared, session);
       } finally {
         // An approval serves once: the next payment is prepared again.
-        delete prepared[account];
+        delete ready[account];
         button.textContent = PAY;
       }
       // The payment is over: a failed read only leaves the old balances.
@@ -263,7 +285,7 @@ export function createPayments(session: DemoSession): Payments {
   return {
     reset: () => {
       for (const account of ACCOUNTS) {
-        delete prepared[account];
+        delete ready[account];
         payButton(account).textContent = PAY;
         say(payMessage(account), "");
       }

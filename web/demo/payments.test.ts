@@ -265,25 +265,28 @@ it("does not prepare a payment that another tab just sent", async () => {
   expect($("truepane-message").textContent).toContain("may still arrive");
 });
 
-it("sends nothing that the browser cannot remember", async () => {
-  const sent = vi.fn();
-  authorization.submitCall.mockImplementation(
-    async (_call, _assertion, _payer, beforeSend) => {
-      beforeSend(HASH);
-      sent();
-      return HASH;
-    },
-  );
-  await open();
-  await click("truepane-pay");
-  const refuse = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
-    throw new DOMException("", "QuotaExceededError");
-  });
-  await click("truepane-pay");
-  refuse.mockRestore();
-  expect(sent).not.toHaveBeenCalled();
-  expect($("truepane-message").dataset.tone).toBe("error");
-});
+it.each(["truepane", "plain"])(
+  "sends nothing that the browser cannot remember: %s",
+  async (account) => {
+    const sent = vi.fn();
+    authorization.submitCall.mockImplementation(
+      async (_call, _assertion, _payer, beforeSend) => {
+        beforeSend(HASH);
+        sent();
+        return HASH;
+      },
+    );
+    await open();
+    await click(`${account}-pay`);
+    const refuse = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("", "QuotaExceededError");
+    });
+    await click(`${account}-pay`);
+    refuse.mockRestore();
+    expect(sent).not.toHaveBeenCalled();
+    expect($(`${account}-message`).dataset.tone).toBe("error");
+  },
+);
 
 it("forgets a payment that the network did not take", async () => {
   authorization.submitCall.mockImplementation(
@@ -311,4 +314,53 @@ it("says to refill an account that is too poor", async () => {
   await click("plain-pay");
   expect($("plain-message").textContent).toContain("Refill it below");
   expect($("plain-pay").textContent).toBe("Pay 5.00 USD to Karim");
+});
+
+it("forgets what was prepared when the mode changes", async () => {
+  await open();
+  await click("truepane-pay");
+  await choose("lying-dialog");
+  await click("truepane-pay");
+  // This click prepares the payment of the new mode, and opens nothing.
+  expect(spc.openDialog).not.toHaveBeenCalled();
+  expect(authorization.prepareCall.mock.lastCall?.[1].to).toBe(STRANGER);
+});
+
+it("waits for a contact about to be shown by name", async () => {
+  await open();
+  const wallet = await chain.readWallet();
+  chain.readWallet.mockResolvedValue({
+    ...wallet,
+    contacts: [
+      { name: "Karim", address: KARIM, activeAt: wallet.ledgerTime + 30 },
+    ],
+  });
+  await click("truepane-pay");
+  expect(authorization.prepareCall).not.toHaveBeenCalled();
+  expect($("truepane-message").textContent).toContain("Karim is a new contact");
+});
+
+it("records a payment that the network refused without a reason", async () => {
+  authorization.submitCall.mockImplementation(
+    async (_call, _assertion, _payer, beforeSend) => {
+      beforeSend(HASH);
+      throw await failure({ kind: "failed", hash: HASH });
+    },
+  );
+  await open();
+  await click("truepane-pay");
+  await click("truepane-pay");
+  expect(loadDemo(WALLET).results).toMatchObject([
+    { hash: HASH, result: "refused" },
+  ]);
+  expect($("truepane-message").querySelector("a")?.href).toContain(HASH);
+});
+
+it("reads the balances again after a payment", async () => {
+  await open();
+  await click("plain-pay");
+  expect($("plain-balance").textContent).toBe("1000.00 USD");
+  chain.balance.mockResolvedValue(9_950_000_000n);
+  await click("plain-pay");
+  expect($("plain-balance").textContent).toBe("995.00 USD");
 });

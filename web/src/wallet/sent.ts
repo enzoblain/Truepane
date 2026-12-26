@@ -96,28 +96,31 @@ export interface SentBefore {
 }
 
 /**
- * Looks for the same payment before it is asked for again. One too old to be
- * looked up is reported once, then allowed.
+ * Looks for the same payment before it is asked for again. One that arrived
+ * without the person being told, or too old to be looked up, is reported once,
+ * then allowed.
  *
+ * @param untold finds the payments that arrived without the person being told
  * @param settleAll looks up what is unknown and saves the results
  */
 export async function sentBefore(
   saved: SavedWallet,
   key: string | undefined,
+  untold: (activity: readonly Activity[]) => Activity[],
   settleAll: () => Promise<unknown>,
 ): Promise<SentBefore | null> {
+  if (key === undefined) return null;
   syncActivity(saved);
-  const before = sameUnknown(saved.activity, key);
-  if (before) {
+  if (sameUnknown(saved.activity, key)) {
     await settleAll();
-    syncActivity(saved);
-    const sent = saved.activity.find(({ hash }) => hash === before.hash);
-    if (sent?.result === "unknown") return { reason: "pending", sent };
-    if (sent?.result === "done") return { reason: "arrived", sent };
+    const pending = sameUnknown(saved.activity, key);
+    if (pending) return { reason: "pending", sent: pending };
   }
+  const arrived = untold(saved.activity).find(({ payment }) => payment === key);
+  if (arrived) return { reason: "arrived", sent: arrived };
   const lost = saved.activity.filter(
     ({ result, payment, warned }) =>
-      key !== undefined && result === "lost" && payment === key && !warned,
+      result === "lost" && payment === key && !warned,
   );
   if (!lost[0]) return null;
   for (const sent of lost) addActivity(saved, { ...sent, warned: true });
@@ -131,17 +134,17 @@ export async function sentBefore(
  * Refuses a payment that another tab sent while this one was reviewing it. It
  * asks nothing to testnet, so it can run right before the dialog opens.
  *
+ * @param activity what this browser sent, just read from its storage
  * @param since browser time when the review started, in milliseconds
  * @throws WalletError when the same payment may still arrive, or did
  */
 export function refuseTwin(
-  saved: SavedWallet,
+  activity: readonly Activity[],
   key: string | undefined,
   since: number,
 ): void {
   if (key === undefined) return;
-  syncActivity(saved);
-  const twin = saved.activity.find(
+  const twin = activity.find(
     ({ payment, result, at }) =>
       payment === key &&
       (result === "unknown" || (result === "done" && Date.parse(at) >= since)),

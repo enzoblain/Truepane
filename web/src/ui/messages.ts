@@ -78,6 +78,8 @@ export function failureText(failure: Failure): string {
       return "Another tab removed this wallet from the browser, or stored another one. This page changed nothing there: reload it to go on.";
     case "already-sent":
       return `This same payment was sent at ${new Date(failure.at).toLocaleTimeString()}, probably from another tab. Nothing was sent from here. Close this review and check the list of transactions.`;
+    case "payment-in-progress":
+      return "A payment is already open in another tab. Nothing was sent from here. Finish or cancel it there, then try again.";
     case "contact-too-new":
       return `${failure.name} is a new contact, and the wallet is about to know this name. Wait until the contact is active, then pay. Nothing was sent.`;
     case "payer-missing":

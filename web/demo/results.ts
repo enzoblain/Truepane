@@ -3,9 +3,14 @@ import { find } from "../src/ui/dom";
 import { transactionRow, UNSETTLED } from "../src/ui/transactions";
 import { lookUp } from "../src/wallet/chain";
 import { WalletError } from "../src/wallet/errors";
-import { settle } from "../src/wallet/sent";
-import { addActivity, saveWallet, syncActivity } from "../src/wallet/store";
-import type { DemoSession } from "./session";
+import { refuseTwin, settle } from "../src/wallet/sent";
+import {
+  type Activity,
+  addActivity,
+  saveWallet,
+  syncActivity,
+} from "../src/wallet/store";
+import type { Account, DemoSession } from "./session";
 import { addResult, type Result, saveDemo, syncResults } from "./store";
 
 const OUTCOMES = {
@@ -29,6 +34,25 @@ export function renderResults({ demo: { results } }: DemoSession): void {
   );
 }
 
+/**
+ * Gives the results known here to the wallet's copies. One left unknown would
+ * stop the same payment once the demo's own entry is gone from its list.
+ */
+function settleCopies({ own, demo }: DemoSession): void {
+  syncActivity(own);
+  const known = new Map(demo.results.map(({ hash, result }) => [hash, result]));
+  const stale = own.activity.filter(
+    ({ hash, result }) =>
+      result === "unknown" && (known.get(hash) ?? "unknown") !== "unknown",
+  );
+  if (stale.length === 0) return;
+  for (const sent of stale) {
+    addActivity(own, { ...sent, result: known.get(sent.hash) ?? sent.result });
+  }
+  // Not saved, a copy is only settled again next time.
+  saveWallet(own);
+}
+
 /** Looks up the payments whose result this browser never read. */
 export async function settleResults(session: DemoSession): Promise<void> {
   const { own, demo } = session;
@@ -38,7 +62,41 @@ export async function settleResults(session: DemoSession): Promise<void> {
   for (const result of settled) addResult(demo, result as Result);
   // Not saved, a result is only looked up again next time.
   saveDemo(own, demo);
+  settleCopies(session);
   renderResults(session);
+}
+
+/**
+ * Reads again what this browser sent from an account, in any tab. The wallet
+ * page keeps its own payments in the wallet's list, next to a copy of the
+ * demo's.
+ */
+export function sentFrom(
+  { own, demo }: DemoSession,
+  account: Account,
+): Activity[] {
+  syncResults(own, demo);
+  const mine = demo.results.filter((result) => result.account === account);
+  if (account === "plain") return mine;
+  syncActivity(own);
+  return [...mine, ...own.activity];
+}
+
+/**
+ * Refuses a payment that another tab sent since it was prepared here.
+ *
+ * @param since browser time when its preparation started, in milliseconds
+ * @throws WalletError when the same payment may still arrive, or did
+ */
+export function refuseSentElsewhere(
+  session: DemoSession,
+  account: Account,
+  payment: string | undefined,
+  since: number,
+): void {
+  const sent = sentFrom(session, account);
+  renderResults(session);
+  refuseTwin(sent, payment, since);
 }
 
 /**

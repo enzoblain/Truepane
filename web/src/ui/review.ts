@@ -14,6 +14,7 @@ import type { OwnerCall } from "../wallet/calls";
 import { readWallet, type WalletState } from "../wallet/chain";
 import type { DialogLines } from "../wallet/display";
 import { WalletError, wasNotTaken } from "../wallet/errors";
+import { whileNoOtherTabPays } from "../wallet/payment-lock";
 import { aboutToSend } from "../wallet/sent";
 import type { Activity } from "../wallet/store";
 import { create, find, say, whileBusy } from "./dom";
@@ -140,8 +141,7 @@ async function approve(current: Approval, call: PreparedCall): Promise<void> {
     const conclude = (result: Activity["result"]) => {
       if (sent) current.record({ ...sent, result });
     };
-    say(message, "");
-    try {
+    const askAndSend = async () => {
       current.refuseTwin();
       const { assertion } = await openDialog(
         call.requested,
@@ -149,11 +149,19 @@ async function approve(current: Approval, call: PreparedCall): Promise<void> {
       );
       confirmButton.textContent = "Sending…";
       say(message, "Approved. Sending it to testnet, about five seconds…");
-      const hash = await submitCall(call, assertion, current.payer, (hash) => {
+      return submitCall(call, assertion, current.payer, (hash) => {
         const activity = aboutToSend(current.label, hash, call);
         current.record(activity);
         sent = activity;
       });
+    };
+    say(message, "");
+    try {
+      // Only payments wait for each other: a dialog left open in another tab
+      // must not stop someone from cancelling a recovery.
+      const hash = await (call.call.kind === "pay"
+        ? whileNoOtherTabPays(current.walletId, askAndSend)
+        : askAndSend());
       say(message, current.success, "success");
       appendLink(message, hash);
       conclude("done");

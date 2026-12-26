@@ -62,6 +62,7 @@ async function openReview(
   { onDone, payment, ...request }: Request,
   { refresh, settleSent }: Reads,
 ): Promise<void> {
+  const { awaited } = session;
   const { own } = session.page;
   if (!own) return;
   const refuseReplaced = () => {
@@ -70,13 +71,27 @@ async function openReview(
     }
   };
   refuseReplaced();
-  const before = await sentBefore(own, payment, settleSent);
+  const before = await sentBefore(
+    own,
+    payment,
+    (activity) => awaited.arrived(activity),
+    settleSent,
+  );
   if (before) {
     renderActivity(session);
     say(message, sentBeforeText(before), "error");
+    if (before.reason === "arrived") {
+      awaited.told(before.sent);
+      // The form must not offer it again.
+      onDone?.();
+    }
     return;
   }
   const started = Date.now();
+  const refuseSent = () => {
+    syncActivity(own);
+    refuseTwin(own.activity, payment, started);
+  };
   await review({
     ...request,
     walletId: own.wallet,
@@ -84,13 +99,15 @@ async function openReview(
     credentialId: own.credential.id,
     refuseTwin: () => {
       refuseReplaced();
-      refuseTwin(own, payment, started);
+      refuseSent();
     },
     record: (activity) => {
       // The last moment before sending: another tab may have been faster.
-      if (activity.result === "unknown") refuseTwin(own, payment, started);
-      syncActivity(own);
+      if (activity.result === "unknown") refuseSent();
+      else syncActivity(own);
       addActivity(own, activity);
+      // The review says how it ended.
+      if (activity.result !== "unknown") awaited.told(activity);
       const problem = saveWallet(own);
       renderActivity(session);
       if (activity.result === "unknown") {

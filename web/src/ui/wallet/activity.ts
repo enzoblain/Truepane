@@ -18,36 +18,47 @@ const OUTCOMES = {
 };
 
 /** Lists the transactions sent from this browser. */
-export function renderActivity({ page: { own } }: WalletSession): void {
-  find("#activity-section").hidden = !own || own.activity.length === 0;
+export function renderActivity({
+  page: { own },
+  awaited,
+}: WalletSession): void {
+  const activity = own?.activity ?? [];
+  find("#activity-section").hidden = activity.length === 0;
   find("#activity").replaceChildren(
-    ...(own?.activity ?? []).map((sent) =>
-      transactionRow(sent, OUTCOMES[sent.result]),
-    ),
+    ...activity.map((sent) => transactionRow(sent, OUTCOMES[sent.result])),
   );
+  awaited.update(activity);
+}
+
+/** Looks up the transactions whose result is unknown, and lists what it finds. */
+export async function settleActivity(session: WalletSession): Promise<void> {
+  const { own } = session.page;
+  if (!own || !session.state) return;
+  syncActivity(own);
+  // Also what another tab sent and this one has not shown yet.
+  session.awaited.update(own.activity);
+  const settled = await settle(own.activity, lookUp);
+  // Again, or what another tab sent during the lookup would be erased.
+  syncActivity(own);
+  for (const activity of settled) addActivity(own, activity);
+  if (settled.length > 0) saveWallet(own);
+  renderActivity(session);
 }
 
 /**
- * Looks up the transactions whose result is unknown.
+ * Says which payments arrived, whichever tab found out.
  *
- * @param onArrived receives each payment found to have arrived
+ * @param sayArrived receives them all at once
  */
-export async function settleActivity(
-  session: WalletSession,
-  onArrived: (payment: Activity) => void,
-): Promise<void> {
-  const { own } = session.page;
+export function announceArrived(
+  { page: { own }, state, awaited }: WalletSession,
+  sayArrived: (payments: readonly Activity[]) => void,
+): void {
   // Before the first read, the form does not hold its draft yet, and a payment
   // that arrived could not be removed from it.
-  if (!own || !session.state) return;
-  syncActivity(own);
-  const settled = await settle(own.activity, lookUp);
-  if (settled.length === 0) return;
-  syncActivity(own);
-  for (const activity of settled) addActivity(own, activity);
-  saveWallet(own);
-  renderActivity(session);
-  for (const activity of settled) {
-    if (activity.result === "done" && activity.payment) onArrived(activity);
-  }
+  if (!own || !state) return;
+  const arrived = awaited.arrived(own.activity);
+  if (arrived.length === 0) return;
+  sayArrived(arrived);
+  for (const payment of arrived) awaited.told(payment);
 }

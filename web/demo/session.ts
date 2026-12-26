@@ -10,7 +10,7 @@ export type Account = Result["account"];
 export const ACCOUNTS = ["truepane", "plain"] as const;
 
 /** A finished wallet, with its example payee. */
-export type DemoWallet = SavedWallet & { wallet: string; karim: string };
+type DemoWallet = SavedWallet & { wallet: string; karim: string };
 
 /** One demo. Its page starts healthy each time it opens. */
 export class DemoSession {
@@ -39,6 +39,14 @@ export class DemoSession {
     const token = this.state.tokens.find(({ currency }) => currency === "USD");
     if (!token) throw new Error("This wallet has no test USD");
     return token;
+  }
+
+  /** Address of the contract that pays from this account. */
+  addressOf(account: Account): string {
+    if (account === "truepane") return this.own.wallet;
+    if (!this.demo.plain)
+      throw new Error("The ordinary account does not exist");
+    return this.demo.plain;
   }
 
   /** The payment that a healthy page asks for: the one the page says. */

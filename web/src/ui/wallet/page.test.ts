@@ -131,3 +131,26 @@ it("keeps the last values when a read fails, then reads again", async () => {
   // The button that had the focus is gone.
   expect(document.activeElement).toBe($("wallet-title"));
 });
+
+it("looks up what was sent once the person reads again", async () => {
+  chain.readWallet.mockRejectedValueOnce(await failure({ kind: "network" }));
+  chain.lookUp.mockResolvedValue({
+    status: "SUCCESS",
+    latestLedger: 1,
+    oldestLedger: 1,
+  });
+  await open([toKarim("unknown")]);
+  expect(loadWallet()?.activity[0]?.result).toBe("unknown");
+  await click("retry");
+  expect(loadWallet()?.activity[0]?.result).toBe("done");
+});
+
+it("reads nothing while its tab is hidden", async () => {
+  await open();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(chain.readWallet).toHaveBeenCalledTimes(1);
+  hidden.mockRestore();
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(chain.readWallet).toHaveBeenCalledTimes(2);
+});

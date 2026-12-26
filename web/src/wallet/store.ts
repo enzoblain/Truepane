@@ -108,15 +108,18 @@ export function forgetWallet(saved: SavedWallet): void {
 }
 
 /**
- * Adds a transaction, or replaces the one with the same hash, newest first. One
- * whose result is unknown is never dropped to make room.
+ * Adds a transaction, or replaces the one with the same hash, newest first. Only
+ * a new one makes room: a result just found must stay to be announced. One whose
+ * result is unknown is never dropped.
  */
 export function addActivity(saved: SavedWallet, activity: Activity): void {
-  const known = saved.activity.some(({ hash }) => hash === activity.hash);
-  const all = known
-    ? saved.activity.map((old) => (old.hash === activity.hash ? activity : old))
-    : [activity, ...saved.activity];
-  saved.activity = all.filter(
+  if (saved.activity.some(({ hash }) => hash === activity.hash)) {
+    saved.activity = saved.activity.map((old) =>
+      old.hash === activity.hash ? activity : old,
+    );
+    return;
+  }
+  saved.activity = [activity, ...saved.activity].filter(
     ({ result }, index) => index < MAX_ACTIVITY || result === "unknown",
   );
 }
