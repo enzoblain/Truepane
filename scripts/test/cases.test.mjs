@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { PLAIN_CODE_HASH } from "../../web/src/shared/network.mjs";
 import { authorization, challengeOf } from "../src/calls.mjs";
 import { ACCEPTED, buildCases } from "../src/cases.mjs";
 import {
@@ -76,7 +77,10 @@ test("each lie signs text for the authorization it is attached to", () => {
 });
 
 test("uses the code and the token that docs/testnet.md cites", () => {
-  assert.ok(evidence.includes(WALLET_CODE_HASH));
+  // The same lines that CI compares with the build of `soroban/`.
+  const lines = evidence.split("\n");
+  assert.ok(lines.includes(`${WALLET_CODE_HASH}  truepane_wallet.wasm`));
+  assert.ok(lines.includes(`${PLAIN_CODE_HASH}  truepane_plain.wasm`));
   assert.ok(citedContracts(evidence).includes(XLM.address));
 });
 
