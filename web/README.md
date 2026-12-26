@@ -43,13 +43,13 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 
 ## Making a payment
 
-| Step                                                          | Module                                                                                               |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Build the contract call                                       | [`calls.ts`](src/wallet/calls.ts)                                                                    |
-| Decide the lines the dialog must show, as the contract does   | [`display.ts`](src/wallet/display.ts)                                                                |
-| Simulate, set a five-minute expiration, compute the challenge | `prepareCall` in [`authorization.ts`](src/wallet/authorization.ts)                                   |
-| Show those lines, then open the browser's dialog              | [`review.ts`](src/ui/review.ts), [`browser.ts`](src/spc/browser.ts)                                  |
-| Attach the signature, simulate again and send                 | `submitCall` in [`authorization.ts`](src/wallet/authorization.ts), [`chain.ts`](src/wallet/chain.ts) |
+| Step                                                          | Module                                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Build the contract call                                       | [`calls.ts`](src/wallet/calls.ts)                                                                                  |
+| Decide the lines the dialog must show, as the contract does   | [`display.ts`](src/wallet/display.ts)                                                                              |
+| Simulate, set a five-minute expiration, compute the challenge | `prepareCall` in [`authorization.ts`](src/wallet/authorization.ts)                                                 |
+| Show those lines, then open the browser's dialog              | [`review.ts`](src/ui/review.ts), [`browser.ts`](src/spc/browser.ts)                                                |
+| Attach the signature, simulate again and send                 | `submitCall` in [`authorization.ts`](src/wallet/authorization.ts), [`transactions.ts`](src/wallet/transactions.ts) |
 
 The rules that the [replay script](../scripts/README.md) needs too are in [`src/shared/`](src/shared/): the dialog's lines and text, the contract's errors, the low `s` of a signature and the testnet settings. These modules are plain JavaScript, type-checked through their comments, and import no package at run time: the script loads them from a clean clone without installing the web app.
 

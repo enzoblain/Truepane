@@ -27,7 +27,8 @@ const chain = vi.hoisted(() => ({
   simulate: vi.fn(),
   submitContractCall: vi.fn(),
 }));
-vi.mock("./chain", () => chain);
+vi.mock("./ledger", () => chain);
+vi.mock("./transactions", () => chain);
 
 const contract = (byte: number) =>
   StrKey.encodeContract(new Uint8Array(32).fill(byte));

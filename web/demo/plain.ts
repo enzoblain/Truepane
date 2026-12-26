@@ -10,13 +10,9 @@ import {
 import { createPasskey } from "../src/spc/browser";
 import { fromBase64Url, fromHex, toBytes } from "../src/spc/encoding";
 import type { Assertion } from "../src/spc/verify";
-import {
-  balance,
-  codeExists,
-  contractExists,
-  submitContractCall,
-} from "../src/wallet/chain";
+import { balance } from "../src/wallet/chain";
 import { WalletError } from "../src/wallet/errors";
+import { codeExists, contractExists } from "../src/wallet/ledger";
 import { NETWORK_PASSPHRASE, PLAIN_CODE_HASH } from "../src/wallet/network";
 import {
   contractAddress,
@@ -26,6 +22,7 @@ import {
   STARTING_USD,
 } from "../src/wallet/setup";
 import type { SavedWallet } from "../src/wallet/store";
+import { submitContractCall } from "../src/wallet/transactions";
 import type { Demo } from "./store";
 
 const TIMEOUT_MS = 3 * 60 * 1000;

@@ -14,8 +14,9 @@ import {
   type PreparedCall,
   signedOperation,
 } from "../src/wallet/authorization";
-import { build, codeKey, loadPayer, send } from "../src/wallet/chain";
+import { codeKey } from "../src/wallet/ledger";
 import { WALLET_CODE_HASH } from "../src/wallet/network";
+import { build, loadPayer, send } from "../src/wallet/transactions";
 
 /** More than the wallet's check needs, about 5 million instructions. */
 const INSTRUCTIONS = 20_000_000;
