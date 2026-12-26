@@ -131,6 +131,6 @@ These calls were run once on testnet: see [docs/testnet.md](../docs/testnet.md#r
 
 ## Tests
 
-- `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The wallet page also runs in a simulated browser (happy-dom), with testnet and the dialog replaced, to cover second tabs, old payments and drafts. The examples are [shared with the contract](../contracts/dialog-examples.json), and the authorizations [with the replay script](../contracts/authorization-examples.json).
+- `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The start and wallet pages also run in a simulated browser (happy-dom), with testnet and the dialog replaced, to cover each screen, its errors, reloads, double clicks, second tabs and old payments. The examples are [shared with the contract](../contracts/dialog-examples.json), and the authorizations [with the replay script](../contracts/authorization-examples.json).
 - The demo page is tested the same way, together with its isolation from the wallet.
 - [`e2e/testnet.mjs`](e2e/testnet.mjs) drives a local copy of the pages on testnet, the demo included, with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.
