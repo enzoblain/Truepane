@@ -288,6 +288,25 @@ it.each(["truepane", "plain"])(
   },
 );
 
+it("keeps no trace of a payment that only one of its two lists could store", async () => {
+  await open();
+  await click("truepane-pay");
+  const store = localStorage.setItem.bind(localStorage);
+  const refuse = vi
+    .spyOn(localStorage, "setItem")
+    .mockImplementation((key, value) => {
+      if (key === "truepane.wallet.v1") {
+        throw new DOMException("", "QuotaExceededError");
+      }
+      store(key, value);
+    });
+  await click("truepane-pay");
+  refuse.mockRestore();
+  expect($("truepane-message").dataset.tone).toBe("error");
+  expect(loadDemo(WALLET).results).toEqual([]);
+  expect($("results-section").hidden).toBe(true);
+});
+
 it("forgets a payment that the network did not take", async () => {
   authorization.submitCall.mockImplementation(
     async (_call, _assertion, _payer, beforeSend) => {
