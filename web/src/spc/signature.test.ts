@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { fromHex } from "./encoding";
 import { derToRaw, toLowS } from "./signature";
 import { rawToDer } from "./test-assertion";
+import wycheproof from "./wycheproof-p256.json";
 
 const ORDER =
   0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
@@ -34,4 +36,46 @@ describe("toLowS", () => {
     expect(toLowS(signature(3n, ORDER - 5n))).toEqual(signature(3n, 5n));
     expect(toLowS(signature(3n, 5n))).toEqual(signature(3n, 5n));
   });
+});
+
+/**
+ * A few vectors of Project Wycheproof; the file names its source and licence.
+ * `derToRaw` is more tolerant than DER on one point: it accepts an integer with
+ * a sign byte missing or in excess, which is still the same number.
+ */
+describe("Wycheproof vectors", () => {
+  const named = (result: string) =>
+    wycheproof.tests.filter((vector) => vector.result === result);
+
+  it.each(named("valid"))(
+    "converts a signature that stays valid: $tcId, $comment",
+    async ({ publicKey, msg, sig }) => {
+      const key = await crypto.subtle.importKey(
+        "raw",
+        fromHex(publicKey),
+        { name: "ECDSA", namedCurve: "P-256" },
+        false,
+        ["verify"],
+      );
+      const lowered = toLowS(derToRaw(fromHex(sig)));
+      const s = BigInt(
+        `0x${Buffer.from(lowered.subarray(32)).toString("hex")}`,
+      );
+      expect(s <= ORDER / 2n).toBe(true);
+      const verified = await crypto.subtle.verify(
+        { name: "ECDSA", hash: "SHA-256" },
+        key,
+        lowered,
+        fromHex(msg),
+      );
+      expect(verified).toBe(true);
+    },
+  );
+
+  it.each(named("invalid"))(
+    "refuses a malformed one: $tcId, $comment",
+    ({ sig }) => {
+      expect(() => derToRaw(fromHex(sig))).toThrow();
+    },
+  );
 });

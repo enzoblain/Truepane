@@ -1,0 +1,71 @@
+{
+  "source": "https://github.com/C2SP/wycheproof/blob/cb2308fa39a7451e03405ef4796d62dc9924d82d/testvectors_v1/ecdsa_secp256r1_sha256_test.json",
+  "license": "Apache-2.0",
+  "changes": "A few vectors of ECDSA over P-256 with SHA-256, with only the fields that the test reads.",
+  "tests": [
+    {
+      "tcId": 3,
+      "comment": "pseudorandom signature",
+      "publicKey": "0404aaec73635726f213fb8a9e64da3b8632e41495a944d0045b522eba7240fad587d9315798aaa3a5ba01775787ced05eaaf7b4e09fc81d6d1aa546e8365d525d",
+      "msg": "313233343030",
+      "sig": "3046022100a8ea150cb80125d7381c4c1f1da8e9de2711f9917060406a73d7904519e51388022100f3ab9fa68bd47973a73b2d40480c2ba50c22c9d76ec217257288293285449b86",
+      "result": "valid"
+    },
+    {
+      "tcId": 5,
+      "comment": "signature malleability",
+      "publicKey": "042927b10512bae3eddcfe467828128bad2903269919f7086069c8c4df6c732838c7787964eaac00e5921fb1498a60f4606766b3d9685001558d1a974e7341513e",
+      "msg": "313233343030",
+      "sig": "304402202ba3a8be6b94d5ec80a6d9d1190a436effe50d85a1eee859b8cc6af9bd5c2e1802204cd60b855d442f5b3c7b11eb6c4e0ae7525fe710fab9aa7c77a67f79e6fadd76",
+      "result": "valid"
+    },
+    {
+      "tcId": 7,
+      "comment": "valid",
+      "publicKey": "042927b10512bae3eddcfe467828128bad2903269919f7086069c8c4df6c732838c7787964eaac00e5921fb1498a60f4606766b3d9685001558d1a974e7341513e",
+      "msg": "313233343030",
+      "sig": "304502202ba3a8be6b94d5ec80a6d9d1190a436effe50d85a1eee859b8cc6af9bd5c2e18022100b329f479a2bbd0a5c384ee1493b1f5186a87139cac5df4087c134b49156847db",
+      "result": "valid"
+    },
+    {
+      "tcId": 8,
+      "comment": "length of sequence [r, s] uses long form encoding",
+      "publicKey": "042927b10512bae3eddcfe467828128bad2903269919f7086069c8c4df6c732838c7787964eaac00e5921fb1498a60f4606766b3d9685001558d1a974e7341513e",
+      "msg": "313233343030",
+      "sig": "30814502202ba3a8be6b94d5ec80a6d9d1190a436effe50d85a1eee859b8cc6af9bd5c2e18022100b329f479a2bbd0a5c384ee1493b1f5186a87139cac5df4087c134b49156847db",
+      "result": "invalid"
+    },
+    {
+      "tcId": 26,
+      "comment": "appending null value to sequence [r, s]",
+      "publicKey": "042927b10512bae3eddcfe467828128bad2903269919f7086069c8c4df6c732838c7787964eaac00e5921fb1498a60f4606766b3d9685001558d1a974e7341513e",
+      "msg": "313233343030",
+      "sig": "304702202ba3a8be6b94d5ec80a6d9d1190a436effe50d85a1eee859b8cc6af9bd5c2e18022100b329f479a2bbd0a5c384ee1493b1f5186a87139cac5df4087c134b49156847db0500",
+      "result": "invalid"
+    },
+    {
+      "tcId": 43,
+      "comment": "dropping value of sequence [r, s]",
+      "publicKey": "042927b10512bae3eddcfe467828128bad2903269919f7086069c8c4df6c732838c7787964eaac00e5921fb1498a60f4606766b3d9685001558d1a974e7341513e",
+      "msg": "313233343030",
+      "sig": "3000",
+      "result": "invalid"
+    },
+    {
+      "tcId": 45,
+      "comment": "truncated sequence [r, s]",
+      "publicKey": "042927b10512bae3eddcfe467828128bad2903269919f7086069c8c4df6c732838c7787964eaac00e5921fb1498a60f4606766b3d9685001558d1a974e7341513e",
+      "msg": "313233343030",
+      "sig": "304402202ba3a8be6b94d5ec80a6d9d1190a436effe50d85a1eee859b8cc6af9bd5c2e18022100b329f479a2bbd0a5c384ee1493b1f5186a87139cac5df4087c134b49156847",
+      "result": "invalid"
+    },
+    {
+      "tcId": 350,
+      "comment": "k*G has a large x-coordinate",
+      "publicKey": "040ad99500288d466940031d72a9f5445a4d43784640855bf0a69874d2de5fe103c5011e6ef2c42dcd50d5d3d29f99ae6eba2c80c9244f4c5422f0979ff0c3ba5e",
+      "msg": "313233343030",
+      "sig": "303502104319055358e8617b0c46353d039cdaab022100ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc63254e",
+      "result": "valid"
+    }
+  ]
+}
