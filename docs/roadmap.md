@@ -54,6 +54,13 @@ Small refactors with no change of behavior. They belong to no feature and go str
 |---|------|------|------------|--------|-------|-----------|--------|
 | T6 | README, browser support, limits, evidence table, live link | Dec 28 | T4, T5 | `docs/submission` | README.md, AGENTS.md, docs/, web/ (texts) | Every claim links to a file or a transaction; a clean clone runs with one command; a final `vectorlab-ux-skills:ux-audit` of every screen has no open finding | ✅ |
 
+## Fixes
+Defects found by the reviews. They go straight to `main`, one pull request each.
+
+| # | Task | When | Depends on | Branch | Files | Done when | Status |
+|---|------|------|------------|--------|-------|-----------|--------|
+| T11 | Two tabs never send the same payment, on the demo or the wallet page (#21) | Dec 26 | T9 | `fix/demo-two-tabs` | web/, docs/roadmap.md | A second tab gets a message and no dialog while another one pays, and after the same payment was sent elsewhere; tested for both accounts, and in two real tabs; the tests that the reviews of #18 and #19 asked for exist | ⬜ in review |
+
 ## Crunch mode (from Dec 29, 09:00)
 - Only demo-path fixes on `hotfix/...` branches; merge freeze at 20:30; submission at 21:00.
 
