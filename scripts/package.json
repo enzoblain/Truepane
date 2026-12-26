@@ -10,7 +10,7 @@
   "scripts": {
     "replay": "node replay.mjs",
     "lifetimes": "node lifetimes.mjs",
-    "lint": "biome check .",
+    "lint": "biome check . && npm run typecheck",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "test": "node --test"

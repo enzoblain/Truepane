@@ -177,8 +177,8 @@ jobs:
           cache: npm
           cache-dependency-path: scripts/package-lock.json
       - run: npm ci
+      # Also checks the types.
       - run: npm run lint
-      - run: npm run typecheck
       - run: npm test
 
   # Smart contracts: static checks, tests and the WebAssembly build.

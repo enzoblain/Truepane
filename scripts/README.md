@@ -65,8 +65,7 @@ Other contract addresses can be added at the end of either command. The exit cod
 ## Develop
 
 ```bash
-npm run lint
-npm run typecheck
+npm run lint    # also checks the types
 npm test
 ```
 
