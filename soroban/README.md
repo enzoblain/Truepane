@@ -29,6 +29,7 @@ The host refuses an authorization used twice. Two authorizations with the same t
 | [`dialog.rs`](wallet/src/dialog.rs) | Compares the signed text with it |
 | [`passkey.rs`](wallet/src/passkey.rs) | Challenge, authenticator data, P-256 |
 | [`contacts.rs`](wallet/src/contacts.rs) | Contact names and lookalikes |
+| [`recovery.rs`](wallet/src/recovery.rs) | Starts, cancels and finishes a recovery |
 
 ## Constructor
 
