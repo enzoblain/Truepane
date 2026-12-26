@@ -15,44 +15,19 @@ keypair.json
 
 # Dependencies
 node_modules/
-.venv/
-venv/
-__pycache__/
-*.pyc
 
 # Build output
 dist/
 build/
-out/
-.next/
-.nuxt/
-.svelte-kit/
-.turbo/
 target/
 *.tsbuildinfo
-
-# Blockchain tooling
-cache/
-artifacts/
-typechain-types/
-broadcast/*/31337/
-.anchor/
-test-ledger/
-.aptos/
-.sui/
 
 # Tests and coverage
 test_snapshots/
 coverage/
-.nyc_output/
-.pytest_cache/
 
 # Logs
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
 
 # OS and editors
 .DS_Store
@@ -62,10 +37,6 @@ desktop.ini
 *.swp
 *.swo
 *~
-
-# Local deployment tooling
-.vercel/
-.netlify/
 
 # Scratch files
 tmp/

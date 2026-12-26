@@ -25,7 +25,7 @@ Read when your task adds files, dependencies or folders, and before opening a pu
 
 - Explain **why**: intent, constraints, non-obvious decisions, workarounds for known SDK issues (with the issue link).
 - No commented-out code; a `TODO` says what is missing and why it is deferred.
-- Public functions, classes and modules have a docstring (JSDoc, rustdoc, NatSpec...) with purpose, parameters, return value and errors.
+- Public functions, classes and modules have a docstring (JSDoc in TypeScript and JavaScript, rustdoc in Rust) with purpose, parameters, return value and errors.
 
 ## Before ending a session
 
