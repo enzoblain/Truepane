@@ -27,8 +27,10 @@ beforeEach(() => {
     errors += `${text}\n`;
   });
 });
+const { argv } = process;
 // The code is the script's, not the one of this test file.
 afterEach(() => {
+  process.argv = argv;
   process.exitCode = undefined;
   mock.restoreAll();
 });
@@ -45,6 +47,11 @@ function assertInOrder(text, parts) {
 
 test("prepares a wallet, tries every case, then counts the money", async () => {
   const { sent } = fakeTestnet();
+  mock.method(globalThis, "fetch", async () => {
+    // Said before the wait, not after it.
+    assert.match(printed, /Asking Friendbot/);
+    return new Response("{}");
+  });
   await replay([]);
   assert.equal(errors, "");
   assert.equal(process.exitCode, undefined);
@@ -126,26 +133,30 @@ test("exits with 1, not 2, when a case failed before testnet stopped", async () 
   assert.equal(process.exitCode, 1);
 });
 
-test("exits with 1 on a bug, and on an unknown option", async () => {
+test("exits with 1 on a bug", async () => {
   fakeTestnet();
   mock.method(server, "getAccount", async () => undefined);
   await replay([]);
   assert.equal(process.exitCode, 1);
   assert.match(errors, /Stopped: Error: must specify source account.+\n +at /);
-
-  process.exitCode = undefined;
-  await replay(["--unknown"]);
-  assert.equal(process.exitCode, 1);
 });
 
-test("the command itself exits with 2 when Friendbot does not answer", async () => {
+test("exits with 2 when Friendbot does not answer", async () => {
   fakeTestnet();
   mock.method(globalThis, "fetch", async () => {
     throw new Error("down");
   });
-  await import("../replay.mjs");
+  await replay([]);
   assert.equal(process.exitCode, 2);
   assert.match(errors, /Stopped: Friendbot .+ did not answer after 4 attempts/);
+});
+
+test("the command itself passes its arguments on", async () => {
+  fakeTestnet();
+  process.argv = ["node", "replay.mjs", "--unknown"];
+  await import("../replay.mjs");
+  assert.equal(process.exitCode, 1);
+  assert.match(errors, /Stopped: TypeError.+Unknown option '--unknown'/);
 });
 
 test("uses the published code, or says how to install it", async () => {
@@ -176,6 +187,13 @@ test("installs the code of a file once, from the folder npm started in", async (
     assert.equal(await findCode(payer, "code.wasm"), expected);
     assert.equal(await findCode(payer, "code.wasm"), expected);
     assert.deepEqual(sent, ["UploadContractWasm"]);
+
+    await replay(["--wasm", "code.wasm"]);
+    assert.equal(errors, "");
+    assert.match(
+      printed,
+      new RegExp(`Creating a wallet from code ${expected}`),
+    );
   } finally {
     if (start === undefined) delete process.env.INIT_CWD;
     else process.env.INIT_CWD = start;
