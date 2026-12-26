@@ -13,10 +13,10 @@ import {
   prepareCall,
   submitCall,
 } from "../src/wallet/authorization";
-import { type Failure, WalletError, wasNotTaken } from "../src/wallet/errors";
+import { type ContractError, WalletError } from "../src/wallet/errors";
 import { checkPayee } from "../src/wallet/payee";
-import { whileNoOtherTabPays } from "../src/wallet/payment-lock";
-import { aboutToSend, paymentKey, sameUnknown } from "../src/wallet/sent";
+import { type Ending, sendOnce } from "../src/wallet/send-once";
+import { paymentKey, sameUnknown } from "../src/wallet/sent";
 import { refreshBalances, renderAccounts } from "./accounts";
 import { lie, shownLines } from "./attack";
 import { exclusively, payButton, payMessage } from "./controls";
@@ -31,7 +31,6 @@ import {
   settleResults,
 } from "./results";
 import { ACCOUNTS, type Account, type DemoSession } from "./session";
-import type { Result } from "./store";
 import {
   cancelledText,
   paidText,
@@ -91,67 +90,95 @@ async function prepare(
     : call;
 }
 
-/**
- * Signs in the browser, then sends. Runs while no other tab pays.
- *
- * @returns the hash if it was accepted
- */
-async function signAndSend(
+/** Why the contract refused on testnet, or null for any other failure. */
+function refusalOf(error: unknown) {
+  if (!(error instanceof WalletError)) return null;
+  const { failure } = error;
+  return failure.kind === "refused" && failure.hash ? failure.error : null;
+}
+
+/** Whether a refusal proves something: the lie got the one reason expected. */
+const isProof = (
+  account: Account,
+  { code }: ContractError,
+  session: DemoSession,
+) => isLie(account, session) && code === LIE_CODE;
+
+/** The reason of a refusal, for the list of results. */
+function refusalText(
+  account: Account,
+  refusal: ContractError,
+  session: DemoSession,
+): string {
+  const reason = `${refusal.name} (${refusal.code})`;
+  return isProof(account, refusal, session) ? reason : `${reason}, unexpected`;
+}
+
+/** Says what a refusal on testnet proves. */
+function sayRefusal(
+  account: Account,
+  refusal: ContractError,
+  { error, hash }: { error: unknown; hash: string },
+  session: DemoSession,
+): void {
+  const message = payMessage(account);
+  const { text } = explain(error);
+  if (isProof(account, refusal, session)) {
+    say(message, `${text} The proof is a failed transaction.`, "success");
+    return;
+  }
+  say(
+    message,
+    `Unexpected failure, which proves nothing: it is not the refusal expected for this lie. ${text}`,
+    "error",
+    `${refusal.name} (${refusal.code}), ${account}, ${session.mode}, ${hash}`,
+  );
+}
+
+/** Signs a prepared payment in the browser, then sends it. */
+function approve(
   account: Account,
   { call, since }: Prepared,
   session: DemoSession,
-  record: (hash: string) => void,
-): Promise<string> {
-  const { own, demo } = session;
-  const payer = Keypair.fromSecret(own.payerSecret);
+): Promise<Ending> {
+  const { own, demo, mode } = session;
   const { requested } = call;
-  const refuseTwin = () =>
-    refuseSentElsewhere(session, account, paymentKey(call.call), since);
-  session.refuseReplaced();
-  refuseTwin();
-  const assertion =
-    account === "plain"
-      ? await openPrompt(requested.challenge, demo.credential?.id ?? "")
-      : (await openDialog(requested, own.credential.id)).assertion;
-  payButton(account).textContent = "Sending…";
-  say(payMessage(account), "Sending it to testnet, about five seconds…");
-  const beforeSend = (hash: string) => {
-    // The last moment before sending: another tab may have been faster.
-    refuseTwin();
-    record(hash);
-  };
-  return isLie(account, session)
-    ? sendWithoutSimulation(own.wallet, call, assertion, payer, beforeSend)
-    : submitCall(call, assertion, payer, beforeSend);
-}
-
-/**
- * Says what a refusal on testnet proves: something only for the lie, when the
- * contract gave the one reason expected.
- *
- * @returns the reason, for the list of results
- */
-function sayRefusal(
-  account: Account,
-  { error, hash }: { error: { name: string; code: number }; hash: string },
-  text: string,
-  session: DemoSession,
-): string {
-  const message = payMessage(account);
-  const reason = `${error.name} (${error.code})`;
-  const caught = isLie(account, session) && error.code === LIE_CODE;
-  if (caught) {
-    say(message, `${text} The proof is a failed transaction.`, "success");
-  } else {
-    say(
-      message,
-      `Unexpected failure, which proves nothing: it is not the refusal expected for this lie. ${text}`,
-      "error",
-      `${reason}, ${account}, ${session.mode}, ${hash}`,
-    );
-  }
-  appendLink(message, hash);
-  return caught ? reason : `${reason}, unexpected`;
+  const payer = Keypair.fromSecret(own.payerSecret);
+  return sendOnce(resultLabel(account, mode), call, {
+    payingFrom: session.addressOf(account),
+    refuseReplaced: () => session.refuseReplaced(),
+    refuseTwin: () =>
+      refuseSentElsewhere(session, account, paymentKey(call.call), since),
+    sign: async () =>
+      account === "plain"
+        ? openPrompt(requested.challenge, demo.credential?.id ?? "")
+        : (await openDialog(requested, own.credential.id)).assertion,
+    send: (assertion, beforeSend) => {
+      payButton(account).textContent = "Sending…";
+      say(payMessage(account), "Sending it to testnet, about five seconds…");
+      return isLie(account, session)
+        ? sendWithoutSimulation(own.wallet, call, assertion, payer, beforeSend)
+        : submitCall(call, assertion, payer, beforeSend);
+    },
+    record: (sent) => {
+      try {
+        recordResult(session, { account, ...sent });
+      } catch (error) {
+        // One of its two lists may have kept it.
+        forgetResult(session, sent.hash);
+        throw error;
+      }
+    },
+    conclude: (sent, error) => {
+      const refusal = refusalOf(error);
+      recordResult(session, {
+        account,
+        ...sent,
+        ...(refusal && { refusal: refusalText(account, refusal, session) }),
+      });
+    },
+    forget: (hash) => forgetResult(session, hash),
+  });
 }
 
 /** Sends a prepared payment and says what became of it. */
@@ -162,63 +189,29 @@ async function pay(
 ): Promise<void> {
   const message = payMessage(account);
   const { mode } = session;
-  let sent: Result | null = null;
-  const conclude = (result: Result["result"], refusal?: string) => {
-    if (!sent) return;
-    try {
-      recordResult(session, {
-        ...sent,
-        result,
-        ...(refusal ? { refusal } : {}),
-      });
-    } catch {
-      // It was sent, so what happened matters more than this. The stored result
-      // stays unknown and is looked up later.
-    }
-  };
   say(message, "");
-  try {
-    const record = (hash: string) => {
-      // First, so that a result which could not be stored is forgotten below.
-      sent = {
-        account,
-        ...aboutToSend(resultLabel(account, mode), hash, prepared.call),
-      };
-      recordResult(session, sent);
-    };
-    const hash = await whileNoOtherTabPays(session.addressOf(account), () =>
-      signAndSend(account, prepared, session, record),
-    );
-    conclude("done");
+  const ending = await approve(account, prepared, session);
+  if (ending.outcome === "done") {
     say(
       message,
       paidText(account, mode),
       mode === "healthy" ? "success" : "error",
     );
-    appendLink(message, hash);
-  } catch (error) {
-    if (wasCancelled(error)) {
-      say(message, cancelledText(account, mode));
-      return;
-    }
-    const failure: Failure | null =
-      error instanceof WalletError ? error.failure : null;
-    if (failure?.kind === "refused" && failure.hash) {
-      const refusal = { error: failure.error, hash: failure.hash };
-      const { text } = explain(error);
-      conclude("refused", sayRefusal(account, refusal, text, session));
-      return;
-    }
-    sayPaymentFailure(account, error);
-    if (!sent) return;
-    const { hash } = sent as Result;
-    if (wasNotTaken(error)) {
-      forgetResult(session, hash);
-      return;
-    }
-    if (failure?.kind === "failed") conclude("refused");
-    appendLink(message, hash);
+    appendLink(message, ending.hash);
+    return;
   }
+  if (wasCancelled(ending.error)) {
+    say(message, cancelledText(account, mode));
+    return;
+  }
+  if (ending.outcome === "unsent") {
+    sayPaymentFailure(account, ending.error);
+    return;
+  }
+  const refusal = refusalOf(ending.error);
+  if (refusal) sayRefusal(account, refusal, ending, session);
+  else sayPaymentFailure(account, ending.error);
+  appendLink(message, ending.hash);
 }
 
 /** The payments, until the mode changes. */

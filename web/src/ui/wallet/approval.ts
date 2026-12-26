@@ -1,13 +1,14 @@
 /** Asks for one approval at a time, and never for a payment sent before. */
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { WalletError } from "../../wallet/errors";
+import { APPROVAL_LIFE } from "../../wallet/payee";
+import { refuseTwin, type SentBefore, sentBefore } from "../../wallet/sent";
 import {
-  LIFETIME_LEDGERS,
-  refuseTwin,
-  type SentBefore,
-  sentBefore,
-} from "../../wallet/sent";
-import { addActivity, saveWallet, syncActivity } from "../../wallet/store";
+  addActivity,
+  forgetActivity,
+  saveWallet,
+  syncActivity,
+} from "../../wallet/store";
 import { say, whileBusy } from "../dom";
 import { explain } from "../messages";
 import { type Approval, review } from "../review";
@@ -45,7 +46,7 @@ function sentBeforeText({ reason, sent }: SentBefore): string {
   const time = new Date(sent.at).toLocaleTimeString();
   switch (reason) {
     case "pending": {
-      const minutes = Math.ceil((LIFETIME_LEDGERS * 5) / 60) + 1;
+      const minutes = Math.ceil(APPROVAL_LIFE / 60) + 1;
       return `This same payment was sent at ${time} and may still arrive. If it does not, you can send it again about ${minutes} minutes after that time. Nothing new was sent.`;
     }
     case "arrived":
@@ -88,39 +89,34 @@ async function openReview(
     return;
   }
   const started = Date.now();
-  const refuseSent = () => {
-    syncActivity(own);
-    refuseTwin(own.activity, payment, started);
-  };
   await review({
     ...request,
     walletId: own.wallet,
     payer: Keypair.fromSecret(own.payerSecret),
     credentialId: own.credential.id,
+    refuseReplaced,
     refuseTwin: () => {
-      refuseReplaced();
-      refuseSent();
+      syncActivity(own);
+      refuseTwin(own.activity, payment, started);
     },
     record: (activity) => {
-      // The last moment before sending: another tab may have been faster.
-      if (activity.result === "unknown") refuseSent();
-      else syncActivity(own);
       addActivity(own, activity);
-      // The review says how it ended.
-      if (activity.result !== "unknown") awaited.told(activity);
       const problem = saveWallet(own);
       renderActivity(session);
-      if (activity.result === "unknown") {
-        if (problem) throw new WalletError({ kind: problem });
-        return;
-      }
+      if (problem) throw new WalletError({ kind: problem });
+    },
+    conclude: (activity) => {
+      syncActivity(own);
+      addActivity(own, activity);
+      // The review says how it ended.
+      awaited.told(activity);
+      saveWallet(own);
+      renderActivity(session);
       if (activity.result === "done") onDone?.();
       refresh();
     },
     forget: (hash) => {
-      syncActivity(own);
-      own.activity = own.activity.filter((sent) => sent.hash !== hash);
-      saveWallet(own);
+      forgetActivity(own, hash);
       renderActivity(session);
     },
   });
