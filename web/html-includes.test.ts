@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "vite";
 import { expect, it } from "vitest";
+import { withIncludes } from "./html-includes";
+
+const PART = "src/ui/review.html";
 
 it("puts the parts in the page, with the settings of the build", async () => {
   const vite = await createServer({
@@ -19,4 +22,19 @@ it("puts the parts in the page, with the settings of the build", async () => {
   } finally {
     await vite.close();
   }
+});
+
+it.each([
+  `<!--include ${PART}-->`,
+  `<!-- inclde ${PART} -->`,
+  `<!-- include ${PART} --> `,
+  `\t<!-- include ${PART} -->`,
+  `<!-- include ${PART} --><!-- include ${PART} -->`,
+  "<!-- include -->",
+])("refuses an include it cannot read: %j", (line) => {
+  expect(() => withIncludes(line)).toThrow("Not a valid include");
+});
+
+it("refuses an include whose file is missing", () => {
+  expect(() => withIncludes("<!-- include missing.html -->")).toThrow("ENOENT");
 });
