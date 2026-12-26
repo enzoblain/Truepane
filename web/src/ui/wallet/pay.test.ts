@@ -300,6 +300,45 @@ it("sends once when both buttons are clicked twice", async () => {
   expect(sent).toHaveLength(1);
 });
 
+it("prepares one approval at a time, whatever the form", async () => {
+  let answer = () => {};
+  await open();
+  chain.readWallet.mockReturnValue(
+    new Promise((resolve) => {
+      answer = () => resolve(wallet());
+    }),
+  );
+  await reviewFiveToKarim();
+  $("contact-name").value = "Nora";
+  $("contact-address").value = STRANGER;
+  await click("contact-review");
+  expect($("contact-message").textContent).toContain(
+    "Another check is running",
+  );
+  answer();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(authorization.prepareCall).toHaveBeenCalledTimes(1);
+  expect($("review-title").textContent).toBe("Pay 5.00 USD to Karim");
+});
+
+it("offers again a payment that can no longer arrive", async () => {
+  network(HASH, () => new Promise(() => {}));
+  await open();
+  await reviewFiveToKarim();
+  await click("review-confirm");
+  chain.lookUp.mockResolvedValue({
+    status: "NOT_FOUND",
+    latestLedger: EXPIRES + 1,
+    oldestLedger: 1,
+  });
+  await reload();
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: HASH, result: "expired" },
+  ]);
+  await reviewFiveToKarim();
+  expect(review().open).toBe(true);
+});
+
 it("never sends again a payment whose result a reload left unknown", async () => {
   const sent = network(HASH, () => new Promise(() => {}));
   await open();
