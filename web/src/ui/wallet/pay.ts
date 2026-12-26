@@ -30,7 +30,10 @@ export function createPayForm(session: WalletSession, ask: Ask): PayForm {
   const fields = createPayFields(form, session);
   let clearDraft: (() => void) | null = null;
 
-  const clear = () => {
+  /** Empties the form, unless it now holds another payment. */
+  const clearPayment = (key: string | undefined) => {
+    const held = fields.read();
+    if (!key || !held || paymentKey(held) !== key) return;
     clearDraft?.();
     fields.clear();
   };
@@ -43,14 +46,15 @@ export function createPayForm(session: WalletSession, ask: Ask): PayForm {
       (contact) => contact.address === to,
     )?.name;
     const payment = `${amountText(units, token.decimals)} ${token.currency} to ${name ?? "an address"}`;
+    const key = paymentKey(call);
     ask(reviewButton, message, {
       title: `Pay ${payment}`,
       success: `Paid ${payment}.`,
       label: `Pay ${payment}`,
       call: () => call,
       check: (wallet) => checkPayee(to, wallet),
-      payment: paymentKey(call),
-      onDone: clear,
+      payment: key,
+      onDone: () => clearPayment(key),
     });
   };
 
@@ -83,9 +87,7 @@ export function createPayForm(session: WalletSession, ask: Ask): PayForm {
       fields.showAddress();
     },
     sayArrived: (payments) => {
-      const drafted = fields.read();
-      const key = drafted ? paymentKey(drafted) : undefined;
-      if (key && payments.some(({ payment }) => payment === key)) clear();
+      for (const { payment } of payments) clearPayment(payment);
       const list = payments
         .map(
           ({ label, at }) =>

@@ -224,3 +224,69 @@ it("refuses what another tab sent and this one just found to have arrived", asyn
   expect(review().open).toBe(false);
   expect(said()).toContain("has arrived");
 });
+
+it("announces an arrival older than the 20 transactions it keeps", async () => {
+  const newer = Array.from({ length: 20 }, (_, index) => ({
+    ...six,
+    hash: String(index).padStart(64, "0"),
+    result: "done" as const,
+  }));
+  await open([...newer, five]);
+  await reviewToKarim("5");
+  expect(said()).toContain("may still arrive");
+  chain.lookUp.mockResolvedValue({
+    status: "SUCCESS",
+    latestLedger: 1,
+    oldestLedger: 1,
+  });
+  await click("pay-review");
+  expect(review().open).toBe(false);
+  expect(said()).toContain("has arrived");
+});
+
+it("keeps another amount typed while it checks the payment", async () => {
+  await open([five]);
+  chain.lookUp.mockImplementation(async () => {
+    $("pay-amount").value = "9";
+    return { status: "SUCCESS", latestLedger: 1, oldestLedger: 1 };
+  });
+  await reviewToKarim("5");
+  expect(said()).toContain("has arrived");
+  expect($("pay-amount").value).toBe("9");
+});
+
+it("announces an arrival when the tab's storage cannot be used", async () => {
+  const refuse = () => {
+    throw new DOMException("", "QuotaExceededError");
+  };
+  vi.stubGlobal("sessionStorage", {
+    getItem: refuse,
+    setItem: refuse,
+    removeItem: () => {},
+  });
+  await open([five]);
+  otherTabFindsArrived(five.hash);
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(said()).toContain("has arrived");
+});
+
+it("announces an arrival when what the tab stored is unreadable", async () => {
+  sessionStorage.setItem(`truepane.awaited.${ID}`, "{");
+  await open([five]);
+  otherTabFindsArrived(five.hash);
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(said()).toContain("has arrived");
+});
+
+it("waits for the wallet to be read before it announces an arrival", async () => {
+  await open([five]);
+  await reviewToKarim("5");
+  $("pay-form").dispatchEvent(new Event("input"));
+  otherTabFindsArrived(five.hash);
+  chain.readWallet.mockRejectedValueOnce(new Error("offline"));
+  await reload();
+  expect(said()).toBe("");
+  await click("retry");
+  expect(said()).toContain("has arrived");
+  expect($("pay-amount").value).toBe("");
+});
