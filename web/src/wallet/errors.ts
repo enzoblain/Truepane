@@ -1,36 +1,7 @@
-/** Errors of the wallet contract, by code. See soroban/README.md. */
-const WALLET_ERRORS: Record<number, string> = {
-  101: "InvalidKey",
-  102: "InvalidSite",
-  103: "InvalidToken",
-  104: "InvalidDelay",
-  105: "InvalidRecovery",
-  110: "InvalidName",
-  111: "LookalikeName",
-  112: "KnownAddress",
-  113: "UnknownContact",
-  114: "TooManyContacts",
-  115: "StaleRevision",
-  120: "NoRecovery",
-  121: "RecoveryNotReady",
-  122: "WrongRecovery",
-  130: "NotOneCall",
-  131: "CallNotAllowed",
-  132: "TokenNotAllowed",
-  133: "MuxedPayee",
-  134: "InvalidAmount",
-  140: "InvalidAuthenticatorData",
-  141: "WrongRelyingParty",
-  142: "UserNotVerified",
-  143: "TextTooLong",
-  144: "WrongType",
-  145: "WrongChallenge",
-  146: "WrongOrigin",
-  147: "WrongPayee",
-  148: "WrongAmount",
-  149: "WrongInstrument",
-  150: "UnexpectedMember",
-};
+import {
+  contractErrorCodes,
+  WALLET_ERRORS,
+} from "../shared/contract-errors.mjs";
 
 /** Errors of Stellar's own token contract that a payment can meet. */
 const TOKEN_ERRORS: Record<number, string> = {
@@ -92,9 +63,7 @@ export class WalletError extends Error {
  * The wallet's own code wins over the `Auth` error that the token reports next.
  */
 export function findContractError(text: string): ContractError | null {
-  const codes = [...text.matchAll(/Error\(Contract, #(\d+)\)/g)].map((match) =>
-    Number(match[1]),
-  );
+  const codes = contractErrorCodes(text);
   for (const names of [WALLET_ERRORS, TOKEN_ERRORS]) {
     const code = codes.find((candidate) => names[candidate]);
     if (code !== undefined) return { code, name: names[code] ?? "" };

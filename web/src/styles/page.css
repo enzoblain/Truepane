@@ -1,0 +1,48 @@
+/* What surrounds the content of every page. */
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip:focus {
+  left: 16px;
+  top: 8px;
+}
+
+.top,
+.bottom {
+  background: var(--raised);
+  border-block: 1px solid var(--border);
+}
+
+.top {
+  border-top: 0;
+}
+
+.bottom {
+  border-bottom: 0;
+}
+
+.top > div,
+.bottom > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 4px 16px;
+}
+
+.brand,
+.bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.brand {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}

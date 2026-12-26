@@ -17,17 +17,13 @@ import {
   ScVal,
 } from "@stellar/stellar-sdk/xdr";
 import { address, toOperation } from "./src/calls.mjs";
-import {
-  codeKey,
-  fundedAccount,
-  instanceKey,
-  ledgerClock,
-  readEntries,
-  simulate,
-} from "./src/chain.mjs";
+import { codeKey, instanceKey } from "./src/contracts.mjs";
 import { exitCodeAfter, NetworkError } from "./src/errors.mjs";
 import { citedContracts, closeDate } from "./src/lifetimes.mjs";
 import { explorerUrl, WALLET_CODE_HASH } from "./src/network.mjs";
+import { fundedAccount } from "./src/payer.mjs";
+import { ledgerClock, readEntries } from "./src/rpc.mjs";
+import { simulate } from "./src/transactions.mjs";
 
 const DOCUMENT = new URL("../docs/testnet.md", import.meta.url);
 /** Ledgers left out of the maximum, since the next ledger may already close. */

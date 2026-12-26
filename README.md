@@ -165,14 +165,15 @@ soroban/    Smart contracts (Rust, soroban-sdk 28)
   wallet/   The smart account
   plain/    An ordinary passkey account, for the comparison
 web/        Web app (TypeScript, Vite)
-  src/spc/     Opens the dialog, rebuilds and verifies the text it signs
+  src/shared/  Rules that the replay script uses too: text, errors, settings
+  src/spc/     Opens the dialog, verifies the text it signs
   src/wallet/  Calls, authorizations, testnet access, wallet creation
   src/ui/      Pages
   demo/        Hacked-page demo
   spike/       Payment dialog test page
   e2e/         Scripted run on testnet, outside CI
 scripts/    Replays honest payments and lies on testnet, extends lifetimes
-contracts/  Examples of signed text, tested by the contract and the web app
+contracts/  Examples of signed texts and calls, tested by the parts that share them
 docs/       Testnet evidence, signed text, test guide, roadmap, working rules
 ```
 

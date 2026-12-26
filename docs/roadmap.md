@@ -2,7 +2,7 @@
 
 Who builds what, and when, until the Stellar Hacks: Full Orbit submission. Every agent picks its task here and works only on it.
 
-Last updated: 2026-12-25. All times are Europe/Paris (UTC+1). Days are targets.
+Last updated: 2026-12-26. All times are Europe/Paris (UTC+1). Days are targets.
 
 ## Who is who
 | Person | Role | Claude accounts | Time zone | Owns (folders) |
@@ -38,6 +38,16 @@ Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `fea
 | T3b | First payment with the real dialog on testnet ([steps](device-test.md#t3b-a-first-real-payment), enzoblain, needs a fingerprint). Can be done with T1b | When Chrome is available | T3 | `docs/first-payment` | docs/testnet.md | A payment approved by a person in the real dialog lands on testnet, and its transaction is in docs/testnet.md | ⬜ |
 | T4 | **UI** Hacked-page switch and ordinary passkey account for comparison | Dec 27 | T3 | `feat/attacks-hacked-page` | web/, soroban/plain/ | On testnet, with links: a lying dialog is refused by Truepane's contract, an honest one shows the theft (and pays if confirmed), and the ordinary account loses the same money; UI skills from docs/agents/ui.md applied, ux-audit clean | ✅ |
 | T5 | Replay script for people without the dialog (hard) | Dec 28 | T2 | `feat/attacks-replay` | scripts/ | One command replays every case on testnet and says clearly that its signatures are generated | ✅ |
+
+## Code quality
+Small refactors with no change of behavior. They belong to no feature and go straight to `main`, one pull request each.
+
+| # | Task | When | Depends on | Branch | Files | Done when | Status |
+|---|------|------|------------|--------|-------|-----------|--------|
+| T7 | Split the replay script and the stylesheet, share what the web app and the scripts had twice (#16) | Dec 26 | T5 | `refactor/scripts-split` | scripts/, web/src/shared/, web/src/styles/, contracts/, docs/ | `scripts/` and the stylesheets are within the size limits; the replay passes from a clean clone; the pages look the same | ✅ |
+| T8 | Split the wallet contract (#17) | Dec 26 | T2 | `refactor/wallet-contract-split` | soroban/ | The contract's source files are within the size limits, and the build gives the same WebAssembly hash as before | ⬜ in review |
+| T9 | Split the long files of the web app: `web/src/ui/wallet.ts`, `web/demo/main.ts`, `web/src/wallet/chain.ts`, and `web/index.html` if it makes sense | Dec 27 | T7 | `refactor/web-split` | web/ | Each of these files is within the size limits, or the pull request says why `index.html` is not; tests of the wallet and demo screens cover the main path, an error and a reload during an action; wallets already in a browser still open | ⬜ |
+| T10 | CI checks file sizes and the hashes of the two published contracts | Dec 28 | T8, T9 | `ci/size-and-hashes` | .github/, docs/agents/hygiene.md | CI fails when a file is over its limit, or when the build of `soroban/wallet` or `soroban/plain` no longer gives the hash in docs/testnet.md | ⬜ |
 
 ## Assembly and submission
 | # | Task | When | Depends on | Branch | Files | Done when | Status |

@@ -1,0 +1,24 @@
+/* The review before the browser's own dialog. */
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+dialog .panel {
+  background: var(--canvas);
+}
+
+/* Half an address fits on one line of a phone, as in the browser's dialog. */
+#review-lines dd {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
