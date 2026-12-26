@@ -165,7 +165,7 @@ soroban/    Smart contracts (Rust, soroban-sdk 28)
   wallet/   The smart account
   plain/    An ordinary passkey account, for the comparison
 web/        Web app (TypeScript, Vite)
-  src/shared/  Rules that the replay script uses too: text, errors, settings
+  src/shared/  Rules that the replay script uses too: text, calls, errors, settings
   src/spc/     Opens the dialog, verifies the text it signs
   src/wallet/  Calls, authorizations, testnet access, wallet creation
   src/ui/      Pages

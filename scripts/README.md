@@ -83,4 +83,4 @@ The tests need no network. They compare the generated text with [`contracts/dial
 | [`src/payer.mjs`](src/payer.mjs), [`src/contracts.mjs`](src/contracts.mjs)   | Throwaway accounts that send, contracts and their code |
 | [`src/rpc.mjs`](src/rpc.mjs), [`src/transactions.mjs`](src/transactions.mjs) | Testnet: retries, simulation                           |
 
-The dialog's lines and text, the error names and the testnet settings come from [`web/src/shared/`](../web/src/shared/), so that the replay and the web app cannot differ. Those modules import no package.
+The dialog's lines and text, the encoded values, the building of transactions, the error names and the testnet settings come from [`web/src/shared/`](../web/src/shared/), so that the replay and the web app cannot differ. Those modules import no package: the scripts pass them the classes of their own Stellar SDK. Each side still makes its own authorization entries, and `authorization-examples.json` keeps them equal.
