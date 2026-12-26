@@ -26,7 +26,7 @@ Built for **Stellar Hacks: Full Orbit**.
 
 ## Try it
 
-- **The refused transaction.** [Open it](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) and select the arrows beside the call to see error 147, `WrongPayee`. [One command](docs/testnet.md#read-a-signed-text) prints the signed text.
+- **The refusal.** [Open it](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) and select the arrows beside the call to see error 147, `WrongPayee`. [One command](docs/testnet.md#read-a-signed-text) prints the signed text.
 - **The replay** creates a wallet on testnet, then tries two honest payments and nine lies. It signs the texts itself, without a browser. Two lies are refused in simulation and never sent; the other nine cases have a transaction.
 - **The live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). Creating and paying need [Chrome or Edge](#browser-support), and have not been tried on this site yet. Other browsers show a recorded run, and can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
 
@@ -55,7 +55,7 @@ Stellar [smart wallets](https://developers.stellar.org/docs/build/guides/contrac
 
 This is a comparison, not proof that Truepane would have prevented them: both happened on EVM chains, and a wallet limited to transfers could not have used Badger.
 
-On Stellar, two kits for passkey wallets, [smart-account-kit](https://github.com/stellar/smart-account-kit) and [passkey-kit](https://github.com/stellar/passkey-kit), had [21,297](https://api.npmjs.org/downloads/point/2026-11-26:2026-12-25/smart-account-kit) and [7,224](https://api.npmjs.org/downloads/point/2026-11-26:2026-12-25/passkey-kit) npm downloads from 2026-11-26 to 2026-12-25. Downloads are not users, and we have no evidence yet that a team wants this check.
+On Stellar, two kits for passkey wallets, [smart-account-kit](https://github.com/stellar/smart-account-kit) and [passkey-kit](https://github.com/stellar/passkey-kit), had [21,297](https://api.npmjs.org/downloads/point/2026-11-26:2026-12-25/smart-account-kit) and [7,224](https://api.npmjs.org/downloads/point/2026-11-26:2026-12-25/passkey-kit) npm downloads from 2026-11-26 to 2026-12-25. Downloads are not users, and we have no evidence that a team wants this check.
 
 ## How it works
 
@@ -161,7 +161,7 @@ The replay command is at the top. Nothing needs funding or configuration.
 | Part | Needs | Commands, from the root |
 |---|---|---|
 | Web app and demo | Node.js 22.12 or later, and a [supported browser](#browser-support) to pay | `npm --prefix web ci && npm --prefix web run dev`, then open <http://localhost:5173/> |
-| Contracts | Rust 1.91 or later with the `wasm32v1-none` target, and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 28.1 | `cd soroban && cargo test --locked && stellar contract build --locked` |
+| Contracts | Rust 1.91+ with the `wasm32v1-none` target, and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 28.1 | `cd soroban && cargo test --locked && stellar contract build --locked` |
 
 [AGENTS.md](AGENTS.md) lists every check that CI runs.
 

@@ -56,6 +56,7 @@ Small refactors with no change of behavior. They belong to no feature and go str
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
 | T6 | README, browser support, limits, evidence table, live link | Dec 28 | T4, T5 | `docs/submission` | README.md, AGENTS.md, docs/, web/ (texts) | Every claim links to a file or a transaction; a clean clone runs with one command; a final `vectorlab-ux-skills:ux-audit` of every screen has no open finding | ✅ |
+| T15 | Test guide that decides on cut addresses and long names (#26). README and submission open with the attack, for whom and why it is new; claims checked at their source; section for wallet teams; stale sentences | Dec 26 | T6 | `docs/device-test-guide`, `docs/pitch-and-guide` | docs/, README.md, AGENTS.md, web/ (texts), soroban/ and scripts/ (commands in texts) | Each claim links to a source that says it; every admission of a limit is kept; the README is not longer than before | ✅ |
 
 ## Fixes
 Defects found by the reviews. They go straight to `main`, one pull request each.
