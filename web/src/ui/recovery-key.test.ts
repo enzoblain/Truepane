@@ -2,7 +2,6 @@
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { recoveryFile } from "../wallet/recovery-file";
-import { stubClipboard } from "./test-clipboard";
 import { $, contract, showPage } from "./test-page";
 
 const WALLET = contract(1);
@@ -65,11 +64,13 @@ it("downloads a file with the key and the address, then goes on", async () => {
 
 it("counts the key as copied only once the browser copied it", async () => {
   let finish = () => {};
-  const copied = stubClipboard(
-    () => new Promise<void>((resolve) => (finish = resolve)),
+  const copy = vi.spyOn(navigator.clipboard, "writeText").mockReturnValue(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
   );
   $("copy-key").click();
-  expect(copied).toEqual([file]);
+  expect(copy).toHaveBeenCalledExactlyOnceWith(file);
   confirm();
   expect($("key-saved-error").textContent).toContain("Download, copy or show");
   expect(onSaved).not.toHaveBeenCalled();
@@ -83,7 +84,9 @@ it("counts the key as copied only once the browser copied it", async () => {
 });
 
 it("shows the key instead when the browser refuses to copy", async () => {
-  stubClipboard(() => Promise.reject(new DOMException("Refused")));
+  vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+    new DOMException("Refused"),
+  );
   $("copy-key").click();
   await settled();
   expect($("key-message").dataset.tone).toBe("error");
