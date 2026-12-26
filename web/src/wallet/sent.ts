@@ -131,20 +131,30 @@ export async function sentBefore(
  * Refuses a payment that another tab sent while this one was reviewing it. It
  * asks nothing to testnet, so it can run right before the dialog opens.
  *
+ * @param activity what this browser sent, just read from its storage
  * @param since browser time when the review started, in milliseconds
  * @throws WalletError when the same payment may still arrive, or did
  */
-export function refuseTwin(
-  saved: SavedWallet,
+export function refuseTwinIn(
+  activity: readonly Activity[],
   key: string | undefined,
   since: number,
 ): void {
   if (key === undefined) return;
-  syncActivity(saved);
-  const twin = saved.activity.find(
+  const twin = activity.find(
     ({ payment, result, at }) =>
       payment === key &&
       (result === "unknown" || (result === "done" && Date.parse(at) >= since)),
   );
   if (twin) throw new WalletError({ kind: "already-sent", at: twin.at });
+}
+
+/** Same as {@link refuseTwinIn}, for the payments of the wallet page. */
+export function refuseTwin(
+  saved: SavedWallet,
+  key: string | undefined,
+  since: number,
+): void {
+  syncActivity(saved);
+  refuseTwinIn(saved.activity, key, since);
 }

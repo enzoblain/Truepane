@@ -86,6 +86,15 @@ export function sayFailure(message: HTMLElement, error: unknown): void {
     );
     return;
   }
+  if (failure?.kind === "already-sent") {
+    const time = new Date(failure.at).toLocaleTimeString();
+    say(
+      message,
+      `The same payment was sent at ${time} from another tab, of this demo or of your wallet. Nothing was sent from here. Check its result there before you pay again.`,
+      "error",
+    );
+    return;
+  }
   const { text, details } = explain(error);
   say(message, text, "error", details);
 }

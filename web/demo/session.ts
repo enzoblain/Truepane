@@ -10,7 +10,7 @@ export type Account = Result["account"];
 export const ACCOUNTS = ["truepane", "plain"] as const;
 
 /** A finished wallet, with its example payee. */
-export type DemoWallet = SavedWallet & { wallet: string; karim: string };
+type DemoWallet = SavedWallet & { wallet: string; karim: string };
 
 /** One demo. Its page starts healthy each time it opens. */
 export class DemoSession {
