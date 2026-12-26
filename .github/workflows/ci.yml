@@ -68,7 +68,7 @@ jobs:
         run: gitleaks git --redact --verbose --exit-code 1 .
 
   # Judges and reviewers mark down files that are too big to read at once.
-  # Raising a limit or adding an exception needs the user's approval.
+  # Raising a limit needs the user's approval.
   file-size:
     runs-on: ubuntu-latest
     env:
@@ -78,10 +78,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # .github/large-files.txt (optional) lists the approved exceptions, such
-      # as generated code: one path per line, then "# reason".
       - name: Check no source file is too long
         run: |
+          # Listed first: a loop reading straight from git would pass if git failed.
+          files="$RUNNER_TEMP/source-files"
+          git ls-files -z -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.vue' '*.svelte' '*.css' '*.scss' '*.rs' '*.py' '*.go' '*.swift' '*.ml' '*.sol' '*.sh' > "$files"
+          if [ ! -s "$files" ]; then
+            echo "::error::Found no source file to check."
+            exit 1
+          fi
           failed=0
           while IFS= read -r -d '' file; do
             case "$file" in
@@ -91,12 +96,9 @@ jobs:
             esac
             lines=$(wc -l < "$file")
             [ "$lines" -le "$max" ] && continue
-            if [ -f .github/large-files.txt ] && sed 's/[[:space:]]*#.*//' .github/large-files.txt | grep -Fxq -- "$file"; then
-              continue
-            fi
             echo "::error file=$file::$file has $lines lines (limit $max). Split it by responsibility."
             failed=1
-          done < <(git ls-files -z -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.vue' '*.svelte' '*.css' '*.scss' '*.rs' '*.py' '*.go' '*.swift' '*.ml' '*.sol' '*.sh')
+          done < "$files"
           exit "$failed"
 
   # Web app: static checks, unit tests and production build.
@@ -177,6 +179,8 @@ jobs:
           echo "$STELLAR_CLI_SHA256  $archive" | sha256sum --check --strict
           tar -xzf "$archive" stellar
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # The cache may hold older files, which must not be taken for this build.
+      - run: rm -f target/wasm32v1-none/release/*.wasm
       - run: stellar contract build --locked
       # New wallets use the code already installed on testnet, so the source
       # must keep building to it. docs/testnet.md holds the expected hashes.
