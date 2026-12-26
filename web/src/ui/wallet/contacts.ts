@@ -3,9 +3,9 @@ import { addressProblem, cleanAddress } from "../../wallet/address";
 import type { WalletState } from "../../wallet/chain";
 import type { Contact } from "../../wallet/display";
 import { nameProblem } from "../../wallet/names";
-import { checkField, create, find, keepDraft } from "../dom";
+import { create, find } from "../dom";
+import { afterFilling, checkField, firstWrong, keepDraft } from "../fields";
 import type { Ask } from "./approval";
-import { afterFilling, firstWrong } from "./fields";
 import type { WalletSession } from "./session";
 import { duration, waitText } from "./time";
 

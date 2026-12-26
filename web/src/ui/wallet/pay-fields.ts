@@ -2,8 +2,8 @@
 import { cleanAddress } from "../../wallet/address";
 import type { OwnerCall } from "../../wallet/calls";
 import type { WalletState } from "../../wallet/chain";
-import { choose, create, find } from "../dom";
-import { afterFilling } from "./fields";
+import { create, find } from "../dom";
+import { afterFilling, choose } from "../fields";
 import {
   chosenToken,
   connectPayChecks,
