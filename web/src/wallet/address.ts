@@ -1,3 +1,4 @@
+/** Stellar addresses: what a person types, and how the page shortens them. */
 import { StrKey } from "@stellar/stellar-sdk/base";
 
 /**

@@ -1,3 +1,4 @@
+/** Reads the amounts that a person types. */
 export { amountText } from "../shared/dialog.mjs";
 
 export type ParsedAmount =

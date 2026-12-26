@@ -1,3 +1,4 @@
+/** Generated assertions for the tests, signed with a throwaway key. */
 import { expectedPrefix, type PaymentFields } from "./client-data";
 import { toBase64Url } from "./encoding";
 import type { Assertion } from "./verify";

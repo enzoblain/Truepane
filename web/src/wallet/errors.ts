@@ -1,3 +1,4 @@
+/** Why something did not work, in terms the page can explain. */
 import {
   contractErrorCodes,
   WALLET_ERRORS,

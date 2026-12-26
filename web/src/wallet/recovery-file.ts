@@ -1,3 +1,4 @@
+/** The file that keeps the recovery key. */
 import type { Keypair } from "@stellar/stellar-sdk/base";
 
 /** Where the commands that use the recovery key are explained. */

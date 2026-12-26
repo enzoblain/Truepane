@@ -1,3 +1,4 @@
+/** The entry page: chooses between a wallet and the start page. */
 import { checkSupport } from "./spc/browser";
 import { find, say } from "./ui/dom";
 import { showStart } from "./ui/start";

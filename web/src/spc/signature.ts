@@ -1,3 +1,4 @@
+/** Reads the signature that an authenticator returns. */
 import { COORDINATE_BYTES } from "../shared/signature.mjs";
 
 export { toLowS } from "../shared/signature.mjs";

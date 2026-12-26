@@ -1,3 +1,4 @@
+/** When to read the wallet again. */
 const REFRESH_MS = 30_000;
 const FIRST_RETRY_MS = 5_000;
 /** Failed reads in a row after which only the person can start another. */

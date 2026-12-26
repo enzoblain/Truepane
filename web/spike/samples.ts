@@ -1,3 +1,4 @@
+/** The dialogs confirmed on the test page: how they are kept and exported. */
 import type { Confirmation, StoredCredential } from "../src/spc/browser";
 import type { PaymentFields } from "../src/spc/client-data";
 import { fromBase64Url, toBase64Url } from "../src/spc/encoding";

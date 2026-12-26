@@ -1,3 +1,4 @@
+/** Checks what a payment dialog returned, one step at a time. */
 import { matchLayout, type PaymentFields } from "./client-data";
 import { sameBytes } from "./encoding";
 import { derToRaw } from "./signature";

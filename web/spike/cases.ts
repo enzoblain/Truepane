@@ -1,3 +1,4 @@
+/** The ways of naming a payee that the dialog test page compares. */
 import { iconUrl } from "../src/spc/browser";
 import type { PaymentFields } from "../src/spc/client-data";
 import { toBase64Url } from "../src/spc/encoding";
