@@ -87,7 +87,9 @@ for (const [account, sender, send] of senders) {
       await click(`${account}-pay`);
       expect(ask).not.toHaveBeenCalled();
       expect(authorization.submitCall).not.toHaveBeenCalled();
-      expect(message()).toContain("Nothing was sent from here");
+      expect(message()).toContain(
+        "another tab, of this demo or of your wallet",
+      );
       expect($(`${account}-pay`).textContent).toBe("Pay 5.00 USD to Karim");
     },
   );
@@ -110,7 +112,7 @@ for (const [account, sender, send] of senders) {
     await click(`${account}-pay`);
     expect(ask).toHaveBeenCalledTimes(1);
     expect(sent).not.toHaveBeenCalled();
-    expect(message()).toContain("Nothing was sent from here");
+    expect(message()).toContain("another tab, of this demo or of your wallet");
     // Only what the other tab recorded is kept.
     const kept = [
       ...loadDemo(WALLET).results,
