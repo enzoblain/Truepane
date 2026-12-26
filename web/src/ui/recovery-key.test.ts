@@ -54,6 +54,7 @@ it("downloads a file with the key and the address, then goes on", async () => {
   expect(await blobs[0]?.text()).toBe(file);
   expect($("key-message").textContent).toContain("Recovery file downloaded");
   // The browser still reads the file after the click.
+  vi.advanceTimersByTime(5_000);
   expect(revoke).not.toHaveBeenCalled();
   vi.runAllTimers();
   expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:test/1");
