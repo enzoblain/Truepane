@@ -59,6 +59,17 @@ export class WalletError extends Error {
 }
 
 /**
+ * Tells whether the network did not take a transaction, so that it can never
+ * arrive. An error of another kind proves nothing.
+ */
+export function wasNotTaken(error: unknown): boolean {
+  return (
+    error instanceof WalletError &&
+    !("hash" in error.failure && error.failure.hash)
+  );
+}
+
+/**
  * Finds the contract error in the text of a simulation or of diagnostic events.
  * The wallet's own code wins over the `Auth` error that the token reports next.
  */

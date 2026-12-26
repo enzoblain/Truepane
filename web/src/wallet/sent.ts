@@ -24,6 +24,23 @@ export function paymentKey(call: OwnerCall): string | undefined {
     : undefined;
 }
 
+/** What to remember of a transaction before it leaves. */
+export function aboutToSend(
+  label: string,
+  hash: string,
+  { call, expires }: { call: OwnerCall; expires: number },
+): Activity {
+  const payment = paymentKey(call);
+  return {
+    label,
+    hash,
+    at: new Date().toISOString(),
+    result: "unknown",
+    expires,
+    ...(payment ? { payment } : {}),
+  };
+}
+
 /** Reads the result of a sent transaction from what testnet knows of it. */
 export function resultOf(
   { expires }: Pick<Activity, "expires">,
