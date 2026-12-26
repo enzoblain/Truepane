@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    // Checks every type that is written; a parameter without one is accepted.
+    "noImplicitAny": false,
+    // web/src/shared has no package of its own: its types come from this SDK.
+    "paths": {
+      "@stellar/stellar-sdk/*": [
+        "./node_modules/@stellar/stellar-sdk/lib/esm/*/index.d.ts"
+      ]
+    },
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["*.mjs", "src", "test", "fakes"]
+}

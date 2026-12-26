@@ -74,9 +74,13 @@ export async function runCases(cases, stage) {
     cases.map((item) => runCase(item, stage)),
   );
   return {
-    passed: settled.flatMap(({ value }) => value ?? []).filter(Boolean).length,
-    stopped: settled.flatMap(({ reason }, index) =>
-      reason ? [{ title: cases[index].title, error: reason }] : [],
+    passed: settled
+      .flatMap((end) => (end.status === "fulfilled" ? end.value : []))
+      .filter(Boolean).length,
+    stopped: settled.flatMap((end, index) =>
+      end.status === "rejected"
+        ? [{ title: cases[index].title, error: end.reason }]
+        : [],
     ),
   };
 }

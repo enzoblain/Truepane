@@ -24,7 +24,7 @@ export class NetworkError extends Error {}
  * Exit code once `error` stopped something: 2 when testnet is to blame. A code
  * of 1, from a failed case or a bug, is never replaced.
  *
- * @param {number | undefined} current
+ * @param {typeof process.exitCode} current
  * @param {unknown} error
  */
 export const exitCodeAfter = (current, error) =>

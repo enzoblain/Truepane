@@ -87,7 +87,7 @@ export class Payer {
    * Sends a call that the simulation refuses, to get the refusal on chain.
    *
    * @param {SorobanDataBuilder} recorded footprint without the wallet's check
-   * @param {LedgerKey[]} checkKeys what the wallet's check reads
+   * @param {import("@stellar/stellar-sdk/xdr").LedgerKey[]} checkKeys what the wallet's check reads
    * @throws {Refusal | NetworkError}
    */
   async force(operation, recorded, checkKeys) {
@@ -97,7 +97,7 @@ export class Payer {
 
   /**
    * Keeps entries on testnet for `ledgers` more ledgers. Anyone may do it.
-   * @param {LedgerKey[]} keys
+   * @param {import("@stellar/stellar-sdk/xdr").LedgerKey[]} keys
    * @returns {Promise<Included>}
    */
   async extend(keys, ledgers) {

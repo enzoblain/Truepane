@@ -10,12 +10,15 @@
   "scripts": {
     "replay": "node replay.mjs",
     "lifetimes": "node lifetimes.mjs",
-    "lint": "biome check .",
+    "lint": "biome check . && npm run typecheck",
     "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
     "test": "node --test"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.12"
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

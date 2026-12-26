@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "spike", "demo", "vite.config.ts"]
+  "include": ["src", "spike", "demo", "e2e", "*.ts"]
 }

@@ -161,7 +161,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Replay script: static checks and unit tests. The testnet run is manual.
+  # Testnet scripts: static checks and unit tests. The testnet run is manual.
   scripts:
     runs-on: ubuntu-latest
     defaults:
@@ -177,6 +177,7 @@ jobs:
           cache: npm
           cache-dependency-path: scripts/package-lock.json
       - run: npm ci
+      # Also checks the types.
       - run: npm run lint
       - run: npm test
 
