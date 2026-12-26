@@ -1,5 +1,7 @@
 use super::*;
+use serde_json::Value;
 
+const NAMES: &str = include_str!("../../../../contracts/name-examples.json");
 const ONE: i128 = 10_000_000;
 
 fn add(fixture: &Fixture, name: &str, address: &Address) {
@@ -114,52 +116,32 @@ fn keeps_contact_messages_and_payments_apart() {
     );
 }
 
+/// Runs contracts/name-examples.json, which the web app tests too.
 #[test]
-fn refuses_names_that_look_alike() {
+fn gives_the_shared_verdict_on_each_name() {
+    let examples: Value = serde_json::from_str(NAMES).unwrap();
+    let list = |key: &str| examples[key].as_array().unwrap().iter();
+    let text = |value: &Value| std::string::String::from(value.as_str().unwrap());
     let fixture = Fixture::new();
-    let env = &fixture.env;
-    add(&fixture, "William Dorn", &Address::generate(env));
-    for name in [
-        "Karim",
-        "karim",
-        "KARIM",
-        "Karlm",
-        "Karirn",
-        "Kar im",
-        "VViIIiam Dorn",
-        "WilliamDom",
-        "William clorn",
-    ] {
-        let error = refusal(&fixture, name, &Address::generate(env));
+    let someone = || Address::generate(&fixture.env);
+    // The fixture already has the first contact, Karim.
+    for contact in list("contacts").skip(1) {
+        add(&fixture, &text(contact), &someone());
+    }
+    let count = fixture.client().contacts().len() as usize;
+    assert_eq!(count, list("contacts").len());
+
+    for name in list("accepted").map(text) {
+        let address = someone();
+        add(&fixture, &name, &address);
+        remove(&fixture, &name, &address);
+    }
+    for name in list("lookalikes").map(|example| text(&example["name"])) {
+        let error = refusal(&fixture, &name, &someone());
         assert_eq!(error, Some(Error::LookalikeName), "{name}");
     }
-    // Allowed by the check, so stopped only by the missing approval.
-    assert_eq!(refusal(&fixture, "Karima", &Address::generate(env)), None);
-}
-
-#[test]
-fn refuses_names_that_are_not_simple() {
-    let fixture = Fixture::new();
-    for name in [
-        "",
-        " ",
-        " Lea",
-        "Lea ",
-        "Lea  B",
-        "Lea2",
-        "L\u{e9}a",
-        "\u{41b}ea",
-        "Lea\"",
-        "Lea\\",
-        "Lea\n",
-        "Seventeen letters",
-        "Add contact Lea",
-        "ADDC0NTACT",
-        "Acld contact Lea",
-        "cancel recovery",
-        "Remove contact",
-    ] {
-        let error = refusal(&fixture, name, &Address::generate(&fixture.env));
+    for name in list("invalid").map(text) {
+        let error = refusal(&fixture, &name, &someone());
         assert_eq!(error, Some(Error::InvalidName), "{name:?}");
     }
 }

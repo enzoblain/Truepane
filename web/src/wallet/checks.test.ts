@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import names from "../../../contracts/name-examples.json";
 import { addressProblem } from "./address";
 import { findContractError } from "./errors";
 import { nameProblem } from "./names";
@@ -6,33 +7,19 @@ import { nameProblem } from "./names";
 const KARIM = "GAURU36VE7SI6CIM35PVFC5P5IBR4VAMNNKDF7YPGFDY2COQL3ZAM2JJ";
 const WALLET = "CC5JYXZR4YMBFKZ2WXJT3ZAZOAKPFQR2RYVJFTV4UQDCFRHSF5OE5DRO";
 
-it.each(["Karim", "Lea", "Jean Paul", "abcdefghijklmnop"])(
-  "accepts the name %j",
-  (name) => expect(nameProblem(name, [])).toBeNull(),
+// The contract's tests read the same file, so the two sides cannot drift.
+it.each(names.accepted)("accepts the name %j", (name) =>
+  expect(nameProblem(name, names.contacts)).toBeNull(),
 );
 
-it.each([
-  "",
-  "abcdefghijklmnopq",
-  "Karim2",
-  "Léa",
-  " Karim",
-  "Jean  Paul",
-  "Add contact",
-  "aclcl contact",
-  "Cancel recovery",
-])("refuses the name %j", (name) => {
-  expect(nameProblem(name, [])).not.toBeNull();
+it.each(names.lookalikes)("refuses $name next to $contact", (example) => {
+  expect(nameProblem(example.name, names.contacts)).toContain(
+    `looks like your contact ${example.contact}.`,
+  );
 });
 
-it.each([
-  ["KARIM", "Karim"],
-  ["Karlm", "Karim"],
-  ["Karirn", "Karim"],
-  ["vvill", "Will"],
-  ["clan", "Dan"],
-])("refuses %j next to %j", (name, existing) => {
-  expect(nameProblem(name, [existing])).toContain(existing);
+it.each(names.invalid)("refuses the name %j, whatever the contacts", (name) => {
+  expect(nameProblem(name, [])).not.toBeNull();
 });
 
 it("accepts accounts and contracts, but not the wallet itself", () => {
