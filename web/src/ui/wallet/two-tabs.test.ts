@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { loadWallet, saveWallet } from "../../wallet/store";
 import { installLocks } from "../../wallet/test-locks";
 import { $ } from "../test-page";
 import {
@@ -12,6 +13,7 @@ import {
   STRANGER,
   spc,
   startAgain,
+  toKarim,
 } from "./test-wallet";
 
 const HASH = "cd".repeat(32);
@@ -78,4 +80,49 @@ it("still approves something else while another tab pays", async () => {
   expect(review().open).toBe(true);
   await click("review-confirm");
   expect(spc.openDialog).toHaveBeenCalledTimes(1);
+});
+
+/** The demo, or another tab of the wallet, looks up what was sent. */
+function otherTabFindsItArrived(): void {
+  const saved = loadWallet();
+  if (!saved) throw new Error("No wallet");
+  saveWallet({
+    ...saved,
+    activity: saved.activity.map((sent) => ({ ...sent, result: "done" })),
+  });
+}
+
+it("does not offer again a payment that another tab found to have arrived", async () => {
+  await open([toKarim("unknown")]);
+  await reviewFiveToKarim();
+  expect($("pay-message").textContent).toContain("may still arrive");
+  otherTabFindsItArrived();
+  await click("pay-review");
+  expect(review().open).toBe(false);
+  expect($("pay-message").textContent).toContain("has arrived");
+  expect($("activity").textContent).toContain("Pay 5.00 USD to KarimDone");
+});
+
+it("says by itself that a payment arrived when another tab found out", async () => {
+  await open([toKarim("unknown")]);
+  await reviewFiveToKarim();
+  otherTabFindsItArrived();
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect($("pay-message").textContent).toContain("has arrived");
+  expect($("pay-amount").value).toBe("");
+  expect($("activity").textContent).toContain("Pay 5.00 USD to KarimDone");
+});
+
+it("says so too when it finds out while another payment is reviewed", async () => {
+  await open([toKarim("unknown")]);
+  await reviewFiveToKarim();
+  otherTabFindsItArrived();
+  $("pay-amount").value = "6";
+  await click("pay-review");
+  expect(review().open).toBe(true);
+  expect($("review-title").textContent).toBe("Pay 6.00 USD to Karim");
+  await click("review-close");
+  expect($("pay-message").textContent).toContain('"Pay 5.00 USD to Karim"');
+  expect($("pay-message").textContent).toContain("has arrived");
+  expect($("pay-amount").value).toBe("6");
 });

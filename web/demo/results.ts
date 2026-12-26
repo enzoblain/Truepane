@@ -3,7 +3,7 @@ import { find } from "../src/ui/dom";
 import { transactionRow, UNSETTLED } from "../src/ui/transactions";
 import { lookUp } from "../src/wallet/chain";
 import { WalletError } from "../src/wallet/errors";
-import { refuseTwinIn, settle } from "../src/wallet/sent";
+import { refuseTwin, settle } from "../src/wallet/sent";
 import {
   type Activity,
   addActivity,
@@ -96,7 +96,7 @@ export function refuseSentElsewhere(
 ): void {
   const sent = sentFrom(session, account);
   renderResults(session);
-  refuseTwinIn(sent, payment, since);
+  refuseTwin(sent, payment, since);
 }
 
 /**

@@ -12,7 +12,6 @@ import {
   addActivity,
   type SavedWallet,
   saveWallet,
-  syncActivity,
 } from "./store";
 
 export { LIFETIME_LEDGERS };
@@ -99,18 +98,26 @@ export interface SentBefore {
  * Looks for the same payment before it is asked for again. One too old to be
  * looked up is reported once, then allowed.
  *
+ * @param sync takes in what other tabs recorded. It returns what was unknown
+ *   here until now: this page must say that such a payment arrived, whoever
+ *   found out.
  * @param settleAll looks up what is unknown and saves the results
  */
 export async function sentBefore(
   saved: SavedWallet,
   key: string | undefined,
+  sync: () => readonly Activity[],
   settleAll: () => Promise<unknown>,
 ): Promise<SentBefore | null> {
-  syncActivity(saved);
+  const arrived = sync().find(
+    ({ payment, result }) =>
+      key !== undefined && payment === key && result === "done",
+  );
+  if (arrived) return { reason: "arrived", sent: arrived };
   const before = sameUnknown(saved.activity, key);
   if (before) {
     await settleAll();
-    syncActivity(saved);
+    sync();
     const sent = saved.activity.find(({ hash }) => hash === before.hash);
     if (sent?.result === "unknown") return { reason: "pending", sent };
     if (sent?.result === "done") return { reason: "arrived", sent };
@@ -135,7 +142,7 @@ export async function sentBefore(
  * @param since browser time when the review started, in milliseconds
  * @throws WalletError when the same payment may still arrive, or did
  */
-export function refuseTwinIn(
+export function refuseTwin(
   activity: readonly Activity[],
   key: string | undefined,
   since: number,
@@ -147,14 +154,4 @@ export function refuseTwinIn(
       (result === "unknown" || (result === "done" && Date.parse(at) >= since)),
   );
   if (twin) throw new WalletError({ kind: "already-sent", at: twin.at });
-}
-
-/** Same as {@link refuseTwinIn}, for the payments of the wallet page. */
-export function refuseTwin(
-  saved: SavedWallet,
-  key: string | undefined,
-  since: number,
-): void {
-  syncActivity(saved);
-  refuseTwinIn(saved.activity, key, since);
 }

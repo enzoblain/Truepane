@@ -7,7 +7,7 @@ import {
   type SentBefore,
   sentBefore,
 } from "../../wallet/sent";
-import { addActivity, saveWallet, syncActivity } from "../../wallet/store";
+import { type Activity, addActivity, saveWallet } from "../../wallet/store";
 import { say, whileBusy } from "../dom";
 import { explain } from "../messages";
 import { type Approval, review } from "../review";
@@ -32,10 +32,12 @@ export type Ask = (
   request: Request,
 ) => Promise<void>;
 
-/** What an approval needs to read again on testnet. */
+/** What an approval needs to read again, in the browser and on testnet. */
 interface Reads {
   /** Reads the wallet again, once a result is known. */
   refresh: () => Promise<void>;
+  /** Takes in what other tabs recorded. Returns the results found there. */
+  syncSent: () => Activity[];
   /** Looks up the transactions whose result is unknown. */
   settleSent: () => Promise<void>;
 }
@@ -60,7 +62,7 @@ async function openReview(
   session: WalletSession,
   message: HTMLElement,
   { onDone, payment, ...request }: Request,
-  { refresh, settleSent }: Reads,
+  { refresh, syncSent, settleSent }: Reads,
 ): Promise<void> {
   const { own } = session.page;
   if (!own) return;
@@ -70,13 +72,17 @@ async function openReview(
     }
   };
   refuseReplaced();
-  const before = await sentBefore(own, payment, settleSent);
+  const before = await sentBefore(own, payment, syncSent, settleSent);
   if (before) {
     renderActivity(session);
     say(message, sentBeforeText(before), "error");
     return;
   }
   const started = Date.now();
+  const refuseSent = () => {
+    syncSent();
+    refuseTwin(own.activity, payment, started);
+  };
   await review({
     ...request,
     walletId: own.wallet,
@@ -84,12 +90,12 @@ async function openReview(
     credentialId: own.credential.id,
     refuseTwin: () => {
       refuseReplaced();
-      refuseTwin(own, payment, started);
+      refuseSent();
     },
     record: (activity) => {
       // The last moment before sending: another tab may have been faster.
-      if (activity.result === "unknown") refuseTwin(own, payment, started);
-      syncActivity(own);
+      if (activity.result === "unknown") refuseSent();
+      else syncSent();
       addActivity(own, activity);
       const problem = saveWallet(own);
       renderActivity(session);
@@ -101,7 +107,7 @@ async function openReview(
       refresh();
     },
     forget: (hash) => {
-      syncActivity(own);
+      syncSent();
       own.activity = own.activity.filter((sent) => sent.hash !== hash);
       saveWallet(own);
       renderActivity(session);
