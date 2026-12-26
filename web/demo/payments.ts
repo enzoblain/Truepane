@@ -57,6 +57,8 @@ const LIE_CODE = 147;
 /** A payment ready to sign. */
 interface Prepared {
   call: PreparedCall;
+  /** Pays the fee. Read before the dialog, where a damaged key is reported. */
+  payer: Keypair;
   /** Browser time when its preparation started, in milliseconds. */
   since: number;
 }
@@ -138,12 +140,11 @@ function sayRefusal(
 /** Signs a prepared payment in the browser, then sends it. */
 function approve(
   account: Account,
-  { call, since }: Prepared,
+  { call, payer, since }: Prepared,
   session: DemoSession,
 ): Promise<Ending> {
   const { own, demo, mode } = session;
   const { requested } = call;
-  const payer = Keypair.fromSecret(own.payerSecret);
   return sendOnce(resultLabel(account, mode), call, {
     payingFrom: session.addressOf(account),
     refuseReplaced: () => session.refuseReplaced(),
@@ -231,6 +232,7 @@ export function createPayments(session: DemoSession): Payments {
     say(message, "");
     try {
       session.refuseReplaced();
+      const payer = Keypair.fromSecret(session.own.payerSecret);
       await settleResults(session);
       if (!session.demo.stranger && session.mode !== "healthy") {
         say(message, "First attack: opening the stranger's test account…");
@@ -243,7 +245,7 @@ export function createPayments(session: DemoSession): Payments {
         say(message, pendingText(account), "error");
         return;
       }
-      ready[account] = { call, since };
+      ready[account] = { call, payer, since };
       payButton(account).textContent = OPEN[account];
       say(message, readyText(account, session.mode));
     } catch (error) {
