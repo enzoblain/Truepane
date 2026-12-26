@@ -44,6 +44,7 @@ import {
 } from "../dom";
 import { explain, failureText } from "../messages";
 import { type Approval, review } from "../review";
+import { transactionRow, UNSETTLED } from "../transactions";
 
 /** What the page needs to show a wallet. */
 export interface WalletPage {
@@ -269,30 +270,14 @@ function recoveryWarning({ to, readyAt }: { to: string; readyAt: bigint }) {
 function renderActivity(): void {
   const { own } = page;
   find("#activity-section").hidden = !own || own.activity.length === 0;
-  const results = {
+  const outcomes = {
+    ...UNSETTLED,
     done: "Done",
     refused: "Refused by the contract",
-    unknown: "Sent, result unknown",
-    expired: "Never arrived, nothing moved",
-    lost: "Too old to check here, open the transaction",
   };
   find("#activity").replaceChildren(
-    ...(own?.activity ?? []).map(({ label, hash, at, result }) =>
-      create(
-        "li",
-        {},
-        create(
-          "div",
-          {},
-          create("div", {}, label),
-          create(
-            "div",
-            { className: "hint" },
-            `${results[result]}, ${new Date(at).toLocaleString()}`,
-          ),
-        ),
-        externalLink(explorerUrl("tx", hash), "View transaction"),
-      ),
+    ...(own?.activity ?? []).map((sent) =>
+      transactionRow(sent, outcomes[sent.result]),
     ),
   );
 }

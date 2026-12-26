@@ -3,7 +3,6 @@ import { type Keypair, StrKey } from "@stellar/stellar-sdk/base";
 import { iconUrl, registerCredential } from "../spc/browser";
 import { addressProblem, cleanAddress } from "../wallet/address";
 import { WalletError } from "../wallet/errors";
-import { explorerUrl } from "../wallet/network";
 import {
   createWallet,
   newWallet,
@@ -18,9 +17,10 @@ import {
   saveNewWallet,
   saveWallet,
 } from "../wallet/store";
-import { checkField, create, externalLink, find, say, whileBusy } from "./dom";
+import { checkField, create, find, say, whileBusy } from "./dom";
 import { explain, failureText, wasCancelled } from "./messages";
 import { showRecoveryKey } from "./recovery-key";
+import { appendLink } from "./transactions";
 import { showWallet } from "./wallet/page";
 
 const message = find("#create-message");
@@ -199,15 +199,10 @@ function run(part: () => Promise<void>): void {
       ) {
         say(
           message,
-          "Testnet did not confirm this step in time. Resume in a minute: the page first looks at what was done. ",
+          "Testnet did not confirm this step in time. Resume in a minute: the page first looks at what was done.",
           "error",
         );
-        message.append(
-          externalLink(
-            explorerUrl("tx", error.failure.hash),
-            "View transaction",
-          ),
-        );
+        appendLink(message, error.failure.hash);
         return;
       }
       const { text, details } = explain(error);

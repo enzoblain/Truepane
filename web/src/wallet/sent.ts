@@ -4,6 +4,7 @@
  * payment that may still arrive.
  */
 import { LIFETIME_LEDGERS } from "../shared/network.mjs";
+import type { PreparedCall } from "./authorization";
 import type { OwnerCall } from "./calls";
 import type { Lookup } from "./chain";
 import { WalletError } from "./errors";
@@ -22,6 +23,23 @@ export function paymentKey(call: OwnerCall): string | undefined {
   return call.kind === "pay"
     ? [call.to, call.token.address, call.units].join(" ")
     : undefined;
+}
+
+/** What to remember of a transaction before it leaves. */
+export function aboutToSend(
+  label: string,
+  hash: string,
+  { call, expires }: Pick<PreparedCall, "call" | "expires">,
+): Activity {
+  const payment = paymentKey(call);
+  return {
+    label,
+    hash,
+    at: new Date().toISOString(),
+    result: "unknown",
+    expires,
+    ...(payment ? { payment } : {}),
+  };
 }
 
 /** Reads the result of a sent transaction from what testnet knows of it. */
