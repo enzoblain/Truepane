@@ -26,7 +26,7 @@ The reader may have two minutes and no Chrome, so the proof comes first.
 3. **Evidence**: each claim with its file or transaction. Judges look for this.
 4. **The problem**: who has it and why it matters.
 5. **How it works**: short, with one Mermaid diagram and what uses Stellar.
-6. **Not done or simulated**: the only place where the README states it.
+6. **Not done or simulated**: the full list; the top gives the summary.
 7. **Browser support**, **Limits**, then **Questions**.
 8. **For wallet teams**: what to reuse, what changes, what is missing.
 9. **Related projects**: what each does and what differs, checked in its code.

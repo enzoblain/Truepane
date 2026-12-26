@@ -4,16 +4,16 @@
 
 - **The dialog.** Chrome and Edge can open a [payment dialog](https://developer.chrome.com/docs/payments/secure-payment-confirmation) that shows a payee and an amount before you use your fingerprint. The browser draws it, not the page. A hacked page can ask it to show a lie, but your passkey signs that text, and the wallet's contract refuses any transfer that differs.
 - **For whom.** Teams that ship a passkey wallet on Stellar. An ordinary passkey prompt shows no amount and no payee, so users can only trust the page.
-- **Why it is new on Stellar.** We found no other project there that makes this check. [OpenZeppelin's passkey verifier for Stellar](https://github.com/OpenZeppelin/stellar-contracts/blob/bb10b0a51dd331e6cacb6adf7bf87b706e413a12/packages/accounts/src/verifiers/webauthn.rs#L121), as read on 2026-12-26, refuses this dialog's signatures: it accepts only the type `webauthn.get`, and the dialog signs `payment.get`.
+- **Why it is new on Stellar.** We found no other project there that makes this check. [OpenZeppelin's passkey verifier for Stellar](https://github.com/OpenZeppelin/stellar-contracts/blob/bb10b0a51dd331e6cacb6adf7bf87b706e413a12/packages/accounts/src/verifiers/webauthn.rs#L121), as read on 2026-12-26, refuses this dialog's signatures: it accepts only `webauthn.get`, the type of an ordinary passkey signature, and the dialog signs `payment.get`.
 
 **One attack, two accounts.** The page says "5 USD to Karim" but asks for 500 USD to a stranger:
 
-| Account | Result on testnet |
+| Account | Result on testnet, Stellar's public test network |
 |---|---|
 | Truepane, with a dialog asked to show 5 USD to Karim | [Refused, nothing moved](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) |
-| [Ordinary passkey account](soroban/plain/src/lib.rs) | [500 USD lost](https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc) |
+| Ordinary passkey account: [our own minimal contract](soroban/plain/src/lib.rs), for comparison | [500 USD lost](https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc) |
 
-**Replay it yourself**, in about a minute and a half, with [Node.js](https://nodejs.org) 22.12 or later:
+**Replay it** in about 90 seconds, with [Node.js](https://nodejs.org) 22.12 or later:
 
 ```bash
 git clone https://github.com/enzoblain/Truepane && cd Truepane
@@ -27,7 +27,7 @@ Built for **Stellar Hacks: Full Orbit**.
 ## Try it
 
 - **The refusal.** [Open it](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) and select the arrows beside the call to see error 147, `WrongPayee`. [One command](docs/testnet.md#read-a-signed-text) prints the signed text.
-- **The replay** creates a wallet on testnet, then tries two honest payments and nine lies. It signs the texts itself, without a browser. Two lies are refused in simulation and never sent; the other nine cases have a transaction.
+- **The replay** creates a wallet, then tries two honest payments and nine lies. It signs the texts itself, without a browser. Two lies are refused in simulation and never sent; the other cases have a transaction.
 - **The live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). Creating and paying need [Chrome or Edge](#browser-support), and have not been tried on this site yet. Other browsers show a recorded run, and can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
 
 ## Evidence
@@ -44,7 +44,7 @@ No person has approved any of these yet; tests did, [automatically](#not-done-or
 | The signed text has the layout that Chromium writes | [Samples from Chromium code](contracts/chromium-samples.json), tested in [the contract](soroban/wallet/src/test/chromium.rs) and [the web app](web/src/spc/chromium-samples.test.ts) |
 | The wallet's own pages never load the attack | [`isolation.test.ts`](web/demo/isolation.test.ts) |
 
-[docs/testnet.md](docs/testnet.md) lists every contract, address and transaction, and how each was signed. CI rebuilds both contracts and compares them with their [published hashes](docs/testnet.md#published-code).
+[docs/testnet.md](docs/testnet.md) lists every contract and transaction, and how each was signed. CI rebuilds both contracts and compares them with their [published hashes](docs/testnet.md#published-code).
 
 ## The problem
 
@@ -53,7 +53,7 @@ Stellar [smart wallets](https://developers.stellar.org/docs/build/guides/contrac
 - **BadgerDAO, 2021.** A script injected in the site [added unlimited spending approvals](https://halborn.com/explained-the-badgerdao-hack-december-2021/), and about 120 million dollars were stolen. Truepane's contract refuses every spending approval.
 - **Ledger Connect Kit, 2023.** A poisoned library made sites [ask for approvals, permits, fake claims or plain transfers](https://www.ledger.com/blog/security-incident-report). Truepane's contract accepts only the last kind, if the dialog was asked to show it. A user who confirms it still pays.
 
-This is a comparison, not proof that Truepane would have prevented them: both happened on EVM chains, and a wallet limited to transfers could not have used Badger.
+This does not prove that Truepane would have prevented them: both happened on EVM chains, and a transfer-only wallet could not have used Badger.
 
 On Stellar, two kits for passkey wallets, [smart-account-kit](https://github.com/stellar/smart-account-kit) and [passkey-kit](https://github.com/stellar/passkey-kit), had [21,297](https://api.npmjs.org/downloads/point/2026-11-26:2026-12-25/smart-account-kit) and [7,224](https://api.npmjs.org/downloads/point/2026-11-26:2026-12-25/passkey-kit) npm downloads from 2026-11-26 to 2026-12-25. Downloads are not users, and we have no evidence that a team wants this check.
 
@@ -111,19 +111,19 @@ More: [contract](soroban/README.md), [signed text](docs/dialog-spike.md), [web a
 - **Creation.** The page that creates a wallet chooses its settings, so it must be trusted then.
 - **Transfers only.** No swap, deposit or other contract call.
 - **Three-letter currencies.** USDC would show as `USD`.
-- **Browser changes.** The contract cannot be upgraded. It ignores what a browser adds after the payment part of the text. If that part itself changes, payments stop, and the recovery address is the way out. Two open proposals would add to it: [a payment identifier](https://github.com/w3c/secure-payment-confirmation/issues/344) and [order lines](https://github.com/w3c/secure-payment-confirmation/issues/313).
+- **Browser changes.** The contract cannot be upgraded. It ignores what a browser adds after the payment part of the text. If that part itself changes, payments stop, and the recovery address is the way out. Two open discussions could add to it: [a payment identifier](https://github.com/w3c/secure-payment-confirmation/issues/344) and [order lines](https://github.com/w3c/secure-payment-confirmation/issues/313).
 - **Hand-written signature code.** The web app converts the browser's signature to the form Stellar accepts ([`derToRaw`](web/src/spc/signature.ts), [`toLowS`](web/src/shared/signature.mjs)). It is tested on edge values, malformed input and five signatures from Chromium code, not on official vectors. The network, not this code, verifies signatures.
 - **Shared domain.** The live site shares its domain, passkeys and storage with other sites of the same GitHub account. A real wallet needs its own.
 
-Details: [soroban/README.md](soroban/README.md#limits).
+[More limits](soroban/README.md#limits).
 
 ## Questions
 
 **Why not a policy signer?** A daily limit or a list of payees reduces what a hacked page can take, but a theft within the rules passes. Combining both is not built.
 
-**Why not a hardware wallet?** Its own screen also protects against a compromised computer, but it is one more device to buy and carry.
+**Why not a hardware wallet?** Its screen also protects against a compromised computer, but it is one more device to buy.
 
-**What does it cost?** The payment to Karim above cost [0.0012 XLM](https://stellar.expert/explorer/testnet/tx/4cbe3d4d16c521c58aa14e3560caaca9b281da5f72b7e333f8be74a1653d7b05). Now and then, one call also pays to keep the code stored: [23.28 XLM](docs/testnet.md#transactions) in the one case we saw. Both on testnet.
+**What does it cost?** The payment to Karim above cost [0.0012 XLM](https://stellar.expert/explorer/testnet/tx/4cbe3d4d16c521c58aa14e3560caaca9b281da5f72b7e333f8be74a1653d7b05). Sometimes, a call also pays to keep the code stored: [23.28 XLM](docs/testnet.md#transactions) in the one case we saw. Both on testnet.
 
 **What does mainnet need?** An audit, its own domain, delays longer than 60 seconds, tests in more browsers, a payer for that storage, and a contract change, since the label `Stellar testnet` is hard-coded.
 
@@ -149,14 +149,14 @@ Others use this dialog too. We read their public code on 2026-12-25 and 26:
 |---|---|---|
 | [Purser](https://github.com/agamemnon-coder/x402-business-agents/blob/HEAD/src/passkey/spc.ts) | Company payments by AI agents. Its code compares the signed payee and amount with the payment | The account's contract checks, so no service has to be trusted with it |
 | [signed-approval](https://github.com/dmarushkin/signed-approval) | Approves an AI agent's operation. The service that runs it rebuilds the text and compares | The account that holds the funds checks |
-| [spc-hack](https://github.com/peterferguson/spc-hack) | An experiment with this dialog for smart wallets, on Ethereum-compatible networks. Its [contract](https://github.com/peterferguson/spc-hack/blob/main/packages/contracts/src/safe-4337-module/Safe4337Module.sol) checks the operation's hash and the signature through [a library](https://github.com/base-org/webauthn-sol/blob/d247aa11831b5e398ca1eb8b5dbeea9b5ea0625c/src/WebAuthn.sol#L115) that accepts only `webauthn.get`. So it should refuse what this dialog signs; we did not run it | Accepts the dialog's signature and compares its text with the transfer |
+| [spc-hack](https://github.com/peterferguson/spc-hack) | An experiment with this dialog for smart wallets, on Ethereum-compatible networks. Its [contract](https://github.com/peterferguson/spc-hack/blob/main/packages/contracts/src/safe-4337-module/Safe4337Module.sol) checks the operation's hash and the signature through [a library](https://github.com/base-org/webauthn-sol/blob/d247aa11831b5e398ca1eb8b5dbeea9b5ea0625c/src/WebAuthn.sol#L115) that accepts only `webauthn.get`. So it should refuse what this dialog signs, although its README shows a full demo; we did not run it | Accepts the dialog's signature and compares its text with the transfer |
 | [Aptos](https://github.com/aptos-labs/aptos-core/blob/main/types/src/transaction/webauthn.rs) | Its passkey transactions are tested with a signature from this dialog. The code checks the transaction's hash, not the displayed payment | Compares the displayed text with the transfer |
 
 We found no other project doing this on Stellar, which does not mean there is none.
 
 ## Run each part
 
-The replay command is at the top. Nothing needs funding or configuration.
+The replay command is at the top. Nothing needs configuration.
 
 | Part | Needs | Commands, from the root |
 |---|---|---|
@@ -175,7 +175,7 @@ contracts/  Examples of signed texts, calls and names, tested by each part
 docs/       Testnet evidence, signed text, test guide, roadmap, working rules
 ```
 
-Built by [enzoblain](https://github.com/enzoblain). See the [roadmap](docs/roadmap.md).
+By [enzoblain](https://github.com/enzoblain). [Roadmap](docs/roadmap.md).
 
 ## License
 

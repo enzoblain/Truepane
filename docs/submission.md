@@ -8,10 +8,10 @@ To paste into DoraHacks. Update it with the README after the [device tests](devi
 
 Chrome and Edge can open a payment dialog that shows a payee and an amount before you use your fingerprint. The browser draws it, not the page. A hacked page can still ask it to show a lie, but the passkey signs that text, and the wallet's contract refuses a transfer that differs from it.
 
-One attack, two accounts, on testnet. The page says "5 USD to Karim" but asks for 500 USD to a stranger:
+One attack, two accounts, on testnet. The page says "5 USD to Karim" but asks for 500 test USD, which have no value, to a stranger:
 
 - Truepane refuses it: https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a
-- An ordinary passkey account loses the 500 USD: https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc
+- An ordinary passkey account, our own minimal contract made for comparison, loses them: https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc
 
 Nobody has used the real dialog with a fingerprint yet: a browser's test mode approved both attempts. The contract checks what the browser was asked to show, not what a person read.
 
