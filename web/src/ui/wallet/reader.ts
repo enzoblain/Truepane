@@ -22,7 +22,8 @@ export interface Reader {
   tick: () => void;
 }
 
-function showWallet(session: WalletSession): void {
+/** Clears what a failed read said, and shows the page. */
+function showReadSuccess(session: WalletSession): void {
   const replaced = session.isReplaced();
   say(
     find("#wallet-message"),
@@ -94,7 +95,7 @@ export function createReader(
       session.update(wallet);
       failures = 0;
       gone = false;
-      showWallet(session);
+      showReadSuccess(session);
       show(wallet);
     } catch (error) {
       failures += 1;
