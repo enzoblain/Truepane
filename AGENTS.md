@@ -26,11 +26,14 @@ The same commands as [CI](.github/workflows/ci.yml), each in its own folder. The
   && cargo test --locked && stellar contract build --locked)
 ```
 
+CI also audits the dependencies, with the network: `npm audit` in `web/` and `scripts/`, and `cargo audit` in `soroban/`. The two accepted advisories are in [`audit.toml`](soroban/.cargo/audit.toml).
+
 | Tool | Version |
 |---|---|
 | Node.js | 22.12 or later |
 | Rust | 1.91 or later, with the `wasm32v1-none` target |
 | Stellar CLI | 28.1, only to build the contracts |
+| cargo-audit | 0.23, only to audit the contracts |
 
 Outside CI, because they use testnet:
 
@@ -53,4 +56,23 @@ The second one clicks through the web app with automatic approval, in about four
 
 ## Change
 
-[CLAUDE.md](CLAUDE.md) has the rules for contributing: branches, commits, reviews and documentation. The text rule exists twice, in [`dialog.rs`](soroban/wallet/src/dialog.rs) and [`shared/dialog.mjs`](web/src/shared/dialog.mjs), which the web app and the scripts use, with the comparison in [`client-data.ts`](web/src/spc/client-data.ts): change both, and the shared examples in [`contracts/`](contracts/).
+Turn on the repository's hooks once per clone. They check the branch name, the commit message, and that no secret is committed:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Then start a branch from `main`, such as `fix/<topic>` or `docs/<topic>`, and open a pull request to `main`.
+
+| Before you | Read |
+|---|---|
+| commit | [Rules](CLAUDE.md#rules): language, commits, secrets, comments |
+| add files, code or dependencies | [Hygiene](docs/agents/hygiene.md): file sizes, tests, no duplicates |
+| open the pull request | [Documentation](docs/agents/docs.md): which file to update with your change |
+
+Two rules exist both in the contract and in JavaScript. Change both sides, and the examples that their tests share in [`contracts/`](contracts/):
+
+| Rule | Contract | JavaScript | Examples |
+|---|---|---|---|
+| Signed text | [`dialog.rs`](soroban/wallet/src/dialog.rs) | [`shared/dialog.mjs`](web/src/shared/dialog.mjs), which the web app and the scripts use, and the comparison in [`client-data.ts`](web/src/spc/client-data.ts) | [`dialog-examples.json`](contracts/dialog-examples.json) |
+| Contact names | [`contacts.rs`](soroban/wallet/src/contacts.rs) | [`names.ts`](web/src/wallet/names.ts) | [`name-examples.json`](contracts/name-examples.json) |

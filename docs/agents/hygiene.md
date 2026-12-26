@@ -19,7 +19,7 @@ Read when your task adds files, dependencies or folders, and before opening a pu
 - **Test behavior, not source text.** A test that compares exact CSS or code strings proves nothing.
 - **No duplicated logic.** Look for an existing helper before writing one; the second copy becomes a shared function.
 - **No hand-written cryptography** when a maintained library or a platform function does it. If there is no choice, say so in the README limits and test it with official vectors.
-- **Dependencies are current**: the audit command of each package manager (`npm --prefix web audit`, `npm --prefix scripts audit`, and `cargo audit` from `soroban/`) reports no known vulnerability, in every folder that has a lockfile. The only two exceptions, RUSTSEC-2026-0387 and RUSTSEC-2026-0620, are used only by the contract tests and have no compatible fix: see [Dependency advisories](../../soroban/README.md#dependency-advisories). Any other finding must be fixed, and these two as soon as soroban-sdk allows it.
+- **Dependencies are current**: the audit command of each package manager (`npm --prefix web audit`, `npm --prefix scripts audit`, and `cargo audit` from `soroban/`) reports no known vulnerability, in every folder that has a lockfile. The `audit` job in CI runs all three. It can fail on an unchanged branch when an advisory is new: update the dependency in a pull request of its own. The only two exceptions, listed in [`audit.toml`](../../soroban/.cargo/audit.toml), RUSTSEC-2026-0387 and RUSTSEC-2026-0620, are used only by the contract tests and have no compatible fix: see [Dependency advisories](../../soroban/README.md#dependency-advisories). Any other finding must be fixed, and these two as soon as soroban-sdk allows it.
 
 ## Comments
 

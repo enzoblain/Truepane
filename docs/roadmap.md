@@ -5,9 +5,9 @@ Who builds what, and when, until the Stellar Hacks: Full Orbit submission. Every
 Last updated: 2026-12-26. All times are Europe/Paris (UTC+1). Days are targets.
 
 ## Who is who
-| Person | Role | Claude accounts | Time zone | Owns (folders) |
-|--------|------|-----------------|-----------|----------------|
-| enzoblain | Decisions, device tests, accounts, submission | 1 | Europe/Paris | everything |
+| Person | Role | Time zone | Owns (folders) |
+|--------|------|-----------|----------------|
+| enzoblain | Decisions, device tests, accounts, submission | Europe/Paris | everything |
 
 ## Milestones
 | When | Milestone | Status |
@@ -28,7 +28,7 @@ Last updated: 2026-12-26. All times are Europe/Paris (UTC+1). Days are targets.
 | T1c | Publish the static site on GitHub Pages from `main` | Dec 25 | T1 | `ci/pages` | .github/, web/, docs/ | A push to `main` deploys `web/` to https://enzoblain.github.io/Truepane/ and every asset and link works under that path | ✅ |
 | T1d | Shared test samples signed by real Chromium code, with automatic approval. Does not replace T1b | Dec 25 | T1, T2 | `test/wallet-chromium-samples` | contracts/, soroban/, web/src/spc/, docs/ | The contract and the web app accept the captured samples and refuse them for another amount or payee; docs/dialog-spike.md says what this proves and what it does not | ✅ |
 
-## Track A — build · enzoblain, single account
+## Track A — build · enzoblain
 Features, each merged into `main` when finished: `feature/wallet` (T2, T3); `feature/attacks` (T4, T5). T1, T1c and T6 go straight to `main`.
 
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
@@ -47,7 +47,9 @@ Small refactors with no change of behavior. They belong to no feature and go str
 | T7 | Split the replay script and the stylesheet, share what the web app and the scripts had twice (#16) | Dec 26 | T5 | `refactor/scripts-split` | scripts/, web/src/shared/, web/src/styles/, contracts/, docs/ | `scripts/` and the stylesheets are within the size limits; the replay passes from a clean clone; the pages look the same | ✅ |
 | T8 | Split the wallet contract (#17) | Dec 26 | T2 | `refactor/wallet-contract-split` | soroban/ | The contract's source files are within the size limits, and the build gives the same WebAssembly hash as before | ✅ |
 | T9 | Split the long files of the web app: `web/src/ui/wallet.ts` and `web/src/wallet/chain.ts` (#18), `web/demo/main.ts` (#19). `web/index.html` stays whole, for the reason given in #18 | Dec 27 | T7 | `refactor/web-split`, `refactor/demo-split` | web/ | Each of these files is within the size limits, or the pull request says why `index.html` is not; tests of the wallet and demo screens cover the main path, an error and a reload during an action; wallets already in a browser still open | ✅ |
-| T10 | CI checks file sizes and the hashes of the two published contracts. It does not count HTML: `web/index.html`, 403 lines, stays over the limit until the owner decides ([why](agents/hygiene.md#code-quality)) | Dec 28 | T8, T9 | `ci/size-and-hashes` | .github/, docs/ | CI fails when a file is over its limit, or when the build of `soroban/wallet` or `soroban/plain` no longer gives the hash in docs/testnet.md | ⬜ in review |
+| T10 | CI checks file sizes and the hashes of the two published contracts (#20). It does not count HTML: `web/index.html`, 403 lines, stays over the limit until the owner decides ([why](agents/hygiene.md#code-quality)) | Dec 28 | T8, T9 | `ci/size-and-hashes` | .github/, docs/ | CI fails when a file is over its limit, or when the build of `soroban/wallet` or `soroban/plain` no longer gives the hash in docs/testnet.md | ✅ |
+| T12 | Tests, dependency audit and docs that the quality review found missing (#PR) | Dec 26 | T10, T11 | `test/quality-gaps` | web/ and soroban/ (tests), contracts/, .github/, docs/, AGENTS.md, CLAUDE.md | Removing an event, the renewal of the lifetime, or what a browser prompt is asked breaks a test; the entry page, the recovery key, the ordinary account and the dialog test page have tests; the name rule has shared examples; CI audits the dependencies; both contract hashes are unchanged | ⬜ in review |
+| T13 | Remove the duplicated logic that the same review found, and split `web/index.html` | Dec 27 | T12 | `refactor/quality-duplicates` | web/, scripts/, contracts/, .github/, docs/ | Transactions, authorizations, constructor arguments and the payment cycle each have one implementation; every HTML file is within the size limit and CI counts them; the pages behave the same, and the tests of T12 pass unchanged | ⬜ |
 
 ## Assembly and submission
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
@@ -59,7 +61,7 @@ Defects found by the reviews. They go straight to `main`, one pull request each.
 
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
-| T11 | Two tabs never send the same payment, on the demo or the wallet page (#21) | Dec 26 | T9 | `fix/demo-two-tabs` | web/, docs/roadmap.md | A second tab gets a message and no dialog while another one pays, and after the same payment was sent elsewhere; tested for both accounts, and in two real tabs; the tests that the reviews of #18 and #19 asked for exist | ⬜ in review |
+| T11 | Two tabs never send the same payment, on the demo or the wallet page (#21) | Dec 26 | T9 | `fix/demo-two-tabs` | web/, docs/roadmap.md | A second tab gets a message and no dialog while another one pays, and after the same payment was sent elsewhere; tested for both accounts, and in two real tabs; the tests that the reviews of #18 and #19 asked for exist | ✅ |
 
 ## Crunch mode (from Dec 29, 09:00)
 - Only demo-path fixes on `hotfix/...` branches; merge freeze at 20:30; submission at 21:00.
