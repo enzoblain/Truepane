@@ -16,10 +16,10 @@ export interface PayForm {
   /** Brings the draft back, once the lists it chooses from are filled. */
   restoreDraft: () => void;
   /**
-   * Says that a payment arrived. It is removed from the form, where a reload
-   * had brought it back.
+   * Says that payments arrived. One that the form still holds is removed from
+   * it, where a reload had brought it back.
    */
-  sayArrived: (payment: Activity) => void;
+  sayArrived: (payments: readonly Activity[]) => void;
 }
 
 /** Connects the payment form to a wallet. */
@@ -82,12 +82,21 @@ export function createPayForm(session: WalletSession, ask: Ask): PayForm {
       clearDraft = keepDraft(form, key, fields.sayMissing);
       fields.showAddress();
     },
-    sayArrived: ({ payment, label, at }) => {
+    sayArrived: (payments) => {
       const drafted = fields.read();
-      if (drafted && paymentKey(drafted) === payment) clear();
+      const key = drafted ? paymentKey(drafted) : undefined;
+      if (key && payments.some(({ payment }) => payment === key)) clear();
+      const list = payments
+        .map(
+          ({ label, at }) =>
+            `"${label}", sent at ${new Date(at).toLocaleTimeString()}`,
+        )
+        .join("; ");
       say(
         message,
-        `"${label}", sent at ${new Date(at).toLocaleTimeString()}, has arrived. Do not send it again.`,
+        payments.length === 1
+          ? `${list}, has arrived. Do not send it again.`
+          : `These payments have arrived: ${list}. Do not send them again.`,
         "success",
       );
     },

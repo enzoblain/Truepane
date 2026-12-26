@@ -5,7 +5,7 @@ import { amountText } from "../../wallet/amount";
 import type { WalletState } from "../../wallet/chain";
 import { explorerUrl } from "../../wallet/network";
 import { create, externalLink, find, say } from "../dom";
-import { renderActivity, settleActivity, syncSent } from "./activity";
+import { announceArrived, renderActivity, settleActivity } from "./activity";
 import { createAsk } from "./approval";
 import { createContacts } from "./contacts";
 import { createPayForm } from "./pay";
@@ -82,14 +82,17 @@ export async function showWallet(page: WalletPage): Promise<void> {
 
   const ask = createAsk(session, {
     refresh: () => reader.refresh(),
-    syncSent: () => syncSent(session, pay.sayArrived),
-    settleSent: () => settleSent(),
+    // Announces nothing: what the form then says would replace it.
+    settleSent: () => settleActivity(session),
   });
   const pay = createPayForm(session, ask);
   const contacts = createContacts(session, ask);
   connectRecovery(session, ask);
   connectRemoval(session);
-  const settleSent = () => settleActivity(session, pay.sayArrived);
+  const settleSent = async () => {
+    await settleActivity(session);
+    announceArrived(session, pay.sayArrived);
+  };
   const reader = createReader(session, {
     show: (wallet) => {
       renderBalances(wallet);

@@ -7,7 +7,7 @@ import {
   type SentBefore,
   sentBefore,
 } from "../../wallet/sent";
-import { type Activity, addActivity, saveWallet } from "../../wallet/store";
+import { addActivity, saveWallet, syncActivity } from "../../wallet/store";
 import { say, whileBusy } from "../dom";
 import { explain } from "../messages";
 import { type Approval, review } from "../review";
@@ -32,12 +32,10 @@ export type Ask = (
   request: Request,
 ) => Promise<void>;
 
-/** What an approval needs to read again, in the browser and on testnet. */
+/** What an approval needs to read again on testnet. */
 interface Reads {
   /** Reads the wallet again, once a result is known. */
   refresh: () => Promise<void>;
-  /** Takes in what other tabs recorded. Returns the results found there. */
-  syncSent: () => Activity[];
   /** Looks up the transactions whose result is unknown. */
   settleSent: () => Promise<void>;
 }
@@ -62,8 +60,9 @@ async function openReview(
   session: WalletSession,
   message: HTMLElement,
   { onDone, payment, ...request }: Request,
-  { refresh, syncSent, settleSent }: Reads,
+  { refresh, settleSent }: Reads,
 ): Promise<void> {
+  const { awaited } = session;
   const { own } = session.page;
   if (!own) return;
   const refuseReplaced = () => {
@@ -72,15 +71,25 @@ async function openReview(
     }
   };
   refuseReplaced();
-  const before = await sentBefore(own, payment, syncSent, settleSent);
+  const before = await sentBefore(
+    own,
+    payment,
+    (activity) => awaited.arrived(activity),
+    settleSent,
+  );
   if (before) {
     renderActivity(session);
     say(message, sentBeforeText(before), "error");
+    if (before.reason === "arrived") {
+      awaited.told(before.sent);
+      // The form must not offer it again.
+      onDone?.();
+    }
     return;
   }
   const started = Date.now();
   const refuseSent = () => {
-    syncSent();
+    syncActivity(own);
     refuseTwin(own.activity, payment, started);
   };
   await review({
@@ -95,8 +104,10 @@ async function openReview(
     record: (activity) => {
       // The last moment before sending: another tab may have been faster.
       if (activity.result === "unknown") refuseSent();
-      else syncSent();
+      else syncActivity(own);
       addActivity(own, activity);
+      // The review says how it ended.
+      if (activity.result !== "unknown") awaited.told(activity);
       const problem = saveWallet(own);
       renderActivity(session);
       if (activity.result === "unknown") {
@@ -107,7 +118,7 @@ async function openReview(
       refresh();
     },
     forget: (hash) => {
-      syncSent();
+      syncActivity(own);
       own.activity = own.activity.filter((sent) => sent.hash !== hash);
       saveWallet(own);
       renderActivity(session);

@@ -18,72 +18,47 @@ const OUTCOMES = {
 };
 
 /** Lists the transactions sent from this browser. */
-export function renderActivity({ page: { own } }: WalletSession): void {
-  find("#activity-section").hidden = !own || own.activity.length === 0;
+export function renderActivity({
+  page: { own },
+  awaited,
+}: WalletSession): void {
+  const activity = own?.activity ?? [];
+  find("#activity-section").hidden = activity.length === 0;
   find("#activity").replaceChildren(
-    ...(own?.activity ?? []).map((sent) =>
-      transactionRow(sent, OUTCOMES[sent.result]),
-    ),
+    ...activity.map((sent) => transactionRow(sent, OUTCOMES[sent.result])),
   );
+  awaited.update(activity);
 }
 
-/** Shows the results just found, and says which payments arrived. */
-function announce(
-  session: WalletSession,
-  found: readonly Activity[],
-  onArrived: (payment: Activity) => void,
-): void {
-  if (found.length === 0) return;
-  renderActivity(session);
-  for (const activity of found) {
-    if (activity.result === "done" && activity.payment) onArrived(activity);
-  }
-}
-
-/**
- * Takes in what other tabs recorded. A result that one of them found is said
- * here too: this page may have told the person that it was still unknown.
- *
- * @param onArrived receives each payment found to have arrived
- * @returns what was unknown on this page until now
- */
-export function syncSent(
-  session: WalletSession,
-  onArrived: (payment: Activity) => void,
-): Activity[] {
+/** Looks up the transactions whose result is unknown, and lists what it finds. */
+export async function settleActivity(session: WalletSession): Promise<void> {
   const { own } = session.page;
-  if (!own) return [];
-  const unknown = new Set(
-    own.activity
-      .filter(({ result }) => result === "unknown")
-      .map(({ hash }) => hash),
-  );
+  if (!own || !session.state) return;
   syncActivity(own);
-  const found = own.activity.filter(
-    ({ hash, result }) => unknown.has(hash) && result !== "unknown",
-  );
-  announce(session, found, onArrived);
-  return found;
+  // Also what another tab sent and this one has not shown yet.
+  session.awaited.update(own.activity);
+  const settled = await settle(own.activity, lookUp);
+  // Again, or what another tab sent during the lookup would be erased.
+  syncActivity(own);
+  for (const activity of settled) addActivity(own, activity);
+  if (settled.length > 0) saveWallet(own);
+  renderActivity(session);
 }
 
 /**
- * Looks up the transactions whose result is unknown.
+ * Says which payments arrived, whichever tab found out.
  *
- * @param onArrived receives each payment found to have arrived
+ * @param sayArrived receives them all at once
  */
-export async function settleActivity(
-  session: WalletSession,
-  onArrived: (payment: Activity) => void,
-): Promise<void> {
-  const { own } = session.page;
+export function announceArrived(
+  { page: { own }, state, awaited }: WalletSession,
+  sayArrived: (payments: readonly Activity[]) => void,
+): void {
   // Before the first read, the form does not hold its draft yet, and a payment
   // that arrived could not be removed from it.
-  if (!own || !session.state) return;
-  syncSent(session, onArrived);
-  const settled = await settle(own.activity, lookUp);
-  if (settled.length === 0) return;
-  syncSent(session, onArrived);
-  for (const activity of settled) addActivity(own, activity);
-  saveWallet(own);
-  announce(session, settled, onArrived);
+  if (!own || !state) return;
+  const arrived = awaited.arrived(own.activity);
+  if (arrived.length === 0) return;
+  sayArrived(arrived);
+  for (const payment of arrived) awaited.told(payment);
 }

@@ -4,16 +4,21 @@ import { loadWallet, saveWallet } from "../../wallet/store";
 import { installLocks } from "../../wallet/test-locks";
 import { $ } from "../test-page";
 import {
+  chain,
   click,
   ID,
+  KARIM,
   network,
   open,
+  otherTabSends,
+  reload,
   review,
   reviewFiveToKarim,
   STRANGER,
   spc,
   startAgain,
   toKarim,
+  usd,
 } from "./test-wallet";
 
 const HASH = "cd".repeat(32);
@@ -83,46 +88,139 @@ it("still approves something else while another tab pays", async () => {
 });
 
 /** The demo, or another tab of the wallet, looks up what was sent. */
-function otherTabFindsItArrived(): void {
+function otherTabFindsArrived(...hashes: string[]): void {
   const saved = loadWallet();
   if (!saved) throw new Error("No wallet");
   saveWallet({
     ...saved,
-    activity: saved.activity.map((sent) => ({ ...sent, result: "done" })),
+    activity: saved.activity.map((sent) =>
+      hashes.includes(sent.hash) ? { ...sent, result: "done" } : sent,
+    ),
   });
 }
 
+const five = toKarim("unknown");
+const six = {
+  ...five,
+  label: "Pay 6.00 USD to Karim",
+  hash: "66".repeat(32),
+  payment: five.payment?.replace("50000000", "60000000") ?? "",
+};
+const said = () => $("pay-message").textContent ?? "";
+async function reviewToKarim(amount: string): Promise<void> {
+  $("pay-to").value = KARIM;
+  $("pay-token").value = usd.address;
+  $("pay-amount").value = amount;
+  await click("pay-review");
+}
+
 it("does not offer again a payment that another tab found to have arrived", async () => {
-  await open([toKarim("unknown")]);
-  await reviewFiveToKarim();
-  expect($("pay-message").textContent).toContain("may still arrive");
-  otherTabFindsItArrived();
+  await open([five]);
+  await reviewToKarim("5");
+  expect(said()).toContain("may still arrive");
+  otherTabFindsArrived(five.hash);
   await click("pay-review");
   expect(review().open).toBe(false);
-  expect($("pay-message").textContent).toContain("has arrived");
-  expect($("activity").textContent).toContain("Pay 5.00 USD to KarimDone");
-});
-
-it("says by itself that a payment arrived when another tab found out", async () => {
-  await open([toKarim("unknown")]);
-  await reviewFiveToKarim();
-  otherTabFindsItArrived();
-  await vi.advanceTimersByTimeAsync(32_000);
-  expect($("pay-message").textContent).toContain("has arrived");
+  expect(said()).toContain("has arrived");
   expect($("pay-amount").value).toBe("");
   expect($("activity").textContent).toContain("Pay 5.00 USD to KarimDone");
+  // Told once: asking for it again is now a choice.
+  await reviewToKarim("5");
+  expect(review().open).toBe(true);
 });
 
-it("says so too when it finds out while another payment is reviewed", async () => {
-  await open([toKarim("unknown")]);
-  await reviewFiveToKarim();
-  otherTabFindsItArrived();
-  $("pay-amount").value = "6";
-  await click("pay-review");
-  expect(review().open).toBe(true);
-  expect($("review-title").textContent).toBe("Pay 6.00 USD to Karim");
-  await click("review-close");
-  expect($("pay-message").textContent).toContain('"Pay 5.00 USD to Karim"');
-  expect($("pay-message").textContent).toContain("has arrived");
-  expect($("pay-amount").value).toBe("6");
+it("says by itself, once, that a payment arrived when another tab found out", async () => {
+  await open([five]);
+  await reviewToKarim("5");
+  otherTabFindsArrived(five.hash);
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(said()).toContain('"Pay 5.00 USD to Karim"');
+  expect(said()).toContain("has arrived");
+  expect($("pay-amount").value).toBe("");
+  $("pay-amount").value = "5";
+  await vi.advanceTimersByTimeAsync(95_000);
+  expect($("pay-amount").value).toBe("5");
+});
+
+it("keeps an arrival to announce when it speaks of another payment first", async () => {
+  await open([six, five]);
+  otherTabFindsArrived(five.hash);
+  await reviewToKarim("6");
+  expect(said()).toContain("may still arrive");
+  await reviewToKarim("5");
+  expect(review().open).toBe(false);
+  expect(said()).toContain("has arrived");
+});
+
+it("keeps it too when its own lookup finds it while asked for another", async () => {
+  await open([six, five]);
+  chain.lookUp.mockImplementation(async (hash) => ({
+    status: hash === five.hash ? "SUCCESS" : "NOT_FOUND",
+    latestLedger: 1,
+    oldestLedger: 1,
+  }));
+  await reviewToKarim("6");
+  expect(said()).toContain("may still arrive");
+  await reviewToKarim("5");
+  expect(review().open).toBe(false);
+  expect(said()).toContain("has arrived");
+});
+
+it("names every payment that arrived in one message", async () => {
+  await open([six, five]);
+  $("pay-amount").value = "7";
+  otherTabFindsArrived(five.hash, six.hash);
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(said()).toContain("These payments have arrived");
+  expect(said()).toContain(five.label);
+  expect(said()).toContain(six.label);
+  expect($("pay-amount").value).toBe("7");
+});
+
+it("announces after a reload what the demo found meanwhile", async () => {
+  await open([five]);
+  await reviewToKarim("5");
+  $("pay-form").dispatchEvent(new Event("input"));
+  // The demo opens in this tab, settles the payment, and the person comes back.
+  otherTabFindsArrived(five.hash);
+  await reload();
+  expect(said()).toContain("has arrived");
+  expect($("pay-amount").value).toBe("");
+  await reload();
+  expect(said()).toBe("");
+});
+
+it("does not announce the payment that its own review just confirmed", async () => {
+  network(HASH);
+  await open();
+  await reviewToKarim("5");
+  await click("review-confirm");
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(said()).toBe("");
+});
+
+it("keeps what another tab sends while it looks up a result", async () => {
+  await open([five]);
+  chain.lookUp.mockImplementation(async () => {
+    otherTabSends(six);
+    return { status: "SUCCESS", latestLedger: 1, oldestLedger: 1 };
+  });
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: six.hash, result: "unknown" },
+    { hash: five.hash, result: "done" },
+  ]);
+});
+
+it("refuses what another tab sent and this one just found to have arrived", async () => {
+  await open();
+  otherTabSends(five);
+  chain.lookUp.mockResolvedValue({
+    status: "SUCCESS",
+    latestLedger: 1,
+    oldestLedger: 1,
+  });
+  await reviewToKarim("5");
+  expect(review().open).toBe(false);
+  expect(said()).toContain("has arrived");
 });

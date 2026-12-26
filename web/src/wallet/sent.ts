@@ -12,6 +12,7 @@ import {
   addActivity,
   type SavedWallet,
   saveWallet,
+  syncActivity,
 } from "./store";
 
 export { LIFETIME_LEDGERS };
@@ -95,36 +96,31 @@ export interface SentBefore {
 }
 
 /**
- * Looks for the same payment before it is asked for again. One too old to be
- * looked up is reported once, then allowed.
+ * Looks for the same payment before it is asked for again. One that arrived
+ * without the person being told, or too old to be looked up, is reported once,
+ * then allowed.
  *
- * @param sync takes in what other tabs recorded. It returns what was unknown
- *   here until now: this page must say that such a payment arrived, whoever
- *   found out.
+ * @param untold finds the payments that arrived without the person being told
  * @param settleAll looks up what is unknown and saves the results
  */
 export async function sentBefore(
   saved: SavedWallet,
   key: string | undefined,
-  sync: () => readonly Activity[],
+  untold: (activity: readonly Activity[]) => Activity[],
   settleAll: () => Promise<unknown>,
 ): Promise<SentBefore | null> {
-  const arrived = sync().find(
-    ({ payment, result }) =>
-      key !== undefined && payment === key && result === "done",
-  );
-  if (arrived) return { reason: "arrived", sent: arrived };
-  const before = sameUnknown(saved.activity, key);
-  if (before) {
+  if (key === undefined) return null;
+  syncActivity(saved);
+  if (sameUnknown(saved.activity, key)) {
     await settleAll();
-    sync();
-    const sent = saved.activity.find(({ hash }) => hash === before.hash);
-    if (sent?.result === "unknown") return { reason: "pending", sent };
-    if (sent?.result === "done") return { reason: "arrived", sent };
+    const pending = sameUnknown(saved.activity, key);
+    if (pending) return { reason: "pending", sent: pending };
   }
+  const arrived = untold(saved.activity).find(({ payment }) => payment === key);
+  if (arrived) return { reason: "arrived", sent: arrived };
   const lost = saved.activity.filter(
     ({ result, payment, warned }) =>
-      key !== undefined && result === "lost" && payment === key && !warned,
+      result === "lost" && payment === key && !warned,
   );
   if (!lost[0]) return null;
   for (const sent of lost) addActivity(saved, { ...sent, warned: true });

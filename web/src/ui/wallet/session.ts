@@ -3,6 +3,7 @@ import type { Support } from "../../spc/browser";
 import type { WalletState } from "../../wallet/chain";
 import type { Contact } from "../../wallet/display";
 import { type SavedWallet, walletProblem } from "../../wallet/store";
+import { Awaited } from "./awaited";
 
 /** What the page needs to show a wallet. */
 export interface WalletPage {
@@ -15,6 +16,8 @@ export interface WalletPage {
 /** One wallet, shared by the parts of its page. */
 export class WalletSession {
   readonly page: WalletPage;
+  /** The payments whose arrival is still to announce. */
+  readonly awaited: Awaited;
   /** The last state read, or null before the first one. */
   state: WalletState | null = null;
   /** Browser time when `state` was read, in milliseconds. */
@@ -22,6 +25,7 @@ export class WalletSession {
 
   constructor(page: WalletPage) {
     this.page = page;
+    this.awaited = new Awaited(page.id);
   }
 
   /** Whether the person can approve something for this wallet here. */
