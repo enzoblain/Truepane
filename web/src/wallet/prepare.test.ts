@@ -1,19 +1,10 @@
 import {
   Account,
-  Address,
   Keypair,
   StrKey,
   TransactionBuilder,
 } from "@stellar/stellar-sdk/base";
-import {
-  InvokeContractArgs,
-  ScVal,
-  SorobanAddressCredentials,
-  SorobanAuthorizationEntry,
-  SorobanAuthorizedFunction,
-  SorobanAuthorizedInvocation,
-  SorobanCredentials,
-} from "@stellar/stellar-sdk/xdr";
+import type { SorobanAuthorizationEntry } from "@stellar/stellar-sdk/xdr";
 import { beforeEach, expect, it, vi } from "vitest";
 import { toBase64Url } from "../spc/encoding";
 import { generateAssertion, generateKeys } from "../spc/test-assertion";
@@ -21,6 +12,7 @@ import { authorizationHash, prepareCall, submitCall } from "./authorization";
 import { type OwnerCall, toOperation } from "./calls";
 import type { WalletState } from "./chain";
 import { NETWORK_PASSPHRASE } from "./network";
+import { unsignedTransfer } from "./test-authorization";
 
 const chain = vi.hoisted(() => ({
   latestLedger: vi.fn(),
@@ -53,29 +45,8 @@ const wallet: WalletState = {
 };
 const pay: OwnerCall = { kind: "pay", token: usd, to: KARIM, units: 50000000n };
 
-function entryFor(address: string): SorobanAuthorizationEntry {
-  return new SorobanAuthorizationEntry({
-    credentials: SorobanCredentials.sorobanCredentialsAddressV2(
-      new SorobanAddressCredentials({
-        address: Address.fromString(address).toScAddress(),
-        nonce: 9n,
-        signatureExpirationLedger: 0,
-        signature: ScVal.scvVoid(),
-      }),
-    ),
-    rootInvocation: new SorobanAuthorizedInvocation({
-      function:
-        SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-          new InvokeContractArgs({
-            contractAddress: Address.fromString(usd.address).toScAddress(),
-            functionName: "transfer",
-            args: [],
-          }),
-        ),
-      subInvocations: [],
-    }),
-  });
-}
+const entryFor = (address: string) =>
+  unsignedTransfer(address, usd.address, 9n);
 
 function answer(entries: SorobanAuthorizationEntry[], time = 1_000) {
   const transaction = new TransactionBuilder(new Account(KARIM, "0"), {

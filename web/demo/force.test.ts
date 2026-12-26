@@ -10,23 +10,12 @@ import {
 } from "@stellar/stellar-sdk/base";
 import { expect, it, vi } from "vitest";
 import type { PreparedCall } from "../src/wallet/authorization";
+import { server } from "../src/wallet/test-rpc";
 import { sendWithoutSimulation } from "./force";
 
-const server = vi.hoisted(() => ({
-  getAccount: vi.fn(),
-  getLedgerEntries: vi.fn(),
-  pollTransaction: vi.fn(),
-  sendTransaction: vi.fn(),
-  simulateTransaction: vi.fn(),
-}));
-vi.mock("@stellar/stellar-sdk/rpc", async (original) => ({
-  ...(await original<typeof import("@stellar/stellar-sdk/rpc")>()),
-  Server: class {
-    constructor() {
-      Object.assign(this, server);
-    }
-  },
-}));
+vi.mock("@stellar/stellar-sdk/rpc", async () =>
+  (await import("../src/wallet/test-rpc")).rpcModule(),
+);
 const operation = vi.hoisted(() => ({ signedOperation: vi.fn() }));
 vi.mock("../src/wallet/authorization", () => operation);
 

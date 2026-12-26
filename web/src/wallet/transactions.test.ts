@@ -7,23 +7,12 @@ import {
 } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { WalletError } from "./errors";
+import { server } from "./test-rpc";
 import { submitClassic, submitContractCall } from "./transactions";
 
-const server = vi.hoisted(() => ({
-  getAccount: vi.fn(),
-  getLedgerEntries: vi.fn(),
-  pollTransaction: vi.fn(),
-  sendTransaction: vi.fn(),
-  simulateTransaction: vi.fn(),
-}));
-vi.mock("@stellar/stellar-sdk/rpc", async (original) => ({
-  ...(await original<typeof import("@stellar/stellar-sdk/rpc")>()),
-  Server: class {
-    constructor() {
-      Object.assign(this, server);
-    }
-  },
-}));
+vi.mock("@stellar/stellar-sdk/rpc", async () =>
+  (await import("./test-rpc")).rpcModule(),
+);
 
 const payer = Keypair.random();
 
