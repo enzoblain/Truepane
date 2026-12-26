@@ -49,7 +49,7 @@ No person has approved any of these yet; tests did, automatically. [Not done or 
 |---|---|
 | Wallet attacked in the demo | [`CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I`](https://stellar.expert/explorer/testnet/contract/CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I) |
 | Ordinary account, same attack | [`CAPKMV6LCZBVE3JSSSIB546CNEIY2SC5LGDODBUJMZUX7X2U3MZPXZGE`](https://stellar.expert/explorer/testnet/contract/CAPKMV6LCZBVE3JSSSIB546CNEIY2SC5LGDODBUJMZUX7X2U3MZPXZGE) |
-| Wallet code used by every new wallet | `e687408efe6cc6d1733159acbb8b8251f763256ae676e5dccd554dfe5ff3bcba`, the hash that `stellar contract build` prints for this source |
+| Code of both contracts | [Its published hashes](docs/testnet.md#published-code), which CI compares with a build of this source |
 
 ## The problem
 

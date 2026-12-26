@@ -14,6 +14,17 @@ Five series, none approved by a person:
 
 **None shows what the dialog displays.** The accounts are throwaway and hold only test tokens.
 
+## Published code
+
+SHA-256 of the two contracts installed on testnet, built with soroban-sdk 28.0.0 and Stellar CLI 28.1.0:
+
+```text
+e687408efe6cc6d1733159acbb8b8251f763256ae676e5dccd554dfe5ff3bcba  truepane_wallet.wasm
+145953e949f2432f05e1a054539d4eb7d38e72f93885d46e6e190c5038e4f3c7  truepane_plain.wasm
+```
+
+CI builds [`soroban/`](../soroban/README.md) again for every pull request and fails if a hash differs from this list.
+
 ## Contract alone
 
 **The signatures are generated.** A script signed the expected text with a throwaway P-256 key; no browser dialog was opened.
@@ -22,7 +33,7 @@ Five series, none approved by a person:
 |---|---|
 | Wallet | [`CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X`](https://stellar.expert/explorer/testnet/contract/CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X), holding 993.7655 XLM after these transactions. Friendbot [added 10,000 XLM](https://stellar.expert/explorer/testnet/tx/5948e5fcbb1733b73dd0ae4422b53a83f08a124ac1dd38b06ebeb66d20c36617) at 13:02:39 UTC the same day, during a test of the web app |
 | Second wallet, for a finished recovery | [`CBNPUA5RSGMHDSNXBONYQUGYJXEKBMLLV5KHYN7C3A6Z2ODSBN27ZCIA`](https://stellar.expert/explorer/testnet/contract/CBNPUA5RSGMHDSNXBONYQUGYJXEKBMLLV5KHYN7C3A6Z2ODSBN27ZCIA), now empty |
-| Code hash | `e687408efe6cc6d1733159acbb8b8251f763256ae676e5dccd554dfe5ff3bcba`, built with soroban-sdk 28.0.0 and Stellar CLI 28.1.0 |
+| Code | `truepane_wallet.wasm`, with [this hash](#published-code) |
 | Network | Protocol 30: contracts built with SDK 28 run there |
 | Token | Testnet XLM, [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC), shown as `XLM` |
 | Delays | Contact 60 seconds, recovery 120 seconds, short for this test |
@@ -78,7 +89,7 @@ The kept approval was sent the same way, with the resources of a simulation made
 
 **The approval was automatic and the authenticator virtual.** The `clientDataJSON` and the signature come from real Chromium code, but the browser's test mode accepted each dialog and no one saw it. This proves neither what the dialog displays nor a fingerprint.
 
-Wallet [`CBRF6FDRCQ2TZG6XHEZCCPVJEYOEWZJIKJIIDAVBE6J7M2VDNH2Q3QAD`](https://stellar.expert/explorer/testnet/contract/CBRF6FDRCQ2TZG6XHEZCCPVJEYOEWZJIKJIIDAVBE6J7M2VDNH2Q3QAD), created by the page with the code hash above, a contact delay of 60 seconds and a recovery delay of one day. Its `USD`, [`CDLAPIFDMUQEUJLXJX4FL575NVGJV73IZGBL2NLIPTYFUIBZAM6IS73E`](https://stellar.expert/explorer/testnet/contract/CDLAPIFDMUQEUJLXJX4FL575NVGJV73IZGBL2NLIPTYFUIBZAM6IS73E), is a test token without value, issued by the throwaway account that also paid the fees.
+Wallet [`CBRF6FDRCQ2TZG6XHEZCCPVJEYOEWZJIKJIIDAVBE6J7M2VDNH2Q3QAD`](https://stellar.expert/explorer/testnet/contract/CBRF6FDRCQ2TZG6XHEZCCPVJEYOEWZJIKJIIDAVBE6J7M2VDNH2Q3QAD), created by the page with the [published code](#published-code), a contact delay of 60 seconds and a recovery delay of one day. Its `USD`, [`CDLAPIFDMUQEUJLXJX4FL575NVGJV73IZGBL2NLIPTYFUIBZAM6IS73E`](https://stellar.expert/explorer/testnet/contract/CDLAPIFDMUQEUJLXJX4FL575NVGJV73IZGBL2NLIPTYFUIBZAM6IS73E), is a test token without value, issued by the throwaway account that also paid the fees.
 
 | Time (UTC) | Step in the app | Dialog text signed | Expected | Observed |
 |---|---|---|---|---|
@@ -100,9 +111,9 @@ The same script then went through the [demo page](../web/README.md#hacked-page-d
 
 | What | Value |
 |---|---|
-| Truepane wallet | [`CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I`](https://stellar.expert/explorer/testnet/contract/CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I), same code hash as above |
+| Truepane wallet | [`CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I`](https://stellar.expert/explorer/testnet/contract/CBGT6SXM4YBSXJBTK24W5OKZZZ4SOKZMTRNIFHBHCSLT2GOZLBTJ4B4I), same [published code](#published-code) |
 | Ordinary account | [`CAPKMV6LCZBVE3JSSSIB546CNEIY2SC5LGDODBUJMZUX7X2U3MZPXZGE`](https://stellar.expert/explorer/testnet/contract/CAPKMV6LCZBVE3JSSSIB546CNEIY2SC5LGDODBUJMZUX7X2U3MZPXZGE) |
-| Its code | [`soroban/plain/`](../soroban/README.md#ordinary-account), hash `145953e949f2432f05e1a054539d4eb7d38e72f93885d46e6e190c5038e4f3c7`, built with soroban-sdk 28.0.0 and Stellar CLI 28.1.0, [installed](https://stellar.expert/explorer/testnet/tx/71c7ac766060f765986b63276b3f5117c5d6665e4e17b06670b59e441cf6fe74) at 14:41:59 UTC |
+| Its code | [`soroban/plain/`](../soroban/README.md#ordinary-account), `truepane_plain.wasm` with [this hash](#published-code), [installed](https://stellar.expert/explorer/testnet/tx/71c7ac766060f765986b63276b3f5117c5d6665e4e17b06670b59e441cf6fe74) at 14:41:59 UTC |
 | Test `USD` of both | [`CDEJMS2C7LRB3WHVAGCX72WVPYEYX2JJCD6JOTJHNARHRIGCBPGEMB42`](https://stellar.expert/explorer/testnet/contract/CDEJMS2C7LRB3WHVAGCX72WVPYEYX2JJCD6JOTJHNARHRIGCBPGEMB42) |
 | Karim, the payee | [`GBBGDDUPSUC3XSZOT6J6I3VSDA5BNIXK35KVW5SEAD3QWSA4IOZZBUWZ`](https://stellar.expert/explorer/testnet/account/GBBGDDUPSUC3XSZOT6J6I3VSDA5BNIXK35KVW5SEAD3QWSA4IOZZBUWZ) |
 | Stranger, the attacker | [`GC2FI3BJ54RISDDPESYBH6TEFFC5YL3365BR443PV5CTROQOH3NJWZRF`](https://stellar.expert/explorer/testnet/account/GC2FI3BJ54RISDDPESYBH6TEFFC5YL3365BR443PV5CTROQOH3NJWZRF), a throwaway account whose key was not kept |
@@ -150,7 +161,7 @@ The page then changed so that Truepane can be attacked without the ordinary acco
 
 ## Recovery from the command line
 
-The commands of [web/README.md](../web/README.md#recovering-a-wallet), run once on 2026-12-25 with Stellar CLI 28.1.0. The wallet [`CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6`](https://stellar.expert/explorer/testnet/contract/CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6) was created by a script with the same code hash and a recovery delay of 60 seconds, since a wallet from the app takes one day. Its test `USD` is [`CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH`](https://stellar.expert/explorer/testnet/contract/CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH).
+The commands of [web/README.md](../web/README.md#recovering-a-wallet), run once on 2026-12-25 with Stellar CLI 28.1.0. The wallet [`CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6`](https://stellar.expert/explorer/testnet/contract/CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6) was created by a script with the same [published code](#published-code) and a recovery delay of 60 seconds, since a wallet from the app takes one day. Its test `USD` is [`CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH`](https://stellar.expert/explorer/testnet/contract/CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH).
 
 | Time (UTC) | Call | Expected | Observed |
 |---|---|---|---|

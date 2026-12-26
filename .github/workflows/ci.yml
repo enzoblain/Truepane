@@ -67,6 +67,40 @@ jobs:
       - name: Scan the full history
         run: gitleaks git --redact --verbose --exit-code 1 .
 
+  # Judges and reviewers mark down files that are too big to read at once.
+  # Raising a limit needs the user's approval.
+  file-size:
+    runs-on: ubuntu-latest
+    env:
+      MAX_SOURCE_LINES: 300
+      MAX_TEST_AND_STYLE_LINES: 500
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check no source file is too long
+        run: |
+          # Listed first: a loop reading straight from git would pass if git failed.
+          files="$RUNNER_TEMP/source-files"
+          git ls-files -z -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.vue' '*.svelte' '*.css' '*.scss' '*.rs' '*.py' '*.go' '*.swift' '*.ml' '*.sol' '*.sh' > "$files"
+          if [ ! -s "$files" ]; then
+            echo "::error::Found no source file to check."
+            exit 1
+          fi
+          failed=0
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              *.test.*|*.spec.*|*_test.*|*/test.rs|*/tests.rs|test/*|*/test/*|tests/*|*/tests/*|e2e/*|*/e2e/*|*.css|*.scss)
+                max=$MAX_TEST_AND_STYLE_LINES ;;
+              *) max=$MAX_SOURCE_LINES ;;
+            esac
+            lines=$(wc -l < "$file")
+            [ "$lines" -le "$max" ] && continue
+            echo "::error file=$file::$file has $lines lines (limit $max). Split it by responsibility."
+            failed=1
+          done < "$files"
+          exit "$failed"
+
   # Web app: static checks, unit tests and production build.
   web:
     runs-on: ubuntu-latest
@@ -145,13 +179,33 @@ jobs:
           echo "$STELLAR_CLI_SHA256  $archive" | sha256sum --check --strict
           tar -xzf "$archive" stellar
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      # The cache may hold older files, which must not be taken for this build.
+      - run: rm -f target/wasm32v1-none/release/*.wasm
       - run: stellar contract build --locked
+      # New wallets use the code already installed on testnet, so the source
+      # must keep building to it. docs/testnet.md holds the expected hashes.
+      - name: Check the build gives the published code
+        run: |
+          set -o pipefail
+          failed=0
+          for contract in wallet plain; do
+            file="truepane_$contract.wasm"
+            built=$(sha256sum "target/wasm32v1-none/release/$file" | cut -d ' ' -f 1)
+            published=$(sed -nE "s/^([0-9a-f]{64})  $file\$/\1/p" ../docs/testnet.md)
+            if [ "$built" = "$published" ]; then
+              echo "$file: $built, as published"
+              continue
+            fi
+            echo "::error file=docs/testnet.md::$file builds to $built, but docs/testnet.md publishes ${published:-no hash for it}. Undo the change to the contract, or install the new code on testnet and update the hash everywhere it is written."
+            failed=1
+          done
+          exit "$failed"
 
   # The only required status check. Fails if any job above failed or was
   # cancelled; skipped jobs (unchanged components, pr-title on push) pass.
   ci:
     if: always()
-    needs: [pr-title, secrets, web, scripts, soroban]  # add every component job
+    needs: [pr-title, secrets, file-size, web, scripts, soroban]  # add every component job
     runs-on: ubuntu-latest
     steps:
       - name: Check every job passed or was skipped
