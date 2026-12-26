@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { htmlIncludes } from "./html-includes";
 
 const page = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -8,6 +9,7 @@ const page = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const server = { host: "localhost", port: 5173, strictPort: true };
 
 export default defineConfig({
+  plugins: [htmlIncludes()],
   server,
   preview: server,
   build: {
