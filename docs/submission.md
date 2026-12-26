@@ -4,22 +4,30 @@ To paste into DoraHacks. Update it with the README after the [device tests](devi
 
 ---
 
-**Truepane: a Stellar smart wallet that only pays what you actually saw. The browser shows the payment, and the contract checks it.**
+**A web page can lie about what you pay. Truepane is a Stellar smart wallet that pays only what the browser's payment dialog was asked to show.**
 
-More precisely, the contract proves what the browser was asked to show, not what a person read.
+Chrome and Edge can open a payment dialog that shows a payee and an amount before you use your fingerprint. The browser draws it, not the page. A hacked page can still ask it to show a lie, but the passkey signs that text, and the wallet's contract refuses a transfer that differs from it.
+
+One attack, two accounts, on testnet. The page says "5 USD to Karim" but asks for 500 USD to a stranger:
+
+- Truepane refuses it: https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a
+- An ordinary passkey account loses the 500 USD: https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc
+
+Nobody has used the real dialog with a fingerprint yet: a browser's test mode approved both attempts. The contract checks what the browser was asked to show, not what a person read.
 
 - Live wallet: https://enzoblain.github.io/Truepane/
 - Hacked-page demo: https://enzoblain.github.io/Truepane/demo/
 - Code: https://github.com/enzoblain/Truepane
-- A lie refused on testnet: https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a
 
 ## Problem
 
-A passkey prompt says which site you are on, not what you pay. The page draws the amount and the payee. If the page is hacked, it can show one payment and have you sign another. The first people this is for are the teams that ship a passkey wallet on Stellar: a single altered script in their page reaches all their users.
+A passkey prompt says which site you are on, not what you pay. The page draws the amount and the payee, and one altered script there reaches every user. The first people this is for are the teams that ship a passkey wallet on Stellar.
+
+It has happened on other chains. In 2021, a script injected in BadgerDAO's site added unlimited spending approvals, and about 120 million dollars were stolen: https://halborn.com/explained-the-badgerdao-hack-december-2021/. Truepane's contract refuses every spending approval. This is a comparison, not proof that it would have prevented the theft: that was on an EVM chain, and a wallet limited to transfers could not have used Badger.
 
 ## Solution
 
-Truepane sends each payment through the browser's Secure Payment Confirmation dialog, which the page cannot draw. The passkey signs the payee and amount given to that dialog. The wallet is a Soroban smart account: its `__check_auth` rebuilds that text from the transfer itself and refuses any difference. It accepts one transfer per approval. The only other calls it accepts are adding or removing a contact and cancelling a recovery, which the dialog is asked to show too.
+The dialog is the browser's Secure Payment Confirmation. The wallet is a Soroban smart account: its `__check_auth` rebuilds that text from the transfer itself and refuses any difference. It accepts one transfer per approval. The only other calls it accepts are adding or removing a contact and cancelling a recovery, which the dialog is asked to show too.
 
 ## Demo
 
@@ -39,9 +47,9 @@ npm --prefix scripts ci && npm --prefix scripts run replay
 
 | Criterion | Evidence |
 |---|---|
-| Working product | Contracts and app on testnet. Lie refused: https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a. Honest payment: https://stellar.expert/explorer/testnet/tx/4cbe3d4d16c521c58aa14e3560caaca9b281da5f72b7e333f8be74a1653d7b05. Every transaction: https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md |
-| Innovation | The displayed payment is checked by the account's contract, not by a server: https://github.com/enzoblain/Truepane/blob/main/soroban/wallet/src/dialog.rs. Related projects and differences: https://github.com/enzoblain/Truepane#related-projects |
-| Market fit | For teams that ship a passkey wallet on Stellar. The same attack works on an ordinary passkey account: https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc |
+| Working product | Contracts and app on testnet. Honest payment: https://stellar.expert/explorer/testnet/tx/4cbe3d4d16c521c58aa14e3560caaca9b281da5f72b7e333f8be74a1653d7b05. Every transaction: https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md |
+| Innovation | The text given to the dialog is checked by the account's contract, not by a server: https://github.com/enzoblain/Truepane/blob/main/soroban/wallet/src/dialog.rs. We found no other project doing this on Stellar. OpenZeppelin's passkey verifier for Stellar, as read on 2026-12-26, refuses this dialog's signatures, since it accepts only `webauthn.get` and the dialog signs `payment.get`: https://github.com/OpenZeppelin/stellar-contracts/blob/bb10b0a51dd331e6cacb6adf7bf87b706e413a12/packages/accounts/src/verifiers/webauthn.rs#L121. Related projects and differences: https://github.com/enzoblain/Truepane#related-projects |
+| Market fit | For teams that ship a passkey wallet on Stellar: what to reuse, what changes and what is missing: https://github.com/enzoblain/Truepane#for-wallet-teams. Two kits for such wallets, smart-account-kit and passkey-kit, had 21,297 and 7,224 npm downloads between 2026-11-26 and 2026-12-25. Downloads are not users, and we have no evidence yet that a team wants this check |
 | Code quality | Contract, web app and scripts are tested and linted in CI: https://github.com/enzoblain/Truepane/actions/workflows/ci.yml. Commands: https://github.com/enzoblain/Truepane/blob/main/AGENTS.md |
 
 Contracts on testnet:
@@ -51,14 +59,14 @@ Contracts on testnet:
 
 ## What is not done or simulated
 
-- Nobody has used the real dialog with a fingerprint yet, so what it displays is not confirmed.
+- What the real dialog displays, and whether an address is readable in it, is not confirmed.
 - The app's runs, the demo included, used a local copy of the site (`http://localhost:5174`), and real Chromium code with automatic approval and a virtual authenticator. Creating a wallet and paying on the public site is not proven yet.
 - The replay script writes and signs the texts itself. The transactions are real in both cases.
 - The code is not audited and has no mainnet version.
 
 ## Limits
 
-- Paying needs Chrome or Edge on macOS, Windows or Android.
+- Paying needs Chrome or Edge on macOS, Windows or Android, with a built-in fingerprint reader, face unlock or device PIN.
 - Someone who confirms the dialog without reading it still pays.
 - A hacked page can give a thief's address when a contact is added: compare the address with one you got from the payee outside the page.
 - A hacked page can keep an approval and send it later, and two identical approvals are two payments.
