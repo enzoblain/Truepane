@@ -20,7 +20,7 @@ npm --prefix web ci && npm --prefix web run dev
 The same commands as [CI](.github/workflows/ci.yml), each in its own folder. The tests need no network.
 
 ```bash
-(cd scripts && npm ci && npm run lint && npm test)
+(cd scripts && npm ci && npm run lint && npm run typecheck && npm test)
 (cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
 (cd soroban && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings \
   && cargo test --locked && stellar contract build --locked)
