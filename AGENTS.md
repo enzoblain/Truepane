@@ -56,13 +56,13 @@ The second one clicks through the web app with automatic approval, in about four
 
 ## Change
 
-Turn on the repository's hooks once per clone. They check the branch name, the commit message, and that no secret is committed:
+[Fork the repository](https://github.com/enzoblain/Truepane/fork) first and clone your fork, unless you can push to this one. Turn on its hooks once per clone. They check the branch name, the commit message, and that no secret is committed:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-Then start a branch from `main`, such as `fix/<topic>` or `docs/<topic>`, and open a pull request to `main`.
+Then start a branch from `main`, such as `fix/<topic>` or `docs/<topic>`, push it to your fork, and open a pull request to `main` here.
 
 | Before you | Read |
 |---|---|
