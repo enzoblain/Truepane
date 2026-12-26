@@ -14,6 +14,8 @@ it("holds the lock until the payment ends, then frees it", async () => {
         end = resolve;
       }),
   );
+  // The lock must outlive the call that asked for it.
+  await new Promise((resolve) => setTimeout(resolve));
   expect([...held]).toEqual(["truepane.payment.A"]);
   const second = vi.fn();
   await expect(whileNoOtherTabPays("A", second)).rejects.toMatchObject({

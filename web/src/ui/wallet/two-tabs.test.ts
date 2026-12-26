@@ -47,6 +47,7 @@ it("opens no dialog while another tab pays, then pays", async () => {
 it("holds the lock from the dialog until the payment is sent", async () => {
   const during: number[] = [];
   spc.openDialog.mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
     during.push(locks.held.size);
     return { assertion: {} };
   });
