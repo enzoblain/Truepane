@@ -12,7 +12,6 @@ import {
 } from "@stellar/stellar-sdk/base";
 import {
   type HostFunction,
-  ScMapEntry,
   ScVal,
   SorobanAddressCredentials,
   SorobanAuthorizationEntry,
@@ -30,6 +29,7 @@ import { latestLedger } from "./ledger";
 import { NETWORK_PASSPHRASE } from "./network";
 import { LIFETIME_LEDGERS } from "./sent";
 import { simulate, submitContractCall } from "./transactions";
+import { signatureValue as encodeSignature } from "./values";
 
 /** After this, a prepared approval is prepared again before the dialog opens. */
 const FRESH_MS = 60_000;
@@ -156,14 +156,8 @@ function addressCredentials(entry: SorobanAuthorizationEntry) {
 
 /** Encodes what the browser returned in the form `__check_auth` reads. */
 export function signatureValue(assertion: Assertion): ScVal {
-  const member = (name: string, bytes: Uint8Array) =>
-    new ScMapEntry({ key: ScVal.scvSymbol(name), val: ScVal.scvBytes(bytes) });
-  // The host requires the keys in alphabetical order.
-  return ScVal.scvMap([
-    member("authenticator_data", assertion.authenticatorData),
-    member("client_data_json", assertion.clientDataJSON),
-    member("signature", toLowS(derToRaw(assertion.signature))),
-  ]);
+  const signature = toLowS(derToRaw(assertion.signature));
+  return encodeSignature({ ...assertion, signature });
 }
 
 /** Attaches the signature to the call. */

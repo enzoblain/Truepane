@@ -1,9 +1,15 @@
 /** Creates the wallet that the cases try to rob, with money and a contact. */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ScVal } from "@stellar/stellar-sdk/xdr";
 import { approve } from "./approval.mjs";
-import { address, struct, text, toOperation, transfer, u64 } from "./calls.mjs";
+import {
+  address,
+  text,
+  toOperation,
+  transfer,
+  u64,
+  walletArgs,
+} from "./calls.mjs";
 import { CONTACT } from "./cases.mjs";
 import { codeIsLive, createContract, installCode } from "./contracts.mjs";
 import { messageLines, paymentText } from "./dialog.mjs";
@@ -60,20 +66,18 @@ export async function createWallet({
   karim,
 }) {
   step(`Creating a wallet from code ${codeHash}`);
-  const { contract: wallet, created } = await createContract(funder, codeHash, [
-    ScVal.scvBytes(owner.point),
-    struct({
-      icon: text(SITE.icon),
-      origin: text(SITE.origin),
-      rp_id: text(SITE.rpId),
+  const { contract: wallet, created } = await createContract(
+    funder,
+    codeHash,
+    walletArgs({
+      owner: owner.point,
+      site: SITE,
+      tokens: [XLM],
+      recovery: funder.address,
+      contactDelay: DELAY,
+      recoveryDelay: DELAY,
     }),
-    ScVal.scvVec([
-      struct({ address: address(XLM.address), currency: text(XLM.currency) }),
-    ]),
-    address(funder.address),
-    u64(DELAY),
-    u64(DELAY),
-  ]);
+  );
   step(`Wallet ${explorerUrl("contract", wallet)}`);
   step(`Created ${link(created)}`);
 

@@ -8,7 +8,6 @@ import {
 } from "@stellar/stellar-sdk/base";
 import {
   InvokeContractArgs,
-  ScMapEntry,
   ScVal,
   SorobanAddressCredentials,
   SorobanAuthorizationEntry,
@@ -16,25 +15,19 @@ import {
   SorobanAuthorizedInvocation,
   SorobanCredentials,
 } from "@stellar/stellar-sdk/xdr";
+import { contractValues } from "../../web/src/shared/contract-values.mjs";
 import { NETWORK_PASSPHRASE } from "./network.mjs";
 
-export const address = (value) => Address.fromString(value).toScVal();
-export const text = (value) => nativeToScVal(value, { type: "string" });
-export const u64 = (value) => nativeToScVal(value, { type: "u64" });
-export const u32 = (value) => nativeToScVal(value, { type: "u32" });
-export const i128 = (value) => nativeToScVal(value, { type: "i128" });
-
-/** A contract struct: a map whose keys are symbols in alphabetical order. */
-export function struct(members) {
-  return ScVal.scvMap(
-    Object.keys(members)
-      .sort()
-      .map(
-        (key) =>
-          new ScMapEntry({ key: ScVal.scvSymbol(key), val: members[key] }),
-      ),
-  );
-}
+export const {
+  address,
+  bytes,
+  i128,
+  signatureValue,
+  text,
+  u32,
+  u64,
+  walletArgs,
+} = contractValues({ Address, nativeToScVal });
 
 /** One contract call. @typedef {{ contract: string, name: string, args: ScVal[] }} Call */
 
@@ -115,11 +108,7 @@ export function withSignature(entry, assertion) {
         address,
         nonce,
         signatureExpirationLedger,
-        signature: struct({
-          authenticator_data: ScVal.scvBytes(assertion.authenticatorData),
-          client_data_json: ScVal.scvBytes(assertion.clientDataJSON),
-          signature: ScVal.scvBytes(assertion.signature),
-        }),
+        signature: signatureValue(assertion),
       }),
     ),
     rootInvocation: entry.rootInvocation,
