@@ -82,7 +82,7 @@ jobs:
         run: |
           # Listed first: a loop reading straight from git would pass if git failed.
           files="$RUNNER_TEMP/source-files"
-          git ls-files -z -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.vue' '*.svelte' '*.css' '*.scss' '*.rs' '*.py' '*.go' '*.swift' '*.ml' '*.sol' '*.sh' > "$files"
+          git ls-files -z -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.vue' '*.svelte' '*.html' '*.css' '*.scss' '*.rs' '*.py' '*.go' '*.swift' '*.ml' '*.sol' '*.sh' > "$files"
           if [ ! -s "$files" ]; then
             echo "::error::Found no source file to check."
             exit 1

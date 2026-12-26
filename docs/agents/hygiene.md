@@ -12,9 +12,9 @@ Read when your task adds files, dependencies or folders, and before opening a pu
 ## Code quality
 
 - **Small files.** 300 lines at most for a source file, 500 for a test or a stylesheet. Split by responsibility while you write, not at the end: one screen, one state machine or one API client per file. No file is exempt: raising a limit or adding an exception needs the user's approval, and a change to the job.
-  - **What CI checks.** The `file-size` job counts every line, blank ones included, of the tracked code and stylesheet files: 500 for `.css` and `.scss`, for names like `*.test.*`, and for anything in a `test/`, `tests/` or `e2e/` folder; 300 for the rest. The full list of extensions and test names is in [`ci.yml`](../../.github/workflows/ci.yml).
-  - **What it does not check.** HTML, Markdown, data files such as JSON, and the hooks in `.githooks/`, whose names have no extension. An HTML page still follows the 300-line rule: check it by hand (`git ls-files '*.html' | xargs wc -l`).
-  - **Over the limit today:** `web/index.html`, 403 lines. HTML has no include, so splitting it needs a template step in the build, or markup made by scripts, which changes the served page (see #18). It stays whole until the owner decides.
+  - **What CI checks.** The `file-size` job counts every line, blank ones included, of the tracked code, HTML and stylesheet files: 500 for `.css` and `.scss`, for names like `*.test.*`, and for anything in a `test/`, `tests/` or `e2e/` folder; 300 for the rest. The full list of extensions and test names is in [`ci.yml`](../../.github/workflows/ci.yml).
+  - **What it does not check.** Markdown, data files such as JSON, and the hooks in `.githooks/`, whose names have no extension.
+  - **A long HTML page** is split with `<!-- include <path> -->`, alone on its line: see [`html-includes.ts`](../../web/html-includes.ts). Put each part next to the script that runs it.
 - **Every important screen has a component or browser test**: the main path, one error, and a reload in the middle of an action. Anything that sends money is also tested for a double click, a second tab and an unknown result, so that it never pays twice.
 - **Test behavior, not source text.** A test that compares exact CSS or code strings proves nothing.
 - **No duplicated logic.** Look for an existing helper before writing one; the second copy becomes a shared function.
