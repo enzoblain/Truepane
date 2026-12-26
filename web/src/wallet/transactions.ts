@@ -1,7 +1,6 @@
 /** Transactions on testnet: build, simulate, sign, send, and wait. */
 import {
   Account,
-  BASE_FEE,
   type Keypair,
   type Transaction,
   TransactionBuilder,
@@ -9,6 +8,7 @@ import {
 import { Api, assembleTransaction } from "@stellar/stellar-sdk/rpc";
 import type { SorobanTransactionData } from "@stellar/stellar-sdk/xdr";
 import { eventErrors } from "../shared/contract-errors.mjs";
+import { buildTransaction } from "../shared/transactions.mjs";
 import { toHex } from "../spc/encoding";
 import { findContractError, WalletError } from "./errors";
 import { accountExists } from "./ledger";
@@ -21,8 +21,6 @@ type XdrOperation = Parameters<TransactionBuilder["addOperation"]>[0];
 const TRANSACTION_LIFETIME = 60;
 /** Extra attempts, one second apart, before the outcome is called unknown. */
 const POLL_ATTEMPTS = TRANSACTION_LIFETIME + 15;
-/** Paid from testnet XLM: high enough to be included when testnet is busy. */
-const FEE = String(Number(BASE_FEE) * 100);
 
 /**
  * Builds a transaction to simulate or to sign.
@@ -35,13 +33,11 @@ export function build(
   operations: XdrOperation[],
   resources?: SorobanTransactionData,
 ): Transaction {
-  const builder = new TransactionBuilder(source, {
-    fee: FEE,
+  return buildTransaction(TransactionBuilder, source, operations, {
     networkPassphrase: NETWORK_PASSPHRASE,
+    lifetime: TRANSACTION_LIFETIME,
+    resources,
   });
-  for (const operation of operations) builder.addOperation(operation);
-  if (resources) builder.setSorobanData(resources);
-  return builder.setTimeout(TRANSACTION_LIFETIME).build();
 }
 
 /** Simulates one contract call. Throws what the contract answers. */

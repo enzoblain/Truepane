@@ -1,11 +1,11 @@
 /** Builds and simulates transactions. */
 import {
   Account,
-  BASE_FEE,
   scValToNative,
   TransactionBuilder,
 } from "@stellar/stellar-sdk/base";
 import { Api } from "@stellar/stellar-sdk/rpc";
+import { buildTransaction } from "../../web/src/shared/transactions.mjs";
 import { toOperation } from "./calls.mjs";
 import { eventErrors, Refusal, refusalName } from "./errors.mjs";
 import { NETWORK_PASSPHRASE, NOBODY } from "./network.mjs";
@@ -13,8 +13,6 @@ import { server, upToDate } from "./rpc.mjs";
 
 /** Seconds during which the network may include a transaction. */
 export const TRANSACTION_LIFETIME = 90;
-/** Paid in testnet XLM: high enough to be included when testnet is busy. */
-const FEE = String(Number(BASE_FEE) * 100);
 
 /**
  * Builds a transaction, to simulate or to sign.
@@ -25,13 +23,11 @@ const FEE = String(Number(BASE_FEE) * 100);
  *   what it may read, write and spend, when no simulation fills it in
  */
 export function build(source, operations, sorobanData) {
-  const builder = new TransactionBuilder(source, {
-    fee: FEE,
+  return buildTransaction(TransactionBuilder, source, operations, {
     networkPassphrase: NETWORK_PASSPHRASE,
+    lifetime: TRANSACTION_LIFETIME,
+    resources: sorobanData,
   });
-  for (const operation of operations) builder.addOperation(operation);
-  if (sorobanData) builder.setSorobanData(sorobanData);
-  return builder.setTimeout(TRANSACTION_LIFETIME).build();
 }
 
 /**
