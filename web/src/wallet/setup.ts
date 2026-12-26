@@ -8,7 +8,6 @@ import {
   AuthImmutableFlag,
   hash,
   Keypair,
-  nativeToScVal,
   Operation,
   StrKey,
 } from "@stellar/stellar-sdk/base";
@@ -34,6 +33,7 @@ import {
 import { NETWORK_PASSPHRASE, WALLET_CODE_HASH, XLM } from "./network";
 import { addActivity, type SavedWallet } from "./store";
 import { submitClassic, submitContractCall } from "./transactions";
+import { address, bytes, i128, walletArgs } from "./values";
 
 /** Seconds. The shortest the contract allows, so that a demo can wait for it. */
 export const CONTACT_DELAY = 60;
@@ -46,12 +46,13 @@ const PAYEE_XLM = "10";
 /** An uncompressed P-256 point ends every SPKI encoding of the key. */
 const PUBLIC_KEY_BYTES = 65;
 
+/** The public point of a passkey. */
+const ownerPoint = ({ publicKeySpki }: StoredCredential) =>
+  fromBase64Url(publicKeySpki).slice(-PUBLIC_KEY_BYTES);
+
 /** The passkey as a contract reads it. */
-export function ownerKey({ publicKeySpki }: StoredCredential): ScVal {
-  return nativeToScVal(fromBase64Url(publicKeySpki).slice(-PUBLIC_KEY_BYTES), {
-    type: "bytes",
-  });
-}
+export const ownerKey = (credential: StoredCredential): ScVal =>
+  bytes(ownerPoint(credential));
 
 export const STEPS = [
   { id: "account", label: "Fund a throwaway account that pays the fees" },
@@ -94,19 +95,6 @@ export function walletAddress({ payerSecret, salt }: SavedWallet): string {
   return contractAddress(Address.fromString(payer), fromBase64Url(salt));
 }
 
-const text = (value: string) => nativeToScVal(value, { type: "string" });
-const u64 = (value: number) => nativeToScVal(value, { type: "u64" });
-const address = (value: string) => Address.fromString(value).toScVal();
-
-/** Contract structs are maps whose keys are symbols, in alphabetical order. */
-function struct(members: Record<string, ScVal>): ScVal {
-  return nativeToScVal(members, {
-    type: Object.fromEntries(
-      Object.keys(members).map((key) => [key, ["symbol", null]]),
-    ),
-  });
-}
-
 /**
  * Opens an account that accepts the test dollars. Its key is needed for this one
  * transaction and is then forgotten.
@@ -146,7 +134,7 @@ export function mint(
     Operation.invokeContractFunction({
       contract: usdContract,
       function: "mint",
-      args: [address(to), nativeToScVal(units, { type: "i128" })],
+      args: [address(to), i128(units)],
     }),
   );
 }
@@ -158,21 +146,14 @@ export function constructorArgs(
   usdContract: string,
   recovery: string,
 ): ScVal[] {
-  return [
-    ownerKey(credential),
-    struct({
-      icon: text(site.icon),
-      origin: text(site.origin),
-      rp_id: text(site.rpId),
-    }),
-    nativeToScVal([
-      struct({ address: address(usdContract), currency: text("USD") }),
-      struct({ address: address(XLM.address), currency: text(XLM.currency) }),
-    ]),
-    address(recovery),
-    u64(CONTACT_DELAY),
-    u64(RECOVERY_DELAY),
-  ];
+  return walletArgs({
+    owner: ownerPoint(credential),
+    site,
+    tokens: [{ address: usdContract, currency: "USD" }, XLM],
+    recovery,
+    contactDelay: CONTACT_DELAY,
+    recoveryDelay: RECOVERY_DELAY,
+  });
 }
 
 /** Address of a contract, known before it is created. */

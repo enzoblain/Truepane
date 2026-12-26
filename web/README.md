@@ -18,6 +18,8 @@ npm run e2e:testnet -- "/Applications/Google Chrome.app/Contents/MacOS/Google Ch
 
 Creating and paying need Secure Payment Confirmation: Chrome or Edge on macOS, Windows or Android.
 
+The start page is long, so [`index.html`](index.html) includes one file for each screen and dialog, next to the script that runs it. [`html-includes.ts`](html-includes.ts) puts them together for the dev server, the build and the tests.
+
 ## Creating a wallet
 
 One passkey prompt, then a [recovery key](#recovering-a-wallet) to save, then about 30 seconds of testnet transactions, listed on the wallet page:
@@ -51,7 +53,7 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 | Show those lines, then open the browser's dialog              | [`review.ts`](src/ui/review.ts), [`browser.ts`](src/spc/browser.ts)                                                |
 | Attach the signature, simulate again and send                 | `submitCall` in [`authorization.ts`](src/wallet/authorization.ts), [`transactions.ts`](src/wallet/transactions.ts) |
 
-The rules that the [replay script](../scripts/README.md) needs too are in [`src/shared/`](src/shared/): the dialog's lines and text, the contract's errors, the low `s` of a signature and the testnet settings. These modules are plain JavaScript, type-checked through their comments, and import no package at run time: the script loads them from a clean clone without installing the web app.
+The rules that the [replay script](../scripts/README.md) needs too are in [`src/shared/`](src/shared/): the dialog's lines and text, the values that the contracts read, the building of a transaction, the contract's errors, the low `s` of a signature and the testnet settings. These modules are plain JavaScript, type-checked through their comments, and import no package at run time: the script loads them from a clean clone without installing the web app. When one needs the Stellar SDK, its caller passes the classes.
 
 - The call is prepared before the click that opens the dialog, because the browser opens it only right after a click. After one minute it is prepared again.
 - A new contact cannot be paid during its last five minutes of delay. The contract would expect the address or the name depending on when the payment lands.

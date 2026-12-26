@@ -4,7 +4,6 @@ import {
   Asset,
   hash,
   Keypair,
-  nativeToScVal,
   Operation,
 } from "@stellar/stellar-sdk/base";
 import { createPasskey } from "../src/spc/browser";
@@ -23,6 +22,7 @@ import {
 } from "../src/wallet/setup";
 import type { SavedWallet } from "../src/wallet/store";
 import { submitContractCall } from "../src/wallet/transactions";
+import { text } from "../src/wallet/values";
 import type { Demo } from "./store";
 
 const TIMEOUT_MS = 3 * 60 * 1000;
@@ -87,8 +87,8 @@ export async function setUp(
         salt,
         constructorArgs: [
           ownerKey(demo.credential),
-          nativeToScVal(location.origin, { type: "string" }),
-          nativeToScVal(location.hostname, { type: "string" }),
+          text(location.origin),
+          text(location.hostname),
         ],
       }),
     );

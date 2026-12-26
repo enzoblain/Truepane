@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { StrKey } from "@stellar/stellar-sdk/base";
 import { vi } from "vitest";
+import { withIncludes } from "../../html-includes";
 
 /**
  * Shows a page as a new tab would, before any script runs. The caller then
@@ -10,7 +11,9 @@ import { vi } from "vitest";
  * @param path from the folder of the web app, such as `index.html`
  */
 export function showPage(path: string): void {
-  const html = readFileSync(`${import.meta.dirname}/../../${path}`, "utf8");
+  const html = withIncludes(
+    readFileSync(`${import.meta.dirname}/../../${path}`, "utf8"),
+  );
   document.body.innerHTML = html.slice(
     html.indexOf("<body>") + 6,
     html.indexOf('<script type="module"'),

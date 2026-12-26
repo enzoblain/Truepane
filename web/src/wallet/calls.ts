@@ -1,4 +1,5 @@
-import { Address, nativeToScVal, Operation } from "@stellar/stellar-sdk/base";
+import { Operation } from "@stellar/stellar-sdk/base";
+import { address, i128, text, u64 } from "./values";
 
 /** A token the wallet may pay with. */
 export interface Token {
@@ -15,9 +16,6 @@ export type OwnerCall =
   | { kind: "remove-contact"; name: string; address: string; revision: bigint }
   | { kind: "cancel-recovery"; to: string; readyAt: bigint };
 
-const address = (value: string) => Address.fromString(value).toScVal();
-const u64 = (value: bigint) => nativeToScVal(value, { type: "u64" });
-
 /** Builds the contract call that an approval authorizes. */
 export function toOperation(wallet: string, call: OwnerCall) {
   switch (call.kind) {
@@ -25,21 +23,13 @@ export function toOperation(wallet: string, call: OwnerCall) {
       return Operation.invokeContractFunction({
         contract: call.token.address,
         function: "transfer",
-        args: [
-          address(wallet),
-          address(call.to),
-          nativeToScVal(call.units, { type: "i128" }),
-        ],
+        args: [address(wallet), address(call.to), i128(call.units)],
       });
     case "add-contact":
       return Operation.invokeContractFunction({
         contract: wallet,
         function: "add_contact",
-        args: [
-          nativeToScVal(call.name, { type: "string" }),
-          address(call.address),
-          u64(call.revision),
-        ],
+        args: [text(call.name), address(call.address), u64(call.revision)],
       });
     case "remove-contact":
       return Operation.invokeContractFunction({

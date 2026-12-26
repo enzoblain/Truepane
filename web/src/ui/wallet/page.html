@@ -1,0 +1,188 @@
+<div id="wallet" hidden>
+  <h1 id="wallet-title" tabindex="-1">Test wallet</h1>
+  <p id="wallet-id" class="address"></p>
+  <p id="wallet-note" class="message" hidden></p>
+  <p id="wallet-message" class="message" role="status"></p>
+  <div id="wallet-loading" class="rows panel" aria-hidden="true">
+    <div class="placeholder"></div>
+    <div class="placeholder"></div>
+  </div>
+  <div class="actions" id="wallet-retry" hidden>
+    <button type="button" id="retry" class="secondary">Try again</button>
+    <button type="button" id="forget-gone" class="secondary danger" hidden>
+      Remove wallet from this browser
+    </button>
+    <a class="action secondary" href="./" id="wallet-leave">Go to the start page</a>
+  </div>
+
+  <div id="recovery-alert" class="panel alert" hidden>
+    <h2>A recovery is in progress</h2>
+    <p id="recovery-alert-text" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="cancel-recovery">Cancel recovery</button>
+    </div>
+    <p id="cancel-message" class="message" role="status"></p>
+  </div>
+
+  <div id="wallet-body">
+    <section aria-labelledby="balance-title">
+      <h2 id="balance-title">Balance</h2>
+      <ul id="balances" class="rows panel"></ul>
+      <p class="hint">
+        Test tokens without value. The USD here is neither USDC nor dollars.
+      </p>
+    </section>
+
+    <section id="pay" aria-labelledby="pay-title" hidden>
+      <h2 id="pay-title">Pay</h2>
+      <form id="pay-form" novalidate>
+        <div class="field">
+          <label for="pay-to">Pay to</label>
+          <select id="pay-to" aria-describedby="pay-to-error"></select>
+          <p id="pay-to-error" class="field-error" role="alert"></p>
+        </div>
+        <div class="field" id="pay-address-field">
+          <label for="pay-address">Stellar address</label>
+          <input
+            id="pay-address"
+            class="address"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            aria-describedby="pay-address-hint pay-address-error"
+          />
+          <p id="pay-address-hint" class="hint">
+            Compare the address with one you got from the payee outside this page. The payment
+            dialog is asked to show it in two halves.
+          </p>
+          <p id="pay-address-error" class="field-error" role="alert"></p>
+        </div>
+        <div class="pair">
+          <div class="field">
+            <label for="pay-amount">Amount</label>
+            <input
+              id="pay-amount"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="5.00"
+              aria-describedby="pay-amount-error"
+            />
+          </div>
+          <div class="field">
+            <label for="pay-token">Token</label>
+            <select id="pay-token" aria-describedby="pay-token-error"></select>
+          </div>
+          <p id="pay-amount-error" class="field-error" role="alert"></p>
+          <p id="pay-token-error" class="field-error" role="alert"></p>
+        </div>
+        <div class="actions">
+          <button type="submit" id="pay-review">Review payment</button>
+          <button type="button" id="pay-example" class="secondary">
+            Fill in 5 USD to Karim
+          </button>
+        </div>
+        <p id="pay-message" class="message" role="status"></p>
+      </form>
+      <p>
+        What if this page were hacked?
+        <a href="demo/">Try the hacked-page demo</a>, on a separate page.
+      </p>
+    </section>
+
+    <section aria-labelledby="contacts-title">
+      <h2 id="contacts-title">Contacts</h2>
+      <p id="contacts-intro">
+        The payment dialog shows a contact by name instead of an address. A new contact takes
+        effect after <span id="contact-delay"></span>, so that one added behind your back can
+        still be removed.
+      </p>
+      <div id="contacts-empty" class="panel">
+        <h3>No contacts yet</h3>
+        <p>Add someone you pay, and check their address only once.</p>
+      </div>
+      <ul id="contacts" class="rows panel" hidden></ul>
+      <p id="contacts-message" class="message" role="status"></p>
+      <form id="contact-form" novalidate hidden>
+        <h3>Add a contact</h3>
+        <div class="field">
+          <label for="contact-name">Name</label>
+          <input
+            id="contact-name"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="contact-name-hint contact-name-error"
+          />
+          <p id="contact-name-hint" class="hint">1 to 16 letters, A to Z.</p>
+          <p id="contact-name-error" class="field-error" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="contact-address">Stellar address of the contact</label>
+          <input
+            id="contact-address"
+            class="address"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            aria-describedby="contact-address-hint contact-address-error"
+          />
+          <p id="contact-address-hint" class="hint">
+            Compare the address with one you got from the payee outside this page. Later, the
+            payment dialog is asked to show only the name.
+          </p>
+          <p id="contact-address-error" class="field-error" role="alert"></p>
+        </div>
+        <div class="actions">
+          <button type="submit" id="contact-review">Review contact</button>
+          <button type="button" id="contact-example" class="secondary">
+            Fill in Karim's test address
+          </button>
+        </div>
+        <p id="contact-message" class="message" role="status"></p>
+      </form>
+    </section>
+
+    <section id="activity-section" aria-labelledby="activity-title" hidden>
+      <h2 id="activity-title">Transactions from this browser</h2>
+      <p class="hint">
+        Not a full history: only the last 20 sent from here. For the others, open the wallet's
+        address at the top of the page.
+      </p>
+      <ul id="activity" class="rows panel"></ul>
+    </section>
+
+    <section aria-labelledby="recovery-title">
+      <h2 id="recovery-title">Recovery</h2>
+      <p id="recovery-text"></p>
+      <p>
+        <a
+          href="https://github.com/enzoblain/Truepane/blob/main/web/README.md#recovering-a-wallet"
+          target="_blank"
+          rel="noreferrer"
+          >Read how to recover a wallet</a
+        >
+      </p>
+      <dl>
+        <dt>State</dt>
+        <dd id="recovery-state"></dd>
+        <dt>Recovery address</dt>
+        <dd id="recovery-link" class="address"></dd>
+        <dt>Time to cancel</dt>
+        <dd id="recovery-delay"></dd>
+      </dl>
+    </section>
+
+    <section id="browser-section" aria-labelledby="browser-title" hidden>
+      <h2 id="browser-title">In this browser</h2>
+      <p>
+        A throwaway testnet account made here (<span id="payer-link"></span>) pays the fees and issued the test USD. It can issue more of it, but it cannot
+        move, freeze or approve anything for the wallet. Its key is kept in this browser's
+        storage.
+      </p>
+      <div class="actions">
+        <button type="button" id="forget" class="secondary danger">
+          Remove wallet from this browser
+        </button>
+      </div>
+    </section>
+  </div>
+</div>
