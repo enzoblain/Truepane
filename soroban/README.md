@@ -4,9 +4,9 @@
 
 ```bash
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-stellar contract build   # target/wasm32v1-none/release/truepane_{wallet,plain}.wasm
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+stellar contract build --locked   # target/wasm32v1-none/release/truepane_{wallet,plain}.wasm
 ```
 
 A plain `cargo build` for `wasm32v1-none` stops on purpose: soroban-sdk 28 requires the Stellar CLI, which finishes the contract's interface.

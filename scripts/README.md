@@ -42,7 +42,7 @@ Keys stay in memory and are lost at the end. [docs/testnet.md](../docs/testnet.m
 After a testnet reset, or once the code has expired, the script stops and says so. Build the code, which needs [Rust and the Stellar CLI](../README.md#run-each-part), and let the script install it:
 
 ```bash
-(cd soroban && stellar contract build)
+(cd soroban && stellar contract build --locked)
 npm --prefix scripts run replay -- --wasm soroban/target/wasm32v1-none/release/truepane_wallet.wasm
 ```
 

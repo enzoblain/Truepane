@@ -9,14 +9,19 @@ import type { Plugin } from "vite";
 /** Alone on its line. The path starts from the folder of the web app. */
 const INCLUDE = /^( *)<!-- include (\S+) -->$/gm;
 
-/** A comment that looks like an include, but is not written as above. */
+/** Any other comment that holds `include` or `.html`, in either case. */
 const LEFT_OUT = /<!--[^>]*(?:include|\.html)[^>]*-->/i;
 
 /**
  * Replaces each include by the file it names, with the same indentation.
  *
- * @throws Error when a file is missing, or when an include is misspelled or
- *   inside another one: the page would lose a part without a word.
+ * Any HTML comment left after that, in the page or in a part, is refused if it
+ * contains `include` or `.html`, in upper or lower case: a misspelled include, or
+ * one inside a part, would otherwise lose a piece of the page without a word. So
+ * an ordinary comment cannot use these words either. A comment that contains `>`
+ * before its end is not checked.
+ *
+ * @throws Error when a file is missing, or when such a comment is left.
  */
 export function withIncludes(html: string): string {
   const page = html.replace(INCLUDE, (_, indent: string, path: string) =>
