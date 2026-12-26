@@ -16,6 +16,8 @@ const chain = vi.hoisted(() => ({
   codeExists: vi.fn(),
 }));
 vi.mock("./chain", () => chain);
+vi.mock("./ledger", () => chain);
+vi.mock("./transactions", () => chain);
 
 const SITE = { origin: "https://w.example", rpId: "w.example", icon: "i" };
 /** The point is not checked before testnet. */

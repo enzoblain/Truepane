@@ -43,13 +43,13 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 
 ## Making a payment
 
-| Step                                                          | Module                                                                                               |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Build the contract call                                       | [`calls.ts`](src/wallet/calls.ts)                                                                    |
-| Decide the lines the dialog must show, as the contract does   | [`display.ts`](src/wallet/display.ts)                                                                |
-| Simulate, set a five-minute expiration, compute the challenge | `prepareCall` in [`authorization.ts`](src/wallet/authorization.ts)                                   |
-| Show those lines, then open the browser's dialog              | [`review.ts`](src/ui/review.ts), [`browser.ts`](src/spc/browser.ts)                                  |
-| Attach the signature, simulate again and send                 | `submitCall` in [`authorization.ts`](src/wallet/authorization.ts), [`chain.ts`](src/wallet/chain.ts) |
+| Step                                                          | Module                                                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Build the contract call                                       | [`calls.ts`](src/wallet/calls.ts)                                                                                  |
+| Decide the lines the dialog must show, as the contract does   | [`display.ts`](src/wallet/display.ts)                                                                              |
+| Simulate, set a five-minute expiration, compute the challenge | `prepareCall` in [`authorization.ts`](src/wallet/authorization.ts)                                                 |
+| Show those lines, then open the browser's dialog              | [`review.ts`](src/ui/review.ts), [`browser.ts`](src/spc/browser.ts)                                                |
+| Attach the signature, simulate again and send                 | `submitCall` in [`authorization.ts`](src/wallet/authorization.ts), [`transactions.ts`](src/wallet/transactions.ts) |
 
 The rules that the [replay script](../scripts/README.md) needs too are in [`src/shared/`](src/shared/): the dialog's lines and text, the contract's errors, the low `s` of a signature and the testnet settings. These modules are plain JavaScript, type-checked through their comments, and import no package at run time: the script loads them from a clean clone without installing the web app.
 
@@ -131,6 +131,6 @@ These calls were run once on testnet: see [docs/testnet.md](../docs/testnet.md#r
 
 ## Tests
 
-- `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The wallet page also runs in a simulated browser (happy-dom), with testnet and the dialog replaced, to cover second tabs, old payments and drafts. The examples are [shared with the contract](../contracts/dialog-examples.json), and the authorizations [with the replay script](../contracts/authorization-examples.json).
+- `npm test` covers the expected lines, amounts, names, signature encoding, the prepared authorization, the outcomes of a sent transaction, and a creation that resumes. The start and wallet pages also run in a simulated browser (happy-dom), with testnet and the dialog replaced, to cover each screen, its errors, reloads, double clicks, second tabs and old payments. The examples are [shared with the contract](../contracts/dialog-examples.json), and the authorizations [with the replay script](../contracts/authorization-examples.json).
 - The demo page is tested the same way, together with its isolation from the wallet.
 - [`e2e/testnet.mjs`](e2e/testnet.mjs) drives a local copy of the pages on testnet, the demo included, with an **automatic** approval: see [docs/testnet.md](../docs/testnet.md#through-the-web-app). It is neither in CI nor in the built site.

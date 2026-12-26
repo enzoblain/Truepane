@@ -23,16 +23,13 @@ import { toBase64Url } from "../spc/encoding";
 import { derToRaw, toLowS } from "../spc/signature";
 import type { Assertion } from "../spc/verify";
 import { type OwnerCall, toOperation } from "./calls";
-import {
-  latestLedger,
-  simulate,
-  submitContractCall,
-  type WalletState,
-} from "./chain";
+import type { WalletState } from "./chain";
 import { type DialogLines, dialogLines, paymentFields } from "./display";
 import { WalletError } from "./errors";
+import { latestLedger } from "./ledger";
 import { NETWORK_PASSPHRASE } from "./network";
 import { LIFETIME_LEDGERS } from "./sent";
+import { simulate, submitContractCall } from "./transactions";
 
 /** After this, a prepared approval is prepared again before the dialog opens. */
 const FRESH_MS = 60_000;

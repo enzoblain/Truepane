@@ -21,20 +21,19 @@ import {
 } from "@stellar/stellar-sdk/xdr";
 import type { StoredCredential } from "../spc/browser";
 import { fromBase64Url, fromHex, toBase64Url } from "../spc/encoding";
+import { balance } from "./chain";
+import type { Site } from "./display";
+import { WalletError } from "./errors";
 import {
   accountExists,
   accountFlags,
-  balance,
   codeExists,
   contractExists,
   fund,
-  submitClassic,
-  submitContractCall,
-} from "./chain";
-import type { Site } from "./display";
-import { WalletError } from "./errors";
+} from "./ledger";
 import { NETWORK_PASSPHRASE, WALLET_CODE_HASH, XLM } from "./network";
 import { addActivity, type SavedWallet } from "./store";
+import { submitClassic, submitContractCall } from "./transactions";
 
 /** Seconds. The shortest the contract allows, so that a demo can wait for it. */
 export const CONTACT_DELAY = 60;

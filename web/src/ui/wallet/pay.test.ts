@@ -1,174 +1,53 @@
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
-import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
+import { Keypair } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { WalletState } from "../wallet/chain";
-import { WalletError } from "../wallet/errors";
-import { LIFETIME_LEDGERS, paymentKey } from "../wallet/sent";
+import { LIFETIME_LEDGERS } from "../../wallet/sent";
 import {
-  type Activity,
   forgetWallet,
   loadWallet,
   saveNewWallet,
   saveWallet,
-} from "../wallet/store";
+} from "../../wallet/store";
+import { $, contract } from "../test-page";
+import {
+  authorization,
+  chain,
+  click,
+  DRAFT,
+  draft,
+  EXPIRES,
+  failure,
+  KARIM,
+  LEA,
+  network,
+  open,
+  otherTabSends,
+  reload,
+  review,
+  reviewFiveToKarim,
+  STRANGER,
+  spc,
+  startAgain,
+  toKarim,
+  usd,
+  wallet,
+  xlm,
+} from "./test-wallet";
 
-/** The real page and its real modules; only the browser and testnet are fake. */
-const chain = vi.hoisted(() => ({ lookUp: vi.fn(), readWallet: vi.fn() }));
-const spc = vi.hoisted(() => ({ openDialog: vi.fn() }));
-const authorization = vi.hoisted(() => ({
-  isFresh: () => true,
-  prepareCall: vi.fn(),
-  submitCall: vi.fn(),
-}));
-vi.mock("../wallet/chain", () => chain);
-vi.mock("../spc/browser", () => spc);
-vi.mock("../wallet/authorization", () => authorization);
+const HASH = "cd".repeat(32);
 
-const html = readFileSync(`${import.meta.dirname}/../../index.html`, "utf8");
-const contract = (byte: number) =>
-  StrKey.encodeContract(new Uint8Array(32).fill(byte));
-const ID = contract(1);
-const KARIM = Keypair.random().publicKey();
-const LEA = Keypair.random().publicKey();
-const STRANGER = Keypair.random().publicKey();
-const usd = { address: contract(2), currency: "USD", decimals: 7 };
-const xlm = { address: contract(3), currency: "XLM", decimals: 7 };
-const EXPIRES = 1_060;
-const DRAFT = `truepane.pay.${ID}`;
-
-const wallet = (contacts = [KARIM, LEA], tokens = [usd, xlm]) =>
-  ({
-    id: ID,
-    ledgerTime: 1_000,
-    tokens: tokens.map((token) => ({ ...token, balance: 1_000_0000000n })),
-    contacts: contacts.map((address) => ({
-      name: address === KARIM ? "Karim" : "Lea",
-      address,
-      activeAt: 1,
-    })),
-    contactDelay: 60,
-    recoveryAddress: KARIM,
-    recoveryDelay: 86_400,
-    recovery: null,
-  }) as unknown as WalletState;
-
-const own = (activity: Activity[] = []) => ({
-  wallet: ID,
-  credential: { id: "id", publicKeySpki: "", registeredAt: "" },
-  payerSecret: Keypair.random().secret(),
-  salt: "salt",
-  activity,
-});
-
-const toKarim = (result: Activity["result"], at = new Date()): Activity => ({
-  label: "Pay 5.00 USD to Karim",
-  hash: "ab".repeat(32),
-  at: at.toISOString(),
-  result,
-  expires: EXPIRES,
-  payment: paymentKey({
-    kind: "pay",
-    token: usd,
-    to: KARIM,
-    units: 50_000_000n,
-  }) as string,
-});
-
-const $ = <T extends HTMLElement = HTMLInputElement>(id: string) =>
-  document.getElementById(id) as T;
-const review = () => $<HTMLDialogElement>("review");
-const draft = (to: string, token: string, amount: string, address = "") =>
-  sessionStorage.setItem(
-    DRAFT,
-    JSON.stringify({
-      "pay-to": to,
-      "pay-token": token,
-      "pay-amount": amount,
-      "pay-address": address,
-    }),
-  );
-
-/** Loads the page as a new tab would. */
-async function open(activity: Activity[] = []): Promise<void> {
-  document.body.innerHTML = html.slice(
-    html.indexOf("<body>") + 6,
-    html.indexOf('<script type="module"'),
-  );
-  vi.resetModules();
-  const { showWallet } = await import("./wallet");
-  const saved = own(activity);
-  saveNewWallet(saved);
-  await showWallet({ id: ID, own: saved, support: { ok: true } });
-}
-
-/** Another tab stores a transaction for the same wallet. */
-function otherTabSends(activity: Activity): void {
-  const saved = loadWallet();
-  if (!saved) throw new Error("No wallet");
-  saveWallet({ ...saved, activity: [activity, ...saved.activity] });
-}
-
-async function click(id: string): Promise<void> {
-  $(id).click();
-  await vi.advanceTimersByTimeAsync(10);
-}
-
-async function reviewFiveToKarim(): Promise<void> {
-  $("pay-to").value = KARIM;
-  $("pay-token").value = usd.address;
-  $("pay-amount").value = "5";
-  await click("pay-review");
-}
-
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.resetAllMocks();
-  localStorage.clear();
-  sessionStorage.clear();
-  chain.readWallet.mockResolvedValue(wallet());
-  chain.lookUp.mockResolvedValue({
-    status: "NOT_FOUND",
-    latestLedger: EXPIRES - 1,
-    oldestLedger: 1,
-  });
-  authorization.prepareCall.mockImplementation(async (_, call) => ({
-    call,
-    expires: EXPIRES,
-    requested: {},
-    lines: {
-      payeeName: "Karim",
-      total: { value: "5.00", currency: "USD" },
-      instrument: { displayName: "", details: "" },
-    },
-  }));
-  spc.openDialog.mockResolvedValue({ assertion: {} });
-});
+beforeEach(startAgain);
 afterEach(() => vi.useRealTimers());
 
-/** Stands for the network: it calls the hook, then gives or refuses a hash. */
-function network(hash: string, outcome: () => void = () => {}) {
-  const sent: string[] = [];
-  authorization.submitCall.mockImplementation(
-    async (_call, _assertion, _payer, beforeSend) => {
-      beforeSend(hash);
-      sent.push(hash);
-      outcome();
-      return hash;
-    },
-  );
-  return sent;
-}
-
 it("sends a payment once and records it", async () => {
-  const sent = network("cd".repeat(32));
+  const sent = network(HASH);
   await open();
   await reviewFiveToKarim();
   expect(review().open).toBe(true);
   await click("review-confirm");
   expect(sent).toHaveLength(1);
   expect(loadWallet()?.activity).toMatchObject([
-    { hash: "cd".repeat(32), result: "done" },
+    { hash: HASH, result: "done" },
   ]);
   expect($("pay-amount").value).toBe("");
 });
@@ -221,7 +100,7 @@ function otherTabRemoves(replaced: boolean) {
 it.each([true, false])(
   "never writes over what another tab did to the wallet (replaced: %s)",
   async (replaced) => {
-    const sent = network("cd".repeat(32));
+    const sent = network(HASH);
     await open();
     await reviewFiveToKarim();
     let other: unknown = null;
@@ -261,7 +140,7 @@ it("does not store what it settled over another wallet", async () => {
 it.each(["unknown", "done"] as const)(
   "does not open the dialog when another tab sent the same payment: %s",
   async (result) => {
-    const sent = network("cd".repeat(32));
+    const sent = network(HASH);
     await open();
     await reviewFiveToKarim();
     otherTabSends(toKarim(result));
@@ -277,7 +156,7 @@ it.each(["unknown", "done"] as const)(
 );
 
 it("does not send when another tab was faster while the dialog was open", async () => {
-  const sent = network("cd".repeat(32));
+  const sent = network(HASH);
   await open();
   await reviewFiveToKarim();
   spc.openDialog.mockImplementation(async () => {
@@ -291,7 +170,7 @@ it("does not send when another tab was faster while the dialog was open", async 
 });
 
 it("still sends another payment, or the same one paid before the review", async () => {
-  const sent = network("cd".repeat(32));
+  const sent = network(HASH);
   await open([toKarim("done", new Date(Date.now() - 60_000))]);
   await reviewFiveToKarim();
   otherTabSends({ ...toKarim("unknown"), hash: "ef", payment: "other" });
@@ -324,7 +203,7 @@ it("warns once about a payment too old to look up", async () => {
 });
 
 it("restores a draft unchanged when the first read fails", async () => {
-  chain.readWallet.mockRejectedValueOnce(new WalletError({ kind: "network" }));
+  chain.readWallet.mockRejectedValueOnce(new Error("offline"));
   draft("other", xlm.address, "7", STRANGER);
   await open();
   expect(sessionStorage.getItem(DRAFT)).toContain(STRANGER);
@@ -337,7 +216,7 @@ it("restores a draft unchanged when the first read fails", async () => {
 });
 
 it("removes a payment that arrived from a draft restored late", async () => {
-  chain.readWallet.mockRejectedValueOnce(new WalletError({ kind: "network" }));
+  chain.readWallet.mockRejectedValueOnce(new Error("offline"));
   chain.lookUp.mockResolvedValue({
     status: "SUCCESS",
     latestLedger: 1,
@@ -392,9 +271,8 @@ it.each(["typed", "kept"])(
 );
 
 it("keeps the focus in the review after an unknown result", async () => {
-  const hash = "cd".repeat(32);
-  network(hash, () => {
-    throw new WalletError({ kind: "unknown-outcome", hash });
+  network(HASH, async () => {
+    throw await failure({ kind: "unknown-outcome", hash: HASH });
   });
   await open();
   await reviewFiveToKarim();
@@ -402,5 +280,133 @@ it("keeps the focus in the review after an unknown result", async () => {
   await click("review-confirm");
   expect($("review-confirm").hidden).toBe(true);
   expect(document.activeElement).toBe($("review-close"));
-  expect(loadWallet()?.activity).toMatchObject([{ hash, result: "unknown" }]);
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: HASH, result: "unknown" },
+  ]);
+});
+
+it("sends once when both buttons are clicked twice", async () => {
+  const sent = network(HASH);
+  await open();
+  $("pay-to").value = KARIM;
+  $("pay-token").value = usd.address;
+  $("pay-amount").value = "5";
+  $("pay-review").click();
+  await click("pay-review");
+  expect(authorization.prepareCall).toHaveBeenCalledTimes(1);
+  $("review-confirm").click();
+  await click("review-confirm");
+  expect(spc.openDialog).toHaveBeenCalledTimes(1);
+  expect(sent).toHaveLength(1);
+});
+
+it("never sends again a payment whose result a reload left unknown", async () => {
+  const sent = network(HASH, () => new Promise(() => {}));
+  await open();
+  await reviewFiveToKarim();
+  $("pay-form").dispatchEvent(new Event("input"));
+  await click("review-confirm");
+  await reload();
+  // The draft is back, so the same payment is one click away.
+  expect($("pay-amount").value).toBe("5");
+  await click("pay-review");
+  expect(review().open).toBe(false);
+  expect($("pay-message").textContent).toContain("may still arrive");
+  expect(sent).toHaveLength(1);
+
+  chain.lookUp.mockResolvedValue({
+    status: "SUCCESS",
+    latestLedger: 1,
+    oldestLedger: 1,
+  });
+  await reload();
+  expect($("pay-message").textContent).toContain("has arrived");
+  expect($("pay-amount").value).toBe("");
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: HASH, result: "done" },
+  ]);
+});
+
+it("says why the contract refused, and lets the person check again", async () => {
+  network(HASH, async () => {
+    throw await failure({
+      kind: "refused",
+      error: { code: 147, name: "WrongPayee" },
+      hash: HASH,
+    });
+  });
+  await open();
+  await reviewFiveToKarim();
+  await click("review-confirm");
+  expect($("review-message").textContent).toContain("WrongPayee, 147");
+  expect($("review-message").querySelector("a")?.href).toContain(HASH);
+  expect($("review-confirm").textContent).toBe("Check again");
+  expect($("activity").textContent).toContain("Refused by the contract");
+  expect($("pay-amount").value).toBe("5");
+});
+
+it("forgets a payment that the network did not take", async () => {
+  network(HASH, async () => {
+    throw await failure({ kind: "network" });
+  });
+  await open();
+  await reviewFiveToKarim();
+  await click("review-confirm");
+  expect(loadWallet()?.activity).toEqual([]);
+  expect($("review-confirm").hidden).toBe(false);
+});
+
+it("sends nothing that the browser cannot remember", async () => {
+  const sent = network(HASH);
+  await open();
+  await reviewFiveToKarim();
+  const refuse = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+    throw new DOMException("", "QuotaExceededError");
+  });
+  await click("review-confirm");
+  refuse.mockRestore();
+  expect(sent).toEqual([]);
+  expect($("review-message").dataset.tone).toBe("error");
+});
+
+it("shows what to correct before anything is prepared", async () => {
+  await open();
+  $("pay-to").value = "other";
+  $("pay-address").value = "GABC";
+  $("pay-amount").value = "1000.01";
+  await click("pay-review");
+  expect($("pay-address").getAttribute("aria-invalid")).toBe("true");
+  expect($("pay-amount-error").textContent).toBe(
+    "Enter at most 1000.00 USD, what the wallet holds.",
+  );
+  expect(document.activeElement).toBe($("pay-address"));
+  expect(authorization.prepareCall).not.toHaveBeenCalled();
+  $("pay-amount").dispatchEvent(new Event("input"));
+  expect($("pay-amount-error").textContent).toBe("");
+});
+
+it("waits for a contact about to be shown by name", async () => {
+  const soon = { name: "Karim", address: KARIM, activeAt: 1_030 };
+  chain.readWallet.mockResolvedValue(
+    wallet([], undefined, { contacts: [soon] }),
+  );
+  await open();
+  await reviewFiveToKarim();
+  expect($("pay-to-error").textContent).toContain("Karim is a new contact");
+  expect(authorization.prepareCall).not.toHaveBeenCalled();
+});
+
+it("fills in the example payment", async () => {
+  await open();
+  const saved = loadWallet();
+  if (!saved) throw new Error("No wallet");
+  saveWallet({ ...saved, karim: KARIM });
+  await reload();
+  await click("pay-example");
+  expect($("pay-to").value).toBe(KARIM);
+  expect($("pay-amount").value).toBe("5.00");
+  expect($("pay-token").value).toBe(usd.address);
+  expect(document.activeElement).toBe($("pay-review"));
+  await reload();
+  expect($("pay-amount").value).toBe("5.00");
 });

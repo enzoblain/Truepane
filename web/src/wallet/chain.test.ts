@@ -1,26 +1,20 @@
 import {
-  Account,
-  Asset,
+  Address,
   Keypair,
-  Operation,
-  SorobanDataBuilder,
+  nativeToScVal,
+  type Operation,
+  StrKey,
+  type Transaction,
 } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  latestLedger,
-  lookUp,
-  submitClassic,
-  submitContractCall,
-} from "./chain";
-import type { WalletError } from "./errors";
+import { fromHex } from "../spc/encoding";
+import { lookUp, readWallet } from "./chain";
+import { WALLET_CODE_HASH } from "./network";
 
 const server = vi.hoisted(() => ({
-  getAccount: vi.fn(),
   getLatestLedger: vi.fn(),
   getLedgerEntries: vi.fn(),
   getTransaction: vi.fn(),
-  pollTransaction: vi.fn(),
-  sendTransaction: vi.fn(),
   simulateTransaction: vi.fn(),
 }));
 vi.mock("@stellar/stellar-sdk/rpc", async (original) => ({
@@ -32,145 +26,103 @@ vi.mock("@stellar/stellar-sdk/rpc", async (original) => ({
   },
 }));
 
-const payer = Keypair.random();
-const LEDGER = { sequence: 7, closeTime: "70" };
+const contract = (byte: number) =>
+  StrKey.encodeContract(new Uint8Array(32).fill(byte));
+const ID = contract(1);
+const TOKEN = contract(2);
+const KARIM = Keypair.random().publicKey();
+const OWNER = new Uint8Array(65).fill(4);
+const address = (value: string) => Address.fromString(value);
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  server.getLedgerEntries.mockResolvedValue({ entries: [{}] });
-  server.getAccount.mockResolvedValue(new Account(payer.publicKey(), "1"));
+/** What each function of the wallet and of its token answers. */
+let answers: Record<string, unknown>;
+
+/** The ledger entry of a contract that runs this code. */
+const instanceOf = (codeHash: string) => ({
+  entries: [
+    {
+      val: {
+        type: "contractData",
+        value: {
+          val: {
+            type: "scvContractInstance",
+            value: {
+              executable: {
+                type: "contractExecutableWasm",
+                wasmHash: { toXdr: () => fromHex(codeHash) },
+              },
+            },
+          },
+        },
+      },
+    },
+  ],
 });
-afterEach(() => {
-  vi.useRealTimers();
-  vi.resetAllMocks();
-});
 
-const submit = () =>
-  submitClassic(payer, [
-    Operation.payment({
-      destination: payer.publicKey(),
-      asset: Asset.native(),
-      amount: "1",
-    }),
-  ]);
-
-/** Runs a call to its end, waits included, and returns why it failed. */
-async function failureOf(run: Promise<unknown>) {
-  const failure = run.then(
-    () => null,
-    (error) => (error as WalletError).failure,
-  );
-  await vi.runAllTimersAsync();
-  return failure;
+function functionOf(transaction: Transaction): string {
+  const { func } = transaction.operations[0] as Operation.InvokeHostFunction;
+  if (func.type !== "hostFunctionTypeInvokeContract")
+    throw new Error(func.type);
+  return String(func.value.functionName);
 }
 
-it("returns the hash of a transaction that succeeded", async () => {
-  server.sendTransaction.mockResolvedValue({ status: "PENDING" });
-  server.pollTransaction.mockResolvedValue({ status: "SUCCESS" });
-  const run = submit();
-  await vi.runAllTimersAsync();
-  await expect(run).resolves.toMatch(/^[0-9a-f]{64}$/);
+beforeEach(() => {
+  answers = {
+    config: {
+      contact_delay: 60n,
+      owner: OWNER,
+      recovery: address(KARIM),
+      recovery_delay: 86_400n,
+      site: { icon: "i", origin: "https://w.example", rp_id: "w.example" },
+      tokens: [
+        {
+          address: address(TOKEN),
+          currency: "USD",
+          decimals: nativeToScVal(7, { type: "u32" }),
+        },
+      ],
+    },
+    contacts: [{ active_at: 90n, address: address(KARIM), name: "Karim" }],
+    contacts_revision: 3n,
+    recovery: null,
+    balance: 5n,
+  };
+  server.getLedgerEntries.mockResolvedValue(instanceOf(WALLET_CODE_HASH));
+  server.getLatestLedger.mockResolvedValue({ sequence: 7, closeTime: "70" });
+  server.simulateTransaction.mockImplementation(async (transaction) => ({
+    _parsed: true,
+    events: [],
+    result: { retval: nativeToScVal(answers[functionOf(transaction)]) },
+  }));
+});
+afterEach(() => vi.resetAllMocks());
+
+it("reads a wallet in the terms of the page", async () => {
+  await expect(readWallet(ID)).resolves.toMatchObject({
+    id: ID,
+    ledgerTime: 70,
+    site: { origin: "https://w.example", rpId: "w.example", icon: "i" },
+    tokens: [{ address: TOKEN, currency: "USD", decimals: 7, balance: 5n }],
+    contacts: [{ name: "Karim", address: KARIM, activeAt: 90 }],
+    revision: 3n,
+    contactDelay: 60,
+    recoveryAddress: KARIM,
+    recoveryDelay: 86_400,
+    recovery: null,
+  });
+  answers.recovery = { ready_at: 99n, to: address(KARIM) };
+  const { owner, recovery } = await readWallet(ID);
+  expect(recovery).toEqual({ to: KARIM, readyAt: 99n });
+  expect([...owner]).toEqual([...OWNER]);
 });
 
 it.each([
-  ["the answer to the sending is lost", null, null],
-  ["the result cannot be read", { status: "PENDING" }, null],
-  ["it is still missing", { status: "PENDING" }, { status: "NOT_FOUND" }],
-])("calls the outcome unknown when %s", async (_, sent, polled) => {
-  for (const [mock, value] of [
-    [server.sendTransaction, sent],
-    [server.pollTransaction, polled],
-  ] as const) {
-    if (value) mock.mockResolvedValue(value);
-    else mock.mockRejectedValue(new Error("offline"));
-  }
-  expect(await failureOf(submit())).toEqual({
-    kind: "unknown-outcome",
-    hash: expect.stringMatching(/^[0-9a-f]{64}$/),
-  });
-});
-
-it("gives the hash before sending, and sends nothing if it cannot be kept", async () => {
-  server.simulateTransaction.mockResolvedValue({
-    _parsed: true,
-    id: "1",
-    latestLedger: 1,
-    events: [],
-    minResourceFee: "1",
-    transactionData: new SorobanDataBuilder(),
-    result: { auth: [] },
-  });
-  server.sendTransaction.mockResolvedValue({ status: "PENDING" });
-  server.pollTransaction.mockResolvedValue({ status: "SUCCESS" });
-  const call = Operation.createStellarAssetContract({ asset: Asset.native() });
-
-  await expect(
-    submitContractCall(payer, call, () => {
-      throw new Error("storage");
-    }),
-  ).rejects.toThrow("storage");
-  expect(server.sendTransaction).not.toHaveBeenCalled();
-
-  const record = vi.fn(() =>
-    expect(server.sendTransaction).not.toHaveBeenCalled(),
-  );
-  const hash = await submitContractCall(payer, call, record);
-  expect(record).toHaveBeenCalledWith(hash);
-  expect(server.sendTransaction).toHaveBeenCalledTimes(1);
-});
-
-it("sends nothing when the simulation refuses the call", async () => {
-  server.simulateTransaction.mockResolvedValue({
-    _parsed: true,
-    id: "1",
-    latestLedger: 1,
-    events: [],
-    error: "HostError: Error(Contract, #147)",
-  });
-  const record = vi.fn();
-  const call = Operation.createStellarAssetContract({ asset: Asset.native() });
-  expect(
-    await failureOf(submitContractCall(payer, call, record)),
-  ).toMatchObject({ kind: "refused", error: { name: "WrongPayee" } });
-  expect(record).not.toHaveBeenCalled();
-  expect(server.sendTransaction).not.toHaveBeenCalled();
-});
-
-it("gives no hash for a transaction the network did not take", async () => {
-  server.sendTransaction.mockResolvedValue({ status: "ERROR" });
-  expect(await failureOf(submit())).toEqual({ kind: "failed" });
-  server.sendTransaction.mockResolvedValue({ status: "TRY_AGAIN_LATER" });
-  expect(await failureOf(submit())).toEqual({ kind: "network" });
-});
-
-it("names a transaction that failed on the network", async () => {
-  server.sendTransaction.mockResolvedValue({ status: "PENDING" });
-  server.pollTransaction.mockResolvedValue({
-    status: "FAILED",
-    resultXdr: { result: { type: "txFailed" } },
-  });
-  expect(await failureOf(submit())).toMatchObject({
-    kind: "failed",
-    hash: expect.any(String),
-  });
-});
-
-it("asks a slow question again, alone, and takes the first answer", async () => {
-  server.getLatestLedger
-    .mockReturnValueOnce(new Promise(() => {}))
-    .mockResolvedValueOnce(LEDGER);
-  const read = latestLedger();
-  await vi.advanceTimersByTimeAsync(5_000);
-  expect(server.getLatestLedger).toHaveBeenCalledTimes(1);
-  await vi.advanceTimersByTimeAsync(3_000);
-  await expect(read).resolves.toEqual({ sequence: 7, time: 70 });
-  expect(server.getLatestLedger).toHaveBeenCalledTimes(2);
-});
-
-it("gives up after the second failure", async () => {
-  server.getLatestLedger.mockRejectedValue(new Error("429"));
-  expect(await failureOf(latestLedger())).toEqual({ kind: "network" });
-  expect(server.getLatestLedger).toHaveBeenCalledTimes(2);
+  ["wallet-missing", { entries: [] }],
+  ["not-a-wallet", instanceOf("ab".repeat(32))],
+])("asks nothing more of what is not a wallet: %s", async (kind, entries) => {
+  server.getLedgerEntries.mockResolvedValue(entries);
+  await expect(readWallet(ID)).rejects.toMatchObject({ failure: { kind } });
+  expect(server.simulateTransaction).not.toHaveBeenCalled();
 });
 
 it("looks up a transaction with the ledgers testnet remembers", async () => {

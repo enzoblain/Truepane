@@ -13,12 +13,12 @@ import {
 import type { OwnerCall } from "../wallet/calls";
 import { readWallet, type WalletState } from "../wallet/chain";
 import type { DialogLines } from "../wallet/display";
-import { WalletError } from "../wallet/errors";
-import { explorerUrl } from "../wallet/network";
-import { paymentKey } from "../wallet/sent";
+import { WalletError, wasNotTaken } from "../wallet/errors";
+import { aboutToSend } from "../wallet/sent";
 import type { Activity } from "../wallet/store";
-import { create, externalLink, find, say, whileBusy } from "./dom";
+import { create, find, say, whileBusy } from "./dom";
 import { explain, wasCancelled } from "./messages";
+import { appendLink } from "./transactions";
 
 /** One approval to ask for. */
 export interface Approval {
@@ -134,14 +134,6 @@ async function refresh(current: Approval): Promise<void> {
   });
 }
 
-/** Links to the transaction under the message. */
-function linkTo(hash: string): void {
-  message.append(
-    " ",
-    externalLink(explorerUrl("tx", hash), "View transaction"),
-  );
-}
-
 async function approve(current: Approval, call: PreparedCall): Promise<void> {
   await whileBusy(confirmButton, "Waiting for the browser…", async () => {
     let sent: Activity | null = null;
@@ -158,20 +150,12 @@ async function approve(current: Approval, call: PreparedCall): Promise<void> {
       confirmButton.textContent = "Sending…";
       say(message, "Approved. Sending it to testnet, about five seconds…");
       const hash = await submitCall(call, assertion, current.payer, (hash) => {
-        const payment = paymentKey(call.call);
-        const activity: Activity = {
-          label: current.label,
-          hash,
-          at: new Date().toISOString(),
-          result: "unknown",
-          expires: call.expires,
-          ...(payment ? { payment } : {}),
-        };
+        const activity = aboutToSend(current.label, hash, call);
         current.record(activity);
         sent = activity;
       });
       say(message, current.success, "success");
-      linkTo(hash);
+      appendLink(message, hash);
       conclude("done");
       find("#review-intro").hidden = true;
       confirmButton.hidden = true;
@@ -193,13 +177,14 @@ async function approve(current: Approval, call: PreparedCall): Promise<void> {
       say(message, text, "error", details);
       if (!sent) return;
       const { hash } = sent as Activity;
-      const failure = error instanceof WalletError ? error.failure : null;
-      if (failure && !("hash" in failure && failure.hash)) {
+      if (wasNotTaken(error)) {
         current.forget(hash);
         return;
       }
-      const known = failure !== null && failure.kind !== "unknown-outcome";
-      linkTo(hash);
+      const known =
+        error instanceof WalletError &&
+        error.failure.kind !== "unknown-outcome";
+      appendLink(message, hash);
       if (known) conclude("refused");
       // Another approval could pay twice, so this one must be looked up first.
       confirmButton.hidden = !known;
