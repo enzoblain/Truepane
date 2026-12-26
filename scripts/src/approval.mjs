@@ -8,16 +8,9 @@ import {
 import { ACCEPTED } from "./cases.mjs";
 import { generateAssertion } from "./dialog.mjs";
 import { Refusal } from "./errors.mjs";
-import { LIFETIME_LEDGERS } from "./network.mjs";
+import { LIFETIME_LEDGERS, SITE } from "./network.mjs";
 import { ledgerClock } from "./rpc.mjs";
 import { simulate } from "./transactions.mjs";
-
-/** The published page. This script never opens it: it only writes its name. */
-export const SITE = {
-  origin: "https://enzoblain.github.io",
-  rpId: "enzoblain.github.io",
-  icon: "https://enzoblain.github.io/Truepane/instrument.png",
-};
 
 /**
  * A signed call.

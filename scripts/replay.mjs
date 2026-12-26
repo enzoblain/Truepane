@@ -6,11 +6,11 @@
  * script has a bug, 2 when only testnet kept it from finishing.
  */
 import { parseArgs } from "node:util";
-import { SITE } from "./src/approval.mjs";
 import { buildCases, CONTACT } from "./src/cases.mjs";
 import { codeKey, instanceKey } from "./src/contracts.mjs";
 import { generateOwner } from "./src/dialog.mjs";
 import { exitCodeAfter } from "./src/errors.mjs";
+import { SITE } from "./src/network.mjs";
 import { fundedAccount } from "./src/payer.mjs";
 import {
   elapsed,

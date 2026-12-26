@@ -12,3 +12,10 @@ export {
 } from "../../web/src/shared/network.mjs";
 
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
+
+/** The published page. The scripts never open it: they only write its name. */
+export const SITE = {
+  origin: "https://enzoblain.github.io",
+  rpId: "enzoblain.github.io",
+  icon: "https://enzoblain.github.io/Truepane/instrument.png",
+};

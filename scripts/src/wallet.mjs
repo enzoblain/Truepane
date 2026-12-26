@@ -2,13 +2,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ScVal } from "@stellar/stellar-sdk/xdr";
-import { approve, SITE } from "./approval.mjs";
+import { approve } from "./approval.mjs";
 import { address, struct, text, toOperation, transfer, u64 } from "./calls.mjs";
 import { CONTACT } from "./cases.mjs";
 import { codeIsLive, createContract, installCode } from "./contracts.mjs";
 import { messageLines, paymentText } from "./dialog.mjs";
 import { NetworkError } from "./errors.mjs";
-import { explorerUrl, WALLET_CODE_HASH, XLM } from "./network.mjs";
+import { explorerUrl, SITE, WALLET_CODE_HASH, XLM } from "./network.mjs";
 import { link, step } from "./report.mjs";
 import { read } from "./transactions.mjs";
 
