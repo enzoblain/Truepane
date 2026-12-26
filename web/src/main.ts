@@ -1,7 +1,7 @@
 import { checkSupport } from "./spc/browser";
 import { find, say } from "./ui/dom";
 import { showStart } from "./ui/start";
-import { showWallet } from "./ui/wallet";
+import { showWallet } from "./ui/wallet/page";
 import { loadWallet } from "./wallet/store";
 
 /** Chooses the page: a wallet named in the address, the saved one, or none. */

@@ -2,16 +2,16 @@
 import { readFileSync } from "node:fs";
 import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { WalletState } from "../wallet/chain";
-import { WalletError } from "../wallet/errors";
-import { LIFETIME_LEDGERS, paymentKey } from "../wallet/sent";
+import type { WalletState } from "../../wallet/chain";
+import { WalletError } from "../../wallet/errors";
+import { LIFETIME_LEDGERS, paymentKey } from "../../wallet/sent";
 import {
   type Activity,
   forgetWallet,
   loadWallet,
   saveNewWallet,
   saveWallet,
-} from "../wallet/store";
+} from "../../wallet/store";
 
 /** The real page and its real modules; only the browser and testnet are fake. */
 const chain = vi.hoisted(() => ({ lookUp: vi.fn(), readWallet: vi.fn() }));
@@ -21,11 +21,11 @@ const authorization = vi.hoisted(() => ({
   prepareCall: vi.fn(),
   submitCall: vi.fn(),
 }));
-vi.mock("../wallet/chain", () => chain);
-vi.mock("../spc/browser", () => spc);
-vi.mock("../wallet/authorization", () => authorization);
+vi.mock("../../wallet/chain", () => chain);
+vi.mock("../../spc/browser", () => spc);
+vi.mock("../../wallet/authorization", () => authorization);
 
-const html = readFileSync(`${import.meta.dirname}/../../index.html`, "utf8");
+const html = readFileSync(`${import.meta.dirname}/../../../index.html`, "utf8");
 const contract = (byte: number) =>
   StrKey.encodeContract(new Uint8Array(32).fill(byte));
 const ID = contract(1);
@@ -96,7 +96,7 @@ async function open(activity: Activity[] = []): Promise<void> {
     html.indexOf('<script type="module"'),
   );
   vi.resetModules();
-  const { showWallet } = await import("./wallet");
+  const { showWallet } = await import("./page");
   const saved = own(activity);
   saveNewWallet(saved);
   await showWallet({ id: ID, own: saved, support: { ok: true } });

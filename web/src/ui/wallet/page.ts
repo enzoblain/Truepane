@@ -1,15 +1,19 @@
 /** Wallet page: balance, payment, contacts and recovery. */
 import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
-import type { Support } from "../spc/browser";
-import { addressProblem, cleanAddress, shortAddress } from "../wallet/address";
-import { amountText, parseAmount } from "../wallet/amount";
-import { lookUp, readWallet, type WalletState } from "../wallet/chain";
-import type { Contact } from "../wallet/display";
-import { WalletError } from "../wallet/errors";
-import { nameProblem } from "../wallet/names";
-import { addressUrl, explorerUrl } from "../wallet/network";
-import { APPROVAL_LIFE, checkPayee } from "../wallet/payee";
-import { nextRead } from "../wallet/refresh";
+import type { Support } from "../../spc/browser";
+import {
+  addressProblem,
+  cleanAddress,
+  shortAddress,
+} from "../../wallet/address";
+import { amountText, parseAmount } from "../../wallet/amount";
+import { lookUp, readWallet, type WalletState } from "../../wallet/chain";
+import type { Contact } from "../../wallet/display";
+import { WalletError } from "../../wallet/errors";
+import { nameProblem } from "../../wallet/names";
+import { addressUrl, explorerUrl } from "../../wallet/network";
+import { APPROVAL_LIFE, checkPayee } from "../../wallet/payee";
+import { nextRead } from "../../wallet/refresh";
 import {
   LIFETIME_LEDGERS,
   paymentKey,
@@ -17,7 +21,7 @@ import {
   type SentBefore,
   sentBefore,
   settle,
-} from "../wallet/sent";
+} from "../../wallet/sent";
 import {
   type Activity,
   addActivity,
@@ -26,7 +30,7 @@ import {
   saveWallet,
   syncActivity,
   walletProblem,
-} from "../wallet/store";
+} from "../../wallet/store";
 import {
   checkField,
   choose,
@@ -37,9 +41,9 @@ import {
   say,
   setFieldError,
   whileBusy,
-} from "./dom";
-import { explain, failureText } from "./messages";
-import { type Approval, review } from "./review";
+} from "../dom";
+import { explain, failureText } from "../messages";
+import { type Approval, review } from "../review";
 
 /** What the page needs to show a wallet. */
 export interface WalletPage {

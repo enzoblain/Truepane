@@ -21,7 +21,7 @@ import {
 import { checkField, create, externalLink, find, say, whileBusy } from "./dom";
 import { explain, failureText, wasCancelled } from "./messages";
 import { showRecoveryKey } from "./recovery-key";
-import { showWallet } from "./wallet";
+import { showWallet } from "./wallet/page";
 
 const message = find("#create-message");
 const button = find<HTMLButtonElement>("#create");
