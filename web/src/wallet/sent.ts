@@ -4,7 +4,6 @@
  * payment that may still arrive.
  */
 import { LIFETIME_LEDGERS } from "../shared/network.mjs";
-import type { PreparedCall } from "./authorization";
 import type { OwnerCall } from "./calls";
 import type { Lookup } from "./chain";
 import { WalletError } from "./errors";
@@ -29,7 +28,7 @@ export function paymentKey(call: OwnerCall): string | undefined {
 export function aboutToSend(
   label: string,
   hash: string,
-  { call, expires }: Pick<PreparedCall, "call" | "expires">,
+  { call, expires }: { call: OwnerCall; expires: number },
 ): Activity {
   const payment = paymentKey(call);
   return {
