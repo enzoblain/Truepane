@@ -2,7 +2,13 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Failure } from "../wallet/errors";
 import { newWallet } from "../wallet/setup";
-import { loadWallet, type SavedWallet, saveNewWallet } from "../wallet/store";
+import {
+  type Activity,
+  loadWallet,
+  type SavedWallet,
+  saveNewWallet,
+  saveWallet,
+} from "../wallet/store";
 import { $, contract, failure, settled, showPage } from "./test-page";
 
 /** The real page; only the browser and testnet are fake. */
@@ -255,3 +261,56 @@ it.each(["before", "during"])(
     expect(loadWallet()).toEqual(other);
   },
 );
+
+/** What another tab made of the same creation: a wallet that already paid. */
+function otherTabFinishes(): SavedWallet {
+  const saved = loadWallet();
+  if (!saved) throw new Error("No creation to finish");
+  const payment: Activity = {
+    label: "Pay 5.00 USD to Karim",
+    hash: "ab",
+    at: "",
+    result: "unknown",
+  };
+  const finished = { ...saved, wallet: WALLET, activity: [payment] };
+  expect(saveWallet(finished)).toBeNull();
+  return finished;
+}
+
+/** Leaves a creation that only has its last steps to run. */
+function storeUnfinished(): void {
+  saveNewWallet({ ...newWallet(credential), savedRecovery: contract(2) });
+}
+
+it("does not resume a creation that another tab finished", async () => {
+  storeUnfinished();
+  await open();
+  const finished = otherTabFinishes();
+  await submit();
+  expect(testnet.createWallet).not.toHaveBeenCalled();
+  expect($("create-message").textContent).toContain("Another tab");
+  expect($("create-message").textContent).toContain("reload it");
+  expect(loadWallet()).toEqual(finished);
+});
+
+it("stops at the next step when another tab finished the creation", async () => {
+  storeUnfinished();
+  await open();
+  let finished: SavedWallet | undefined;
+  const nextStep = vi.fn();
+  testnet.createWallet.mockImplementation(
+    async (saved: SavedWallet, _site, onStep, save) => {
+      onStep("payee");
+      finished = otherTabFinishes();
+      saved.karim = "G";
+      save();
+      nextStep();
+    },
+  );
+  await submit();
+  expect(nextStep).not.toHaveBeenCalled();
+  expect($("steps").querySelector('[data-state="stopped"]')).not.toBeNull();
+  expect($("create-message").textContent).toContain("Another tab");
+  expect($("start").hidden).toBe(false);
+  expect(loadWallet()).toEqual(finished);
+});
