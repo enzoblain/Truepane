@@ -159,7 +159,26 @@ it("reads the wallet again when the first read failed", async () => {
   expect($("demo").hidden).toBe(true);
   expect($("demo-message").dataset.tone).toBe("error");
   expect($("demo-retry").hidden).toBe(false);
+  let fail = () => {};
+  const error = await failure({ kind: "network" });
+  chain.readWallet.mockReturnValueOnce(
+    new Promise((_, reject) => {
+      fail = () => reject(error);
+    }),
+  );
+  $("retry").focus();
   await click("retry");
+  // The button that has the focus stays until there is something to show.
+  expect($("demo-retry").hidden).toBe(false);
+  expect($("retry").textContent).toBe("Trying again…");
+  expect($("demo-message").textContent).toContain("Reading your wallet");
+  expect($("demo-message").dataset.tone).toBe("neutral");
+  fail();
+  await settled();
+  expect($("demo-message").dataset.tone).toBe("error");
+  expect(document.activeElement).toBe($("retry"));
+  await click("retry");
+  expect(document.activeElement).toBe($("mode-title"));
   expect($("demo").hidden).toBe(false);
   expect($("demo-retry").hidden).toBe(true);
   expect($("truepane-balance").textContent).toBe("1000.00 USD");
