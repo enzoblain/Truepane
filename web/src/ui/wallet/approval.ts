@@ -24,6 +24,8 @@ export type Request = Pick<
   payment?: string | undefined;
   /** Runs after the transaction succeeded. */
   onDone?: () => void;
+  /** Takes the focus at the end, when the button is gone. */
+  heading?: HTMLElement;
 };
 
 /** Prepares an approval, or says next to the button why it is refused. */
@@ -56,11 +58,16 @@ function sentBeforeText({ reason, sent }: SentBefore): string {
   }
 }
 
+/** Whether the page removed or hid a button, which then takes no focus. */
+const isGone = (button: HTMLElement) =>
+  !button.isConnected || button.closest("[hidden]") !== null;
+
 /** Opens the review of a request, unless the same payment was sent before. */
 async function openReview(
   session: WalletSession,
+  button: HTMLElement,
   message: HTMLElement,
-  { onDone, payment, ...request }: Request,
+  { onDone, payment, heading, ...request }: Request,
   { refresh, settleSent }: Reads,
 ): Promise<void> {
   const { awaited } = session;
@@ -91,6 +98,9 @@ async function openReview(
   const started = Date.now();
   await review({
     ...request,
+    onClosed: () => {
+      if (isGone(button)) heading?.focus();
+    },
     walletId: own.wallet,
     payer: Keypair.fromSecret(own.payerSecret),
     credentialId: own.credential.id,
@@ -139,7 +149,7 @@ export function createAsk(session: WalletSession, reads: Reads): Ask {
         if (!session.page.own) return;
         say(message, "");
         try {
-          await openReview(session, message, request, reads);
+          await openReview(session, button, message, request, reads);
         } catch (error) {
           const { text, details } = explain(error);
           say(message, text, "error", details);

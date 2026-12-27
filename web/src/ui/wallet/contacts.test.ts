@@ -150,4 +150,19 @@ it("removes a contact", async () => {
   await click("review-confirm");
   expect($("contacts-empty").hidden).toBe(false);
   expect($("contacts").hidden).toBe(true);
+  await click("review-close");
+  // The button that opened the review is gone.
+  expect(document.activeElement).toBe($("contacts-title"));
+});
+
+it("leaves the focus on the button when a removal is given up", async () => {
+  await open();
+  const remove = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Remove contact Karim"]',
+  );
+  remove?.focus();
+  remove?.click();
+  await vi.advanceTimersByTimeAsync(10);
+  await click("review-close");
+  expect(document.activeElement).not.toBe($("contacts-title"));
 });

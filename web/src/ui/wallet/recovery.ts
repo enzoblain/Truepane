@@ -43,6 +43,7 @@ export function connectRecovery(session: WalletSession, ask: Ask): void {
     if (!recovery) return;
     ask(button, find("#cancel-message"), {
       title: "Cancel the recovery",
+      heading: find("#recovery-title"),
       success: "The recovery is cancelled. The funds stay in this wallet.",
       label: "Cancel recovery",
       // The one that was read on the page, so that another is never cancelled
