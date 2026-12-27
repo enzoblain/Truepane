@@ -1,5 +1,7 @@
 # Test with the real dialog
 
+**Done once, on 2026-12-27**, in Chrome on a Mac: [what was seen](dialog-spike.md#result), [the transactions](testnet.md#by-a-person). Follow it again for another browser or system, or for the steps left: Karim added then paid as a contact, and the dialog that removes a contact.
+
 Two tests that need a person and a fingerprint. The [roadmap](roadmap.md) calls them T1b, which records what the dialog shows and signs, and T3b, which makes a first real payment on the public site. Together they take about 15 minutes. Everything is on testnet, with tokens that have no value.
 
 Do them in this order, in the same browser and profile: the passkeys stay in that profile.

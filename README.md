@@ -19,6 +19,10 @@
 
 *The demo page after the same attack on two new accounts. The approvals were automatic, and this is not the browser's payment dialog.*
 
+**In the real dialog.** On 2026-12-27 a person repeated the attack on the [public site](https://enzoblain.github.io/Truepane/demo/), in Google Chrome on a Mac. The hacked page asked for 500 USD to a stranger while the dialog showed 5 USD to Karim's address. The person confirmed, and [the contract refused](https://stellar.expert/explorer/testnet/tx/5e26756f0b8226ce9f85ca94ade568cc4e62527a7c31f8fc664d008ca52b58bb) ([the whole run](docs/testnet.md#by-a-person)):
+
+<img src="docs/images/dialog-lie.png" width="420" alt="Chrome's payment dialog, in French: Karim's address in two complete halves of 28 characters, and a total of 5 US dollars.">
+
 **Replay it** in about 90 seconds, with [Node.js](https://nodejs.org) 22.12 or later:
 
 ```bash
@@ -26,7 +30,7 @@ git clone https://github.com/enzoblain/Truepane && cd Truepane
 npm --prefix scripts ci && npm --prefix scripts run replay
 ```
 
-**What this does not prove.** Nobody has used the real dialog with a fingerprint yet: a browser's test mode approved every attempt above. The contract checks what the browser was asked to show, not what a person read. The tokens have no value.
+**What this does not prove.** One person, on one Mac, has used the real dialog; a browser's test mode approved the two attempts in the table. The contract checks what the browser was asked to show, not what a person read. The tokens have no value.
 
 Built for **Stellar Hacks: Full Orbit**.
 
@@ -34,14 +38,16 @@ Built for **Stellar Hacks: Full Orbit**.
 
 - **The refusal.** [Open it](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) and open the arrows beside the call to see error 147, which the contract names `WrongPayee`. [One command](docs/testnet.md#read-a-signed-text) prints the signed text.
 - **The replay** creates a wallet, then tries two honest payments and nine lies. It signs the texts itself, without a browser. Two lies are refused in simulation and never sent; the other cases have a transaction.
-- **The live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). For the clearest demo, first add Karim as a contact and wait one minute: otherwise the dialog is asked to show his address. Creating and paying need [Chrome or Edge](#browser-support) and, on this site, only [a script](docs/testnet.md#on-the-public-site) has done it. Other browsers show a recorded run, and can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
+- **The live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). For the clearest demo, first add Karim as a contact and wait one minute: otherwise the dialog is asked to show his address. Creating and paying need [Chrome or Edge](#browser-support); [a person](docs/testnet.md#by-a-person) has done both on this site. Other browsers show a recorded run, and can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
 
 ## Evidence
 
-No person has approved any of these yet; tests did, [automatically](#not-done-or-simulated).
+Tests approved these [automatically](#not-done-or-simulated), except the rows that name a person.
 
 | Claim | Proof |
 |---|---|
+| A person created a wallet, paid, and saw the lie refused, in Chrome's real dialog | [Payment](https://stellar.expert/explorer/testnet/tx/9d680376775e984834a92eec4cee4203c9bc5b547c0ba192dffda7b914f3fcf7), [refusal](https://stellar.expert/explorer/testnet/tx/5e26756f0b8226ce9f85ca94ade568cc4e62527a7c31f8fc664d008ca52b58bb), [every step](docs/testnet.md#by-a-person) |
+| A whole address was readable in that dialog, in two halves | [Screenshots and measures](docs/dialog-spike.md#result), for the addresses tried |
 | The contract rebuilds the text given to the dialog, and refuses any difference | [`display.rs`](soroban/wallet/src/display.rs) decides the text, [`dialog.rs`](soroban/wallet/src/dialog.rs) compares it |
 | An honest payment made in the web app passes | [5 USD to Karim](https://stellar.expert/explorer/testnet/tx/4cbe3d4d16c521c58aa14e3560caaca9b281da5f72b7e333f8be74a1653d7b05) |
 | Another payee or amount than the one signed is refused | [Failed](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a), `WrongPayee`; [failed](https://stellar.expert/explorer/testnet/tx/a8bc49d9563a44afa3034adf57a158cf864c098c68f8330ffd5522fb9ca5de94), `WrongAmount` |
@@ -91,9 +97,8 @@ More: [contract](soroban/README.md), [signed text](docs/dialog-spike.md), [web a
 
 ## Not done or simulated
 
-- **Nobody has used the real dialog with a fingerprint yet.** What it displays, and whether an address is readable, is not confirmed ([test guide](docs/device-test.md)).
-- **No person has created a wallet or paid on the public site**, only [a script](docs/testnet.md#on-the-public-site). The runs above used a local copy, `http://localhost:5174`.
-- **These runs had no person:** real Chromium code signed the text, but its test mode approved each dialog, with a virtual authenticator.
+- **One person has used the real dialog**, the author, once, in Chrome on one Mac ([what was seen](docs/dialog-spike.md#result)). Edge, Windows and Android are untried, and so are a payment to an active contact and the removal of a contact in that dialog.
+- **The other runs had no person:** real Chromium code signed the text, but its test mode approved each dialog, with a virtual authenticator. Most used a local copy, `http://localhost:5174`; [one](docs/testnet.md#on-the-public-site) used the public site.
 - **Replay script, and [first series](docs/testnet.md#contract-alone):** a script writes the text and signs it with a throwaway key, without a browser.
 - **The transactions are real**, on testnet.
 - **Recovery** can be cancelled in the app, but starting and finishing one takes the [Stellar CLI](web/README.md#recovering-a-wallet).
@@ -103,7 +108,7 @@ More: [contract](soroban/README.md), [signed text](docs/dialog-spike.md), [web a
 
 | Browser | Create a wallet and pay | Tested here |
 |---|---|---|
-| Chrome or Edge 139 or later, with a fingerprint, face or device PIN: a Mac with a Secure Enclave (Apple silicon or T2 chip), Windows with Windows Hello, or Android with a screen lock | Expected to work, from [Chrome's documentation](https://developer.chrome.com/docs/payments/secure-payment-confirmation#supported_platforms) and [MDN](https://developer.mozilla.org/en-US/docs/Web/API/PaymentRequest/securePaymentConfirmationAvailability_static) | Not yet |
+| Chrome or Edge 139 or later, with a fingerprint, face or device PIN: a Mac with a Secure Enclave (Apple silicon or T2 chip), Windows with Windows Hello, or Android with a screen lock | Expected to work, from [Chrome's documentation](https://developer.chrome.com/docs/payments/secure-payment-confirmation#supported_platforms) and [MDN](https://developer.mozilla.org/en-US/docs/Web/API/PaymentRequest/securePaymentConfirmationAvailability_static) | [Chrome 159 on macOS](docs/testnet.md#by-a-person), by a person. Not Edge, Windows or Android |
 | Helium 0.23.4.1 and Chrome for Testing on macOS (Chromium 159), with [payments turned on](docs/device-test.md#browser) | Yes | Automatic approval only |
 | Safari, Firefox, any browser on iOS, Linux or ChromeOS | No: the dialog does not exist there. No fallback, since an ordinary passkey signature names no payment | — |
 
@@ -118,7 +123,7 @@ More: [contract](soroban/README.md), [signed text](docs/dialog-spike.md), [web a
 - **Transfers only.** No swap, deposit or other contract call.
 - **Three-letter currencies.** USDC would show as `USD`.
 - **Browser changes.** The contract cannot be upgraded. It ignores what a browser adds after the payment part of the text. If that part itself changes, payments stop, and the recovery address is the way out. Two open discussions could add to it: [a payment identifier](https://github.com/w3c/secure-payment-confirmation/issues/344) and [order lines](https://github.com/w3c/secure-payment-confirmation/issues/313).
-- **Hand-written signature code.** The web app converts the browser's signature to the form Stellar accepts ([`derToRaw`](web/src/spc/signature.ts), [`toLowS`](web/src/shared/signature.mjs)). It is tested on edge values, five signatures from Chromium code and [eleven public vectors](web/src/spc/wycheproof-p256.json) of Project Wycheproof.
+- **Hand-written signature code.** The web app converts the browser's signature to the form Stellar accepts ([`derToRaw`](web/src/spc/signature.ts), [`toLowS`](web/src/shared/signature.mjs)). It is tested on edge values, five signatures from Chromium code, [four from Chrome's real dialog](contracts/dialog-samples.json) and [eleven public vectors](web/src/spc/wycheproof-p256.json) of Project Wycheproof.
 - **Shared domain.** The live site shares its domain, passkeys and storage with other sites of the same GitHub account. A real wallet needs its own.
 
 [More limits](soroban/README.md#limits).
@@ -145,7 +150,7 @@ A working example, not a module to plug in.
 | [`dialog-examples.json`](contracts/dialog-examples.json) | Examples to test both sides |
 
 - **What changes in your account.** The check needs the call and the signed text, so it belongs in `__check_auth`. OpenZeppelin's [verifiers](https://github.com/OpenZeppelin/stellar-contracts/blob/bb10b0a51dd331e6cacb6adf7bf87b706e413a12/packages/accounts/src/verifiers/mod.rs) receive a hash, not the call. The account also stores your site, a currency code for each token, and the contacts. Passkeys are created with the browser's `payment` extension. A call without lines to show must be refused, or signed another way.
-- **What is missing.** A package, an audit, a mainnet version, calls other than transfers, integration with OpenZeppelin's accounts or the kits above, and a test by a person.
+- **What is missing.** A package, an audit, a mainnet version, calls other than transfers, integration with OpenZeppelin's accounts or the kits above, and tests on more devices.
 
 ## Related projects
 
