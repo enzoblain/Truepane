@@ -159,6 +159,27 @@ it("checks the addresses typed on this page", async () => {
   expect($("look-id-error").textContent).toContain("Enter a contract ID");
 });
 
+it("shows the address to correct when its options were closed", async () => {
+  await open();
+  const details = $("create-form").querySelector("details");
+  // What a browser can bring back with the page: the choice, without its event.
+  $("recovery-own").checked = true;
+  expect(details?.open).toBe(false);
+  expect($("recovery-field").hidden).toBe(true);
+  await submit();
+  expect(details?.open).toBe(true);
+  expect($("recovery-field").hidden).toBe(false);
+  expect(document.activeElement).toBe($("recovery-address"));
+  expect($("recovery-address-error").textContent).not.toBe("");
+});
+
+it("asks the browser not to bring back a choice without its field", async () => {
+  await open();
+  for (const id of ["recovery-new", "recovery-own"]) {
+    expect($(id).getAttribute("autocomplete")).toBe("off");
+  }
+});
+
 /** The browser refuses to store anything, until the returned function is called. */
 function refuseStorage(): () => void {
   const refusal = vi.spyOn(localStorage, "setItem").mockImplementation(() => {

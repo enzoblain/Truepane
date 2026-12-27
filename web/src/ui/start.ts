@@ -28,6 +28,7 @@ const message = find("#create-message");
 const button = find<HTMLButtonElement>("#create");
 const own = find<HTMLInputElement>("#recovery-own");
 const recoveryField = find<HTMLInputElement>("#recovery-address");
+const recoveryOptions = find<HTMLDetailsElement>("#create-form details");
 const lookField = find<HTMLInputElement>("#look-id");
 
 let saved: SavedWallet | null = null;
@@ -42,6 +43,11 @@ const checkLook = checkField(lookField, () =>
     ? null
     : "Enter a contract ID: 56 characters, starting with C.",
 );
+
+/** Shows the address field when it is the one chosen. */
+function showRecoveryField(): void {
+  find("#recovery-field").hidden = !own.checked;
+}
 
 function showSteps(current: StepId | "done", failed = false): void {
   const list = find("#steps");
@@ -140,7 +146,7 @@ function askToSaveKey(current: SavedWallet): void {
 
 /** Runs the steps left on testnet, then opens the wallet. */
 async function finishCreation(current: SavedWallet): Promise<void> {
-  find("#create-form details").hidden = true;
+  recoveryOptions.hidden = true;
   say(message, "Creating the wallet on testnet. Keep this page open.");
   let step: StepId = "account";
   try {
@@ -174,6 +180,9 @@ async function finishCreation(current: SavedWallet): Promise<void> {
 find<HTMLFormElement>("#create-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!(saved && hasRecovery(saved)) && own.checked && !checkRecovery()) {
+    // A hidden field takes no focus, and its error would not be seen.
+    recoveryOptions.open = true;
+    showRecoveryField();
     recoveryField.focus();
     return;
   }
@@ -214,9 +223,7 @@ function run(part: () => Promise<void>): void {
 }
 
 for (const id of ["#recovery-new", "#recovery-own"]) {
-  find(id).addEventListener("change", () => {
-    find("#recovery-field").hidden = !own.checked;
-  });
+  find(id).addEventListener("change", showRecoveryField);
 }
 
 find<HTMLFormElement>("#look-form").addEventListener("submit", (event) => {
@@ -244,7 +251,7 @@ export function showStart(
     );
   } else if (unfinished) {
     const ready = hasRecovery(unfinished);
-    find("#create-form details").hidden = ready;
+    recoveryOptions.hidden = ready;
     button.textContent = "Resume creation";
     say(
       message,

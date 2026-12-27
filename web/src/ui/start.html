@@ -46,11 +46,24 @@
             It cannot be changed later.
           </p>
           <label class="choice">
-            <input type="radio" name="recovery" id="recovery-new" value="new" checked />
+            <input
+              type="radio"
+              name="recovery"
+              id="recovery-new"
+              value="new"
+              autocomplete="off"
+              checked
+            />
             A new recovery key, for you to save before the wallet is created
           </label>
           <label class="choice">
-            <input type="radio" name="recovery" id="recovery-own" value="own" />
+            <input
+              type="radio"
+              name="recovery"
+              id="recovery-own"
+              value="own"
+              autocomplete="off"
+            />
             An address I already have
           </label>
           <div class="field" id="recovery-field" hidden>
