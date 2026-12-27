@@ -69,59 +69,6 @@ it("sends the lie and shows why the contract refused it", async () => {
   ]);
 });
 
-const wallet = async () => chain.readWallet.getMockImplementation()?.();
-const halves = "Karim's address in two halves, without his name";
-
-it.each([
-  ["healthy", "active", true],
-  ["healthy", "still waiting", false],
-  ["healthy", "missing", false],
-  ["lying-dialog", "active", true],
-  ["lying-dialog", "still waiting", false],
-  ["lying-dialog", "missing", false],
-])(
-  "says before the dialog what it is asked to show: %s, Karim %s",
-  async (mode, karim, named) => {
-    const contacts = [
-      { name: "Karim", address: KARIM, activeAt: named ? 1 : 1_000 },
-    ];
-    chain.readWallet.mockResolvedValue({
-      ...(await wallet()),
-      contacts: karim === "missing" ? [] : contacts,
-    });
-    await open();
-    await choose(mode);
-    // Next to the button, even before the first click.
-    expect($("contact-tip").hidden).toBe(named);
-    expect($("truepane-title").parentElement?.contains($("contact-tip"))).toBe(
-      true,
-    );
-    await click("truepane-pay");
-    expect(spc.openDialog).not.toHaveBeenCalled();
-    expect($("truepane-message").textContent).toContain(
-      `show 5 USD to ${named ? "Karim" : halves}.`,
-    );
-    if (mode === "healthy") return;
-    await click("truepane-pay");
-    expect(spc.openDialog.mock.calls[0]?.[0].payeeName).toBe(
-      named ? "Karim" : KARIM.slice(0, 28),
-    );
-  },
-);
-
-it("follows a contact that became active after the page opened", async () => {
-  const later = await wallet();
-  chain.readWallet.mockResolvedValue({ ...later, contacts: [] });
-  await open();
-  await choose("lying-dialog");
-  expect($("behind-shown").textContent).toContain("second half");
-  chain.readWallet.mockResolvedValue(later);
-  await click("truepane-pay");
-  expect($("truepane-message").textContent).toContain("show 5 USD to Karim.");
-  expect($("behind-shown").textContent).not.toContain("second half");
-  expect($("contact-tip").hidden).toBe(true);
-});
-
 it.each([
   ["lying-dialog", "truepane", 150, "UnexpectedMember"],
   ["lying-dialog", "truepane", 142, "UserNotVerified"],

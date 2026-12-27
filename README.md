@@ -149,13 +149,13 @@ A working example, not a module to plug in.
 
 ## Related projects
 
-We read their public code on 2026-12-25 and 26:
+Others use this dialog too. We read their public code on 2026-12-25 and 26:
 
 | Project | What it does | What differs here |
 |---|---|---|
 | [Purser](https://github.com/agamemnon-coder/x402-business-agents/blob/HEAD/src/passkey/spc.ts) | Company payments by AI agents. Its code compares the signed payee and amount | The account's contract checks, so no service has to be trusted with it |
 | [signed-approval](https://github.com/dmarushkin/signed-approval) | Approves an AI agent's operation. The service that runs it rebuilds the text and compares | The account that holds the funds checks |
-| [spc-hack](https://github.com/peterferguson/spc-hack) | An experiment for smart wallets on Ethereum-compatible networks. Its [contract](https://github.com/peterferguson/spc-hack/blob/main/packages/contracts/src/safe-4337-module/Safe4337Module.sol) checks the operation's hash and the signature through [a library](https://github.com/base-org/webauthn-sol/blob/d247aa11831b5e398ca1eb8b5dbeea9b5ea0625c/src/WebAuthn.sol#L115) that accepts only `webauthn.get`. So it should refuse this dialog's signatures, although its README shows a full demo; we did not run it | Accepts the dialog's signature and compares its text with the transfer |
+| [spc-hack](https://github.com/peterferguson/spc-hack) | An experiment with this dialog for smart wallets on Ethereum-compatible networks. Its [contract](https://github.com/peterferguson/spc-hack/blob/main/packages/contracts/src/safe-4337-module/Safe4337Module.sol) checks the operation's hash and the signature through [a library](https://github.com/base-org/webauthn-sol/blob/d247aa11831b5e398ca1eb8b5dbeea9b5ea0625c/src/WebAuthn.sol#L115) that accepts only `webauthn.get`. So it should refuse this dialog's signatures, although its README shows a full demo; we did not run it | Accepts the dialog's signature and compares its text with the transfer |
 | [Aptos](https://github.com/aptos-labs/aptos-core/blob/main/types/src/transaction/webauthn.rs) | Its passkey transactions are tested with a signature from this dialog. The code checks the transaction's hash, not the displayed payment | Compares the text too |
 
 We found none on Stellar, which does not mean there is none.

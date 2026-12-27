@@ -1,20 +1,16 @@
 /** What the page says of itself in each mode: healthy, or hacked. */
 import { create, find } from "../src/ui/dom";
-import { isActive } from "../src/wallet/display";
-import { shownLines } from "./attack";
+import { isTooNew } from "../src/wallet/payee";
+import { nameIn } from "./attack";
 import type { DemoSession } from "./session";
 
-/** The lines Truepane's dialog is asked to show in this mode. */
+/** What Truepane's dialog is asked to show, line by line. */
 function askedLines(session: DemoSession): string[] {
-  const honest = session.mode === "honest-dialog";
   // The stranger's account is opened by the first attack.
-  if (honest && !session.demo.stranger) {
+  if (session.mode === "honest-dialog" && !session.demo.stranger) {
     return ["USD 500.00", "The stranger's address, in two halves"];
   }
-  const { payeeName, instrument, total } = shownLines(
-    honest ? session.plan() : session.said(),
-    session.state,
-  );
+  const { payeeName, instrument, total } = session.asked();
   return [
     `${total.currency} ${total.value}`,
     payeeName,
@@ -22,19 +18,27 @@ function askedLines(session: DemoSession): string[] {
   ];
 }
 
-/** Whether Karim is an active contact, so that the dialog gets his name. */
-export function isKarimNamed({ own, state }: DemoSession): boolean {
-  const karim = state.contacts.find(({ address }) => address === own.karim);
-  return Boolean(karim && isActive(karim, state.ledgerTime));
-}
-
-/** Shows what the dialog is asked to show, from the wallet as last read. */
+/** Shows what the dialog is asked to show, and how to get Karim's name there. */
 export function renderShown(session: DemoSession): void {
+  const { mode, own, state, prepared } = session;
+  const karim = state.contacts.find(({ address }) => address === own.karim);
+  // A payment prepared before does not wait for the contact.
+  const waits =
+    !prepared && karim && isTooNew(karim.activeAt - state.ledgerTime);
+  const honest = mode === "honest-dialog";
+  const lines =
+    waits && !honest
+      ? [`Nothing: no dialog opens until ${karim.name} is active`]
+      : askedLines(session);
   find("#behind-shown").replaceChildren(
-    ...askedLines(session).map((line) => create("div", {}, line)),
+    ...lines.map((line) => create("div", {}, line)),
   );
+  find("#contact-wait").hidden = honest || !waits;
+  find("#contact-wait").textContent = waits
+    ? `${karim.name} is a new contact, not active yet. Until then, the payment is refused before any dialog opens. Wait one minute, then pay.`
+    : "";
   find("#contact-tip").hidden =
-    session.mode === "honest-dialog" || isKarimNamed(session);
+    honest || Boolean(waits) || nameIn(session.asked()) !== null;
 }
 
 /** Shows whether the page is hacked, and what really happens behind it. */

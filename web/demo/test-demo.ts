@@ -10,6 +10,7 @@ import {
   otherTabRemoves as removeWallet,
   showPage,
 } from "../src/ui/test-page";
+import { dialogLines } from "../src/wallet/display";
 import type { Failure } from "../src/wallet/errors";
 import { type SavedWallet, saveNewWallet } from "../src/wallet/store";
 import { saveDemo } from "./store";
@@ -44,6 +45,8 @@ export const WALLET = contract(1);
 export const PLAIN = contract(4);
 export const KARIM = Keypair.random().publicKey();
 export const STRANGER = Keypair.random().publicKey();
+/** In seconds, when the fake testnet answers. */
+const LEDGER_TIME = 100;
 export const HASH = "cd".repeat(32);
 export const credential = { id: "id", publicKeySpki: "", registeredAt: "" };
 
@@ -120,7 +123,7 @@ export function startAgain(): void {
   chain.balance.mockResolvedValue(10_000_000_000n);
   chain.readWallet.mockResolvedValue({
     id: WALLET,
-    ledgerTime: 100,
+    ledgerTime: LEDGER_TIME,
     site: { origin: "https://w.example", rpId: "w.example", icon: "i" },
     tokens: [
       {
@@ -133,8 +136,9 @@ export function startAgain(): void {
     contacts: [{ name: "Karim", address: KARIM, activeAt: 1 }],
   });
   authorization.isFresh.mockReturnValue(true);
-  authorization.prepareCall.mockImplementation(async (_, call) => ({
+  authorization.prepareCall.mockImplementation(async (from, call) => ({
     call,
+    lines: dialogLines(call, from.contacts, LEDGER_TIME),
     expires: 160,
     requested: { challenge: "real", payeeName: "computed from the call" },
   }));

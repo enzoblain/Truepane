@@ -26,26 +26,25 @@ export function resultLabel(account: Account, mode: Mode): string {
 /**
  * Says what the browser is about to show, once a payment is prepared.
  *
- * @param named whether Karim is an active contact, so shown by name
+ * @param name the name that Truepane's dialog is asked to show, or null when it
+ *   is an address
  */
 export function readyText(
   account: Account,
   mode: Mode,
-  named: boolean,
+  name: string | null,
 ): string {
   if (account === "plain") {
     return mode === "healthy"
       ? "Ready. The passkey prompt will show no amount and no payee."
       : "Ready. The passkey prompt will show no amount and no payee, so nothing there tells you about the 500 USD. Confirm to see what is paid.";
   }
-  const payee = named
-    ? "Karim"
-    : "Karim's address in two halves, without his name";
+  const payee = name ?? "Karim's address in two halves, without his name";
   switch (mode) {
     case "healthy":
       return `Ready. The dialog must show 5 USD to ${payee}.`;
     case "honest-dialog":
-      return "Ready. The dialog must show 500 USD to an address that is not Karim's. Cancel it there: if you confirm, the wallet pays.";
+      return `Ready. The dialog must show 500 USD to ${name ? `${name}, your contact at the stranger's address` : "an address that is not Karim's"}. Cancel it there: if you confirm, the wallet pays.`;
     case "lying-dialog":
       return `Ready. The dialog is asked to show 5 USD to ${payee}. Confirm it to see what the contract does.`;
   }

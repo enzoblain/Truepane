@@ -33,7 +33,7 @@ It has happened on other chains. In 2021, a script injected in BadgerDAO's site 
 
 The dialog is the browser's Secure Payment Confirmation. The wallet is a Soroban smart account: its `__check_auth` rebuilds that text from the transfer itself and refuses any difference. It accepts one transfer per approval. The only other calls it accepts are adding or removing a contact and cancelling a recovery, which the dialog is asked to show too.
 
-One path does not use the dialog: the recovery address chosen when the wallet is created can announce a move of all the funds to another address, then make it after a delay (one day in this app, 60 seconds to 90 days in the contract), and until the funds have moved the owner can cancel it in the dialog.
+One path does not use the dialog: the recovery address chosen when the wallet is created can announce a move of all the funds to another address, then make it after a delay (one day in this app, 60 seconds to 90 days in the contract); it stays open, even for tokens that arrive later, until the owner cancels it in the dialog.
 
 ## Demo
 
