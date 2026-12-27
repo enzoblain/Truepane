@@ -23,7 +23,8 @@ async function start(): Promise<void> {
     say(
       find("#support"),
       `${support.message} You can still look at a wallet below.`,
-      "error",
+      // An unsupported browser is not an error to report.
+      support.details ? "error" : "neutral",
       support.details,
     );
   }

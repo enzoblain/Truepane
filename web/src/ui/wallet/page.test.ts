@@ -14,7 +14,9 @@ import {
   show,
   startAgain,
   toKarim,
+  usd,
   wallet,
+  xlm,
 } from "./test-wallet";
 
 const lines = (id: string) =>
@@ -59,6 +61,18 @@ it("only shows the wallet of someone else", async () => {
   }
   expect($("contacts").querySelector("button")).toBeNull();
 });
+
+it.each([
+  ["with", [usd, xlm], false],
+  ["without", [xlm], true],
+])(
+  "speaks of test USD only for a wallet %s some",
+  async (_, tokens, hidden) => {
+    chain.readWallet.mockResolvedValue(wallet([], tokens));
+    await show(visitor);
+    expect($("usd-note").hidden).toBe(hidden);
+  },
+);
 
 it("says what a browser without the dialog cannot do", async () => {
   await open();
