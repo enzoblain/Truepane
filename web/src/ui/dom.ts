@@ -36,6 +36,38 @@ export function download(name: string, text: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }
 
+const COPY = "Copy error details";
+/** Changes the details of the message that an element shows. */
+const updates = new WeakMap<HTMLElement, (details: string) => void>();
+
+/** Button that copies technical details, and how to change them. */
+function copyDetails(details: string) {
+  let current = details;
+  const copy = create(
+    "button",
+    { type: "button", className: "secondary copy-details" },
+    COPY,
+  );
+  const shown = document.createTextNode("");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${current}\n${navigator.userAgent}`);
+      copy.textContent = "Error details copied";
+    } catch {
+      // Without clipboard access, showing the text is the only way to pass it on.
+      shown.data = current;
+      copy.replaceWith(shown);
+    }
+  });
+  const update = (next: string) => {
+    if (next === current) return;
+    current = next;
+    copy.textContent = COPY;
+    shown.data = next;
+  };
+  return { copy, update };
+}
+
 /** Shows a message, with technical details to copy rather than to read. */
 export function say(
   element: HTMLElement,
@@ -45,25 +77,18 @@ export function say(
 ): void {
   const said = `${tone} ${text}`;
   // Writing the same thing again would take the focus away from its button.
-  if (details && element.dataset.said === said) return;
+  const same = element.dataset.said === said && updates.get(element);
+  if (details && same) {
+    same(details);
+    return;
+  }
+  updates.delete(element);
   element.dataset.said = said;
   element.dataset.tone = tone;
   element.textContent = text;
   if (!details) return;
-  const copy = create(
-    "button",
-    { type: "button", className: "secondary copy-details" },
-    "Copy error details",
-  );
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(`${details}\n${navigator.userAgent}`);
-      copy.textContent = "Error details copied";
-    } catch {
-      // Without clipboard access, showing the text is the only way to pass it on.
-      copy.replaceWith(details);
-    }
-  });
+  const { copy, update } = copyDetails(details);
+  updates.set(element, update);
   element.append(copy);
 }
 
