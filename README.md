@@ -112,7 +112,7 @@ More: [contract](soroban/README.md), [signed text](docs/dialog-spike.md), [web a
 - **Transfers only.** No swap, deposit or other contract call.
 - **Three-letter currencies.** USDC would show as `USD`.
 - **Browser changes.** The contract cannot be upgraded. It ignores what a browser adds after the payment part of the text. If that part itself changes, payments stop, and the recovery address is the way out. Two open discussions could add to it: [a payment identifier](https://github.com/w3c/secure-payment-confirmation/issues/344) and [order lines](https://github.com/w3c/secure-payment-confirmation/issues/313).
-- **Hand-written signature code.** The web app converts the browser's signature to the form Stellar accepts ([`derToRaw`](web/src/spc/signature.ts), [`toLowS`](web/src/shared/signature.mjs)). It is tested on edge values, malformed input, five signatures from Chromium code and [eight public vectors](web/src/spc/wycheproof-p256.json) of Project Wycheproof. The network, not this code, verifies signatures.
+- **Hand-written signature code.** The web app converts the browser's signature to the form Stellar accepts ([`derToRaw`](web/src/spc/signature.ts), [`toLowS`](web/src/shared/signature.mjs)). It is tested on edge values, malformed input, five signatures from Chromium code and [eleven public vectors](web/src/spc/wycheproof-p256.json) of Project Wycheproof. The network, not this code, verifies signatures.
 - **Shared domain.** The live site shares its domain, passkeys and storage with other sites of the same GitHub account. A real wallet needs its own.
 
 [More limits](soroban/README.md#limits).
