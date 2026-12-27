@@ -81,6 +81,8 @@ test("signs as an authenticator does, with a low s", () => {
     const signed = generateAssertion(owner.privateKey, site.rpId, text);
     assert.equal(signed.clientDataJSON.toString(), text);
     assert.equal(signed.authenticatorData.length, 37);
+    // Present and verified.
+    assert.equal(signed.authenticatorData[32], 0x05);
     const s = BigInt(`0x${signed.signature.subarray(32).toString("hex")}`);
     assert.ok(s <= CURVE_ORDER / 2n);
   }

@@ -70,6 +70,8 @@ export function fakeTestnet({
 } = {}) {
   /** Everything included in a ledger, in order. @type {string[]} */
   const sent = [];
+  /** Each contract created. @type {{ salt: string, settings: any[] }[]} */
+  const created = [];
   const outcomes = new Map();
   const usedNonces = new Set();
   let codeLive = codeInstalled;
@@ -156,7 +158,8 @@ export function fakeTestnet({
   /** Includes a transaction. Returns the error that makes it fail, if any. */
   function include({ operations }) {
     if (operations[0].type === "createAccount") {
-      sent.push(`open ${operations.length} accounts`);
+      const { startingBalance } = operations[0];
+      sent.push(`open ${operations.length} accounts of ${startingBalance} XLM`);
       return null;
     }
     const call = decode(operations[0]);
@@ -166,6 +169,13 @@ export function fakeTestnet({
       return error;
     }
     if (call.name === "hostFunctionTypeUploadContractWasm") codeLive = true;
+    if (call.name === "hostFunctionTypeCreateContractV2") {
+      const { constructorArgs, contractIdPreimage } = operations[0].func.value;
+      created.push({
+        salt: Buffer.from(contractIdPreimage.value.salt.value).toString("hex"),
+        settings: constructorArgs.map((arg) => scValToNative(arg)),
+      });
+    }
     if (call.name === "transfer") {
       const [from, to, units] = call.args;
       balance += to === WALLET ? units : 0n;
@@ -212,5 +222,5 @@ export function fakeTestnet({
       diagnosticEventsXdr: error ? [errorEvent(error)] : [],
     };
   });
-  return { sent };
+  return { sent, created };
 }
