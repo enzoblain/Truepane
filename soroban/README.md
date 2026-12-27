@@ -173,7 +173,7 @@ Constructor: `owner: BytesN<65>`, `origin: String`, `rp_id: String`. The only ot
   - Until the contacts change, a kept approval still works, and once the new revision is public a page can ask for a new approval, which the user sees.
 - **Kept cancellations.** An approval stops only a recovery with the same destination and the same `ready_at`, to the second. The dialog shows the destination and the day.
 - **Contact added with a false address.** A hacked page can give the thief's address for a contact. The dialog is asked to show that address, then only the name for later payments. The contract cannot know whose address it is: the person must compare it with one obtained outside the page.
-- `Remove contact <name>` can take 31 characters, more than the 28 one line is expected to show. The address below it is complete.
+- `Remove contact <name>` can take 31 characters and may be cut. The limit is a width, not a number of characters, so a shorter line in wide letters may be cut too, and so may half an address. The signed text is always complete.
 - The contract cannot know what the user read. It proves only what the browser was asked to show.
 
 ## Dependency advisories
