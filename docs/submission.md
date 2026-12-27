@@ -68,7 +68,7 @@ Contracts on testnet:
 ## What is not done or simulated
 
 - What the real dialog displays, and whether an address is readable in it, is not confirmed.
-- The app's runs, the demo included, used a local copy of the site (`http://localhost:5174`), and real Chromium code with automatic approval and a virtual authenticator. Creating a wallet and paying on the public site is not proven yet.
+- The app's runs, the demo included, used real Chromium code with automatic approval and a virtual authenticator: not a real fingerprint, and nobody saw the dialog. Those linked above used a local copy of the site (`http://localhost:5174`). A script also created a wallet and paid on the public site, but no person has yet: https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#on-the-public-site
 - The replay script writes and signs the texts itself. The transactions are real in both cases.
 - The code is not audited and has no mainnet version.
 

@@ -34,7 +34,7 @@ Built for **Stellar Hacks: Full Orbit**.
 
 - **The refusal.** [Open it](https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a) and open the arrows beside the call to see error 147, which the contract names `WrongPayee`. [One command](docs/testnet.md#read-a-signed-text) prints the signed text.
 - **The replay** creates a wallet, then tries two honest payments and nine lies. It signs the texts itself, without a browser. Two lies are refused in simulation and never sent; the other cases have a transaction.
-- **The live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). For the clearest demo, first add Karim as a contact and wait one minute: otherwise the dialog is asked to show his address. Creating and paying need [Chrome or Edge](#browser-support), and have not been tried on this site yet. Other browsers show a recorded run, and can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
+- **The live site.** [Open the wallet](https://enzoblain.github.io/Truepane/), then [the hacked-page demo](https://enzoblain.github.io/Truepane/demo/). For the clearest demo, first add Karim as a contact and wait one minute: otherwise the dialog is asked to show his address. Creating and paying need [Chrome or Edge](#browser-support) and, on this site, only [a script](docs/testnet.md#on-the-public-site) has done it. Other browsers show a recorded run, and can [look at an example wallet](https://enzoblain.github.io/Truepane/?wallet=CCH7SCD5IJGQQH5LLYCTV4Z5HVYEWWMPE4N72UO6ZYMNY3YRSN6W277X).
 
 ## Evidence
 
@@ -92,8 +92,8 @@ More: [contract](soroban/README.md), [signed text](docs/dialog-spike.md), [web a
 ## Not done or simulated
 
 - **Nobody has used the real dialog with a fingerprint yet.** What it displays, and whether an address is readable, is not confirmed ([test guide](docs/device-test.md)).
-- **Creating and paying on the public site are not proven.** The app and demo ran from a local copy, `http://localhost:5174`, which the signed texts name.
-- **Those runs had no person:** real Chromium code wrote and signed the text, but its test mode approved each dialog, with a virtual authenticator.
+- **No person has created a wallet or paid on the public site**, only [a script](docs/testnet.md#on-the-public-site). The runs above used a local copy, `http://localhost:5174`.
+- **These runs had no person:** real Chromium code signed the text, but its test mode approved each dialog, with a virtual authenticator.
 - **Replay script, and [first series](docs/testnet.md#contract-alone):** a script writes the text and signs it with a throwaway key, without a browser.
 - **The transactions are real**, on testnet.
 - **Recovery** can be cancelled in the app, but starting and finishing one takes the [Stellar CLI](web/README.md#recovering-a-wallet).
@@ -104,7 +104,7 @@ More: [contract](soroban/README.md), [signed text](docs/dialog-spike.md), [web a
 | Browser | Create a wallet and pay | Tested here |
 |---|---|---|
 | Chrome or Edge 139 or later, with a fingerprint, face or device PIN: a Mac with a Secure Enclave (Apple silicon or T2 chip), Windows with Windows Hello, or Android with a screen lock | Expected to work, from [Chrome's documentation](https://developer.chrome.com/docs/payments/secure-payment-confirmation#supported_platforms) and [MDN](https://developer.mozilla.org/en-US/docs/Web/API/PaymentRequest/securePaymentConfirmationAvailability_static) | Not yet |
-| Helium 0.23.4.1 on macOS (Chromium 159), with [payments turned on](docs/device-test.md#browser) | Yes | Automatic approval only |
+| Helium 0.23.4.1 and Chrome for Testing on macOS (Chromium 159), with [payments turned on](docs/device-test.md#browser) | Yes | Automatic approval only |
 | Safari, Firefox, any browser on iOS, Linux or ChromeOS | No: the dialog does not exist there. No fallback, since an ordinary passkey signature names no payment | — |
 
 ## Limits

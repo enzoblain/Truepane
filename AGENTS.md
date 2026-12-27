@@ -42,7 +42,7 @@ npm --prefix scripts run lifetimes   # until when testnet keeps the cited contra
 npm --prefix web run e2e:testnet -- "<path to a Chromium browser>"
 ```
 
-The second one clicks through the web app with automatic approval, in about four minutes.
+The second one clicks through a local copy of the web app with automatic approval, in about four minutes. The address of a published copy can follow the browser's path.
 
 ## Where things are
 

@@ -6,7 +6,7 @@ What the browser's payment dialog shows and signs, and the format Truepane's con
 |---|---|
 | Field names, order and escaping | Read in the specification and in Chrome's source, linked below |
 | Test page and local verification | Built, tested with **generated** signatures and [samples from Chromium code](#samples-from-chromium-code-t1d) |
-| Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d), not yet in Google Chrome or Edge |
+| Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d, and [on the public site](testnet.md#on-the-public-site) in Chrome for Testing), not yet in Google Chrome or Edge |
 | What the real dialog shows, and a real fingerprint | **Pending**: T1b, the [roadmap](roadmap.md)'s name for a [test by a person](device-test.md) in the real dialog |
 | Payee format | **Provisional** until T1b |
 
