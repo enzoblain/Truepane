@@ -44,6 +44,8 @@ it("restores the page from the banner", async () => {
   await click("restore");
   expect($("hacked").hidden).toBe(true);
   expect($("behind-paid").textContent).toBe("5.00 USD to Karim");
+  // The button is gone with the banner.
+  expect(document.activeElement).toBe(modeInput("healthy"));
 });
 
 it("keeps the ordinary account that another tab created", async () => {

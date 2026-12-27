@@ -159,6 +159,16 @@ it("checks the addresses typed on this page", async () => {
   expect($("look-id-error").textContent).toContain("Enter a contract ID");
 });
 
+it("opens the wallet whose ID was typed", async () => {
+  await open();
+  const search = vi.spyOn(location, "search", "set").mockReturnValue();
+  // Pasted in two parts, as from a message.
+  $("look-id").value = ` ${WALLET.slice(0, 28)} ${WALLET.slice(28)}`;
+  $("look-form").querySelector("button")?.click();
+  expect(search).toHaveBeenCalledExactlyOnceWith(`?wallet=${WALLET}`);
+  search.mockRestore();
+});
+
 it("shows the address to correct when its options were closed", async () => {
   await open();
   const details = $("create-form").querySelector("details");

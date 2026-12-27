@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkSupport,
   createPasskey,
+  iconUrl,
   openDialog,
   registerCredential,
 } from "./browser";
@@ -55,6 +57,17 @@ it("reports an exception, except the one that means unsupported", async () => {
     ok: false,
     details: "unavailable-unknown-reason",
   });
+});
+
+it("gives every wallet the address of an icon that the site serves", () => {
+  vi.stubGlobal("location", { origin: "https://w.example" });
+  // A wallet keeps this address for life and its contract compares it: renaming
+  // the file would leave the wallets already created without their icon.
+  expect(iconUrl()).toBe("https://w.example/instrument.png");
+  const file = readFileSync(
+    `${import.meta.dirname}/../../public${new URL(iconUrl()).pathname}`,
+  );
+  expect(file.subarray(1, 4).toString()).toBe("PNG");
 });
 
 /** The options of a new passkey that must change each time, and its timeout. */
