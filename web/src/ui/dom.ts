@@ -1,3 +1,5 @@
+/** Finds, creates and updates the elements of a page. */
+
 export type Tone = "success" | "error" | "neutral";
 
 /** Finds an element the page cannot work without. */

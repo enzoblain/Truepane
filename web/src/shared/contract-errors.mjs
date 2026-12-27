@@ -49,6 +49,15 @@ export const contractErrorCodes = (text) =>
   );
 
 /**
+ * The wallet's own code among those of a refusal, if it gave one. It is the
+ * reason: the token then only reports a general error of its own.
+ *
+ * @param {number[]} codes from {@link contractErrorCodes}
+ */
+export const walletErrorCode = (codes) =>
+  codes.find((code) => WALLET_ERRORS[code]);
+
+/**
  * Text form of the errors found in diagnostic events, as simulations write it.
  *
  * @param {readonly import("@stellar/stellar-sdk/xdr").DiagnosticEvent[]} [events]

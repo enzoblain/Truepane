@@ -3,6 +3,7 @@
 import {
   contractErrorCodes,
   WALLET_ERRORS,
+  walletErrorCode,
 } from "../../web/src/shared/contract-errors.mjs";
 
 export {
@@ -47,14 +48,13 @@ export const walletError = (code) => `${WALLET_ERRORS[code]} (${code})`;
 
 /**
  * Finds the reason of a refusal in the text of a simulation or of diagnostic
- * events. The wallet's own code comes first: the token then reports only a
- * general `Error(Auth, InvalidAction)`.
+ * events.
  *
  * @param {string} text
  */
 export function refusalName(text) {
   const codes = contractErrorCodes(text);
-  const known = codes.find((code) => WALLET_ERRORS[code]);
+  const known = walletErrorCode(codes);
   if (known !== undefined) return walletError(known);
   if (text.includes("Error(Auth, ExistingValue)")) return REUSED;
   if (codes.length > 0) return `token error ${codes[0]}`;

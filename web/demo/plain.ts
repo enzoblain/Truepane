@@ -6,7 +6,7 @@ import {
   Keypair,
   Operation,
 } from "@stellar/stellar-sdk/base";
-import { createPasskey } from "../src/spc/browser";
+import { createPasskey, PROMPT_TIMEOUT_MS } from "../src/spc/browser";
 import { fromBase64Url, fromHex, toBytes } from "../src/spc/encoding";
 import type { Assertion } from "../src/spc/verify";
 import { balance } from "../src/wallet/chain";
@@ -24,8 +24,6 @@ import type { SavedWallet } from "../src/wallet/store";
 import { submitContractCall } from "../src/wallet/transactions";
 import { text } from "../src/wallet/values";
 import type { Demo } from "./store";
-
-const TIMEOUT_MS = 3 * 60 * 1000;
 
 type OwnWallet = SavedWallet & { wallet: string };
 
@@ -131,7 +129,7 @@ export async function openPrompt(
         { type: "public-key", id: fromBase64Url(credentialId) },
       ],
       userVerification: "required",
-      timeout: TIMEOUT_MS,
+      timeout: PROMPT_TIMEOUT_MS,
     },
   })) as PublicKeyCredential | null;
   if (!credential) throw new Error("The browser returned no passkey");

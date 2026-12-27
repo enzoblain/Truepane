@@ -1,5 +1,4 @@
 import {
-  Address,
   Asset,
   hash,
   Keypair,
@@ -7,47 +6,17 @@ import {
   StrKey,
   scValToNative,
 } from "@stellar/stellar-sdk/base";
-import {
-  InvokeContractArgs,
-  ScVal,
-  SorobanAddressCredentials,
-  SorobanAuthorizationEntry,
-  SorobanAuthorizedFunction,
-  SorobanAuthorizedInvocation,
-  SorobanCredentials,
-} from "@stellar/stellar-sdk/xdr";
 import { expect, it } from "vitest";
 import examples from "../../../contracts/dialog-examples.json";
 import { generateAssertion, generateKeys } from "../spc/test-assertion";
 import { authorizationHash, signatureValue } from "./authorization";
 import { constructorArgs } from "./setup";
+import { unsignedTransfer } from "./test-authorization";
 
 const wallet = StrKey.encodeContract(new Uint8Array(32).fill(1));
 const token = StrKey.encodeContract(new Uint8Array(32).fill(2));
 
-function entry(nonce: bigint): SorobanAuthorizationEntry {
-  return new SorobanAuthorizationEntry({
-    credentials: SorobanCredentials.sorobanCredentialsAddressV2(
-      new SorobanAddressCredentials({
-        address: Address.fromString(wallet).toScAddress(),
-        nonce,
-        signatureExpirationLedger: 0,
-        signature: ScVal.scvVoid(),
-      }),
-    ),
-    rootInvocation: new SorobanAuthorizedInvocation({
-      function:
-        SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-          new InvokeContractArgs({
-            contractAddress: Address.fromString(token).toScAddress(),
-            functionName: "transfer",
-            args: [],
-          }),
-        ),
-      subInvocations: [],
-    }),
-  });
-}
+const entry = (nonce: bigint) => unsignedTransfer(wallet, token, nonce);
 
 it("signs the nonce and the expiration", () => {
   const first = authorizationHash(entry(1n), 100);

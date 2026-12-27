@@ -10,21 +10,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fromHex } from "../spc/encoding";
 import { lookUp, readWallet } from "./chain";
 import { WALLET_CODE_HASH } from "./network";
+import { server } from "./test-rpc";
 
-const server = vi.hoisted(() => ({
-  getLatestLedger: vi.fn(),
-  getLedgerEntries: vi.fn(),
-  getTransaction: vi.fn(),
-  simulateTransaction: vi.fn(),
-}));
-vi.mock("@stellar/stellar-sdk/rpc", async (original) => ({
-  ...(await original<typeof import("@stellar/stellar-sdk/rpc")>()),
-  Server: class {
-    constructor() {
-      Object.assign(this, server);
-    }
-  },
-}));
+vi.mock("@stellar/stellar-sdk/rpc", async () =>
+  (await import("./test-rpc")).rpcModule(),
+);
 
 const contract = (byte: number) =>
   StrKey.encodeContract(new Uint8Array(32).fill(byte));

@@ -4,13 +4,14 @@
  */
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { vi } from "vitest";
-import { $, contract, showPage } from "../src/ui/test-page";
-import type { Failure } from "../src/wallet/errors";
 import {
-  forgetWallet,
-  type SavedWallet,
-  saveNewWallet,
-} from "../src/wallet/store";
+  $,
+  contract,
+  otherTabRemoves as removeWallet,
+  showPage,
+} from "../src/ui/test-page";
+import type { Failure } from "../src/wallet/errors";
+import { type SavedWallet, saveNewWallet } from "../src/wallet/store";
 import { saveDemo } from "./store";
 
 const chain = vi.hoisted(() => ({
@@ -60,18 +61,9 @@ export const modeInput = (mode: string) =>
 /** The wallet of this browser, made again before each test. */
 export let own: SavedWallet;
 
-/** What another tab does: remove this wallet, and maybe store another one. */
-export function otherTabRemoves(replaced: boolean): SavedWallet | null {
-  forgetWallet(own);
-  if (!replaced) return null;
-  const other = {
-    ...own,
-    wallet: contract(9),
-    payerSecret: Keypair.random().secret(),
-  };
-  saveNewWallet(other);
-  return other;
-}
+/** Another tab removes the wallet of this page. */
+export const otherTabRemoves = (replaced: boolean) =>
+  removeWallet(own, replaced, { wallet: contract(9) });
 
 /** The network refuses what is sent, with this error. */
 export function refuseWith(code: number, name: string): void {

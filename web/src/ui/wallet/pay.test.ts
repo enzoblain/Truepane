@@ -2,13 +2,8 @@
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LIFETIME_LEDGERS } from "../../wallet/sent";
-import {
-  forgetWallet,
-  loadWallet,
-  saveNewWallet,
-  saveWallet,
-} from "../../wallet/store";
-import { $, contract } from "../test-page";
+import { loadWallet, saveWallet } from "../../wallet/store";
+import { $, contract, otherTabRemoves } from "../test-page";
 import {
   authorization,
   chain,
@@ -82,19 +77,11 @@ it("asks to compare an address the wallet does not know yet", async () => {
   expect(hint()).toContain("outside this page");
 });
 
-/** Another tab removes this wallet, and maybe stores another one. */
-function otherTabRemoves(replaced: boolean) {
+/** Another tab removes the wallet of this page. */
+function removeElsewhere(replaced: boolean) {
   const saved = loadWallet();
   if (!saved) throw new Error("No wallet");
-  forgetWallet(saved);
-  if (!replaced) return null;
-  const other = {
-    ...saved,
-    payerSecret: Keypair.random().secret(),
-    activity: [],
-  };
-  saveNewWallet(other);
-  return other;
+  return otherTabRemoves(saved, replaced);
 }
 
 it.each([true, false])(
@@ -106,7 +93,7 @@ it.each([true, false])(
     let other: unknown = null;
     // The worst moment: the check before the dialog has passed.
     spc.openDialog.mockImplementation(async () => {
-      other = otherTabRemoves(replaced);
+      other = removeElsewhere(replaced);
       return { assertion: {} };
     });
     await click("review-confirm");
@@ -128,7 +115,7 @@ it.each([true, false])(
 it("opens no dialog once another tab replaced the wallet", async () => {
   await open();
   await reviewFiveToKarim();
-  otherTabRemoves(true);
+  removeElsewhere(true);
   await click("review-confirm");
   expect(spc.openDialog).not.toHaveBeenCalled();
   expect($("review-message").textContent).toContain("Another tab");
@@ -136,7 +123,7 @@ it("opens no dialog once another tab replaced the wallet", async () => {
 
 it("does not store what it settled over another wallet", async () => {
   await open([toKarim("unknown")]);
-  const other = otherTabRemoves(true);
+  const other = removeElsewhere(true);
   chain.lookUp.mockResolvedValue({
     status: "SUCCESS",
     latestLedger: 1,

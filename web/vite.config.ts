@@ -1,3 +1,4 @@
+/** Builds, serves and tests the three pages of the web app. */
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { htmlIncludes } from "./html-includes";

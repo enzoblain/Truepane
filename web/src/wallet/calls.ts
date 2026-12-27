@@ -1,3 +1,4 @@
+/** The calls that the owner can approve. */
 import { Operation } from "@stellar/stellar-sdk/base";
 import { address, i128, text, u64 } from "./values";
 

@@ -1,3 +1,4 @@
+/** The dialog test page: opens each case, checks it and exports the samples. */
 import {
   checkSupport,
   openDialog,

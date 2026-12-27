@@ -11,6 +11,7 @@ import {
   open,
   reload,
   STRANGER,
+  spc,
   startAgain,
   wallet,
 } from "./test-wallet";
@@ -65,4 +66,43 @@ it("still warns after a reload and a cancellation that failed", async () => {
   await reload();
   expect($("recovery-alert").hidden).toBe(false);
   expect($("activity").textContent).toContain("Refused by the contract");
+});
+
+it("cancels once when both buttons are clicked twice", async () => {
+  const sent = network(HASH);
+  await open();
+  $("cancel-recovery").click();
+  await click("cancel-recovery");
+  expect(authorization.prepareCall).toHaveBeenCalledTimes(1);
+  $("review-confirm").click();
+  await click("review-confirm");
+  expect(spc.openDialog).toHaveBeenCalledTimes(1);
+  expect(sent).toHaveLength(1);
+});
+
+it("finds a cancellation again after a reload while it was sent", async () => {
+  const sent = network(HASH, () => new Promise(() => {}));
+  await open();
+  await click("cancel-recovery");
+  await click("review-confirm");
+  await reload();
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: HASH, result: "unknown" },
+  ]);
+  // Not known to be cancelled yet, so the page keeps warning.
+  expect($("recovery-alert").hidden).toBe(false);
+
+  chain.lookUp.mockResolvedValue({
+    status: "SUCCESS",
+    latestLedger: 1,
+    oldestLedger: 1,
+  });
+  chain.readWallet.mockResolvedValue(wallet());
+  await vi.advanceTimersByTimeAsync(32_000);
+  expect(loadWallet()?.activity).toMatchObject([
+    { hash: HASH, result: "done" },
+  ]);
+  expect($("recovery-alert").hidden).toBe(true);
+  // The reload sent nothing by itself.
+  expect(sent).toHaveLength(1);
 });
