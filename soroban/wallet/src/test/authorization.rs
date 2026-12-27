@@ -39,7 +39,7 @@ fn refuses_a_replayed_authorization() {
 }
 
 #[test]
-fn refuses_a_call_hidden_under_the_displayed_one() {
+fn refuses_a_call_hidden_under_the_expected_one() {
     let fixture = Fixture::new();
     let env = &fixture.env;
     let token = TokenClient::new(env, &fixture.usd);
@@ -73,7 +73,7 @@ fn refuses_a_signature_moved_to_another_authorization() {
 }
 
 #[test]
-fn refuses_a_dialog_that_showed_something_else() {
+fn refuses_a_dialog_asked_to_show_something_else() {
     let fixture = Fixture::new();
     let stranger = Address::generate(&fixture.env);
     let shown = Dialog::contact("Karim", "5.00");
@@ -177,6 +177,19 @@ fn refuses_a_contract_creation() {
 }
 
 #[test]
+fn pays_from_the_smallest_amount_to_the_largest() {
+    let fixture = Fixture::new();
+    for (amount, text) in [
+        (1, "0.0000001"),
+        (i128::MAX, "17014118346046923173168730371588.4105727"),
+    ] {
+        let call = fixture.transfer(&fixture.karim, amount);
+        let dialog = Dialog::contact("Karim", text);
+        assert_eq!(fixture.check_dialog(call, &dialog), Ok(()));
+    }
+}
+
+#[test]
 fn refuses_zero_negative_and_multiplexed_transfers() {
     let fixture = Fixture::new();
     for (amount, text) in [(0, "0.00"), (-FIVE, "-5.00")] {
@@ -200,7 +213,7 @@ fn refuses_another_key_device_or_unverified_user() {
     let fixture = Fixture::new();
     let text = Dialog::contact("Karim", "5.00").text(&[1; 32]);
     let calls = vec![&fixture.env, fixture.transfer(&fixture.karim, FIVE)];
-    let other = SigningKey::from_slice(&[8; 32]).unwrap();
+    let other = key(8);
     for (key, rp_id, flags, error) in [
         (&other, "localhost", 0x05, None),
         (

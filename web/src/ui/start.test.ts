@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { Failure } from "../wallet/errors";
 import { newWallet } from "../wallet/setup";
 import { loadWallet, type SavedWallet, saveNewWallet } from "../wallet/store";
-import { $, contract, showPage } from "./test-page";
+import { $, contract, failure, settled, showPage } from "./test-page";
 
 /** The real page; only the browser and testnet are fake. */
 const spc = vi.hoisted(() => ({
@@ -28,8 +28,6 @@ async function open(): Promise<void> {
   showStart(loadWallet(), true);
 }
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
-
 async function submit(): Promise<void> {
   $("create").click();
   await settled();
@@ -48,8 +46,7 @@ function stopCreation(kind: Failure): void {
   testnet.createWallet.mockImplementation(async (_saved, _site, onStep) => {
     onStep("account");
     onStep("payee");
-    const { WalletError } = await import("../wallet/errors");
-    throw new WalletError(kind);
+    throw await failure(kind);
   });
 }
 

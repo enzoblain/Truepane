@@ -118,7 +118,7 @@ Then update every place that says it has not been done:
 - [README.md](../README.md): every sentence that says nobody has used the dialog or the public site. They are in **What this does not prove**, **Try it**, above the evidence table, in the first three points of **Not done or simulated**, in the **Tested here** column of **Browser support**, and in **For wallet teams**;
 - [submission.md](submission.md): the paragraph above the links, and **What is not done or simulated**;
 - [dialog-spike.md](dialog-spike.md): the table at the top and the sentence below it, "not yet observed", and **Payee format**, which stops being provisional;
-- [testnet.md](testnet.md): "none approved by a person", "None shows what the dialog displays" and "has not been tried yet";
+- [testnet.md](testnet.md): "none approved by a person", "None shows what the dialog displays" and "no person has done it yet";
 - [roadmap.md](roadmap.md): rows T1b and T3b.
 
 To remove everything:

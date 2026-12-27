@@ -119,7 +119,9 @@ describe("verifyAssertion", () => {
     expect(await failed({ signature: new Uint8Array([1, 2]) })).toEqual([
       "signature",
     ]);
-    expect(await failed({ authenticatorData: new Uint8Array(3) })).toEqual([
+    // One byte short, although the hash and the flags are all there.
+    const cut = assertion.authenticatorData.slice(0, 36);
+    expect(await failed({ authenticatorData: cut })).toEqual([
       "signature",
       "rpIdHash",
       "flags",

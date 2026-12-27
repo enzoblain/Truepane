@@ -1,6 +1,6 @@
-//! What the dialog must have shown for the call being authorized. This is the
-//! only place that decides it, from the call and the stored settings, never
-//! from what the page says.
+//! What the dialog must have been asked to show for the call being authorized.
+//! This is the only place that decides it, from the call and the stored
+//! settings, never from what the page says.
 
 use soroban_sdk::{
     auth::{Context, ContractContext},
@@ -59,7 +59,7 @@ impl Shown {
     }
 }
 
-/// Returns what the dialog must have shown for the authorized calls.
+/// Returns what the dialog must have been asked to show for these calls.
 ///
 /// # Errors
 /// Anything but one accepted call is refused: see [`Error::NotOneCall`],
@@ -168,7 +168,7 @@ fn argument<T: TryFromVal<Env, Val>>(
     T::try_from_val(env, &value).map_err(|_| Error::CallNotAllowed)
 }
 
-/// Splits an address in two, since one line cannot show it whole.
+/// Splits an address in the two parts that the dialog was asked to show.
 fn halves(address: &Address) -> ([u8; HALF], [u8; HALF]) {
     let mut strkey = [0; ADDRESS_LENGTH];
     address.to_string().copy_into_slice(&mut strkey);

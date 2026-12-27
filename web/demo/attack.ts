@@ -14,8 +14,8 @@ import {
 
 /**
  * `healthy`: the page asks for what it says. `honest-dialog`: it asks for
- * another payment, which the dialog shows. `lying-dialog`: it also asks the
- * dialog to show the payment it says.
+ * another payment, and asks the dialog to show that one. `lying-dialog`: it
+ * asks the dialog to show the payment it says.
  */
 export type Mode = "healthy" | "honest-dialog" | "lying-dialog";
 

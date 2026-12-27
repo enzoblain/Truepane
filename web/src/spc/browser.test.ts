@@ -26,6 +26,15 @@ it("accepts a browser that has the dialog", async () => {
   expect(await checkSupport()).toEqual({ ok: true });
 });
 
+it("refuses an address that is not secure, whatever the browser offers", async () => {
+  browserSaying("available");
+  vi.stubGlobal("window", { ...window, isSecureContext: false });
+  expect(await checkSupport()).toMatchObject({
+    ok: false,
+    message: expect.stringContaining("needs a secure address"),
+  });
+});
+
 it("gives details to report only for an unexpected answer", async () => {
   browserSaying("unavailable-feature-not-enabled");
   expect(await checkSupport()).not.toHaveProperty("details");
@@ -177,7 +186,7 @@ describe("the prompts", () => {
             rpId: sampleRequest.rpId,
             payeeName: "Karim",
             instrument: sampleRequest.instrument,
-            timeout: expect.any(Number),
+            timeout: 180_000,
           },
         },
       ],

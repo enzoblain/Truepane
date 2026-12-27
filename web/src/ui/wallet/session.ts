@@ -50,7 +50,7 @@ export class WalletSession {
     return (this.state?.ledgerTime ?? 0) + (Date.now() - this.readAt) / 1000;
   }
 
-  /** Seconds before a contact is shown by name, by the last ledger read. */
+  /** Seconds before a contact becomes active, by the last ledger read. */
   secondsLeft(contact: Contact): number {
     if (!this.state || contact.activeAt <= this.state.ledgerTime) return 0;
     return Math.max(1, Math.ceil(contact.activeAt - this.ledgerNow()));

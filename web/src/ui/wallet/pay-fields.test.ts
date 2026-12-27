@@ -92,6 +92,17 @@ it("shows every mistake and moves the focus to the first", () => {
   expect(document.activeElement).toBe($("pay-amount"));
 });
 
+it("accepts the whole balance, and not one unit more", () => {
+  enter("pay-amount", "5");
+  expect(fields.check()).toMatchObject({ units: usd.balance });
+  expect(error("pay-amount")).toBe("");
+  enter("pay-amount", "5.0000001");
+  expect(fields.check()).toBeNull();
+  expect(error("pay-amount")).toBe(
+    "Enter at most 5.00 USD, what the wallet holds.",
+  );
+});
+
 it("asks for the token first, with the other mistakes still shown", () => {
   $<HTMLSelectElement>("pay-token").selectedIndex = -1;
   enter("pay-to", "other");

@@ -5,11 +5,11 @@ import {
   Keypair,
   Operation,
   SorobanDataBuilder,
-  StrKey,
   type Transaction,
 } from "@stellar/stellar-sdk/base";
 import { expect, it, vi } from "vitest";
 import type { PreparedCall } from "../src/wallet/authorization";
+import { contract } from "../src/wallet/test-address";
 import { server } from "../src/wallet/test-rpc";
 import { sendWithoutSimulation } from "./force";
 
@@ -19,7 +19,7 @@ vi.mock("@stellar/stellar-sdk/rpc", async () =>
 const operation = vi.hoisted(() => ({ signedOperation: vi.fn() }));
 vi.mock("../src/wallet/authorization", () => operation);
 
-const wallet = StrKey.encodeContract(new Uint8Array(32).fill(1));
+const wallet = contract(1);
 
 it.each([
   ["missing from", []],

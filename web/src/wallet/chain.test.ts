@@ -3,21 +3,19 @@ import {
   Keypair,
   nativeToScVal,
   type Operation,
-  StrKey,
   type Transaction,
 } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fromHex } from "../spc/encoding";
 import { lookUp, readWallet } from "./chain";
 import { WALLET_CODE_HASH } from "./network";
+import { contract } from "./test-address";
 import { server } from "./test-rpc";
 
 vi.mock("@stellar/stellar-sdk/rpc", async () =>
   (await import("./test-rpc")).rpcModule(),
 );
 
-const contract = (byte: number) =>
-  StrKey.encodeContract(new Uint8Array(32).fill(byte));
 const ID = contract(1);
 const TOKEN = contract(2);
 const KARIM = Keypair.random().publicKey();

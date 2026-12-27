@@ -81,6 +81,19 @@ it("counts down to the time when a new contact is active", async () => {
   expect(states()).toEqual(["Active"]);
 });
 
+it("calls a contact active from the ledger that says so, not before", async () => {
+  chain.readWallet.mockResolvedValue(
+    wallet([], undefined, {
+      contacts: [
+        { name: "Nora", address: NORA, activeAt: 1_001 },
+        { name: "Lea", address: LEA, activeAt: 1_000 },
+      ],
+    }),
+  );
+  await open();
+  expect(states()).toEqual(["Pending: active in 1 s", "Active"]);
+});
+
 it("shows what to correct before anything is prepared", async () => {
   await open();
   type("Karim", LEA);

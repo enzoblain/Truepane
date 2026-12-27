@@ -1,8 +1,12 @@
-//! A smart account that pays only what the browser displayed.
+//! A smart account that pays only what the browser's dialog was asked to show.
 //!
-//! The browser's Secure Payment Confirmation dialog signs the text it shows.
-//! `__check_auth` rebuilds that text from the call being authorized and refuses
-//! any difference. Everything it does not recognise is refused.
+//! The browser's Secure Payment Confirmation dialog signs the text it was asked
+//! to show. `__check_auth` rebuilds that text from the call being authorized and
+//! refuses any difference. Everything it does not recognise is refused.
+//!
+//! In the comments of `add_contact` and `__check_auth`, what the dialog "showed"
+//! or holds means what it was asked to show. They are part of the compiled
+//! contract, so correcting them would change its hash.
 
 #![no_std]
 
@@ -257,7 +261,7 @@ fn read_site(site: &Site) -> Result<SiteText, Error> {
 }
 
 /// Checks the tokens and reads their decimals. Two of them may not share a
-/// currency: the dialog shows nothing else to tell them apart.
+/// currency: the dialog is asked to show nothing else to tell them apart.
 fn read_tokens(env: &Env, allowed: &Vec<AllowedToken>) -> Result<Vec<Token>, Error> {
     let mut tokens: Vec<Token> = Vec::new(env);
     for AllowedToken { address, currency } in allowed {

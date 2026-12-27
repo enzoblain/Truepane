@@ -7,11 +7,12 @@ import { vi } from "vitest";
 import {
   $,
   contract,
+  failure,
   otherTabRemoves as removeWallet,
+  settled,
   showPage,
 } from "../src/ui/test-page";
 import { dialogLines } from "../src/wallet/display";
-import type { Failure } from "../src/wallet/errors";
 import { type SavedWallet, saveNewWallet } from "../src/wallet/store";
 import { saveDemo } from "./store";
 
@@ -39,7 +40,7 @@ vi.mock("../src/wallet/authorization", () => authorization);
 vi.mock("./force", () => force);
 vi.mock("./plain", () => plain);
 
-export { authorization, chain, force, plain, spc };
+export { authorization, chain, failure, force, plain, spc };
 
 export const WALLET = contract(1);
 export const PLAIN = contract(4);
@@ -50,14 +51,6 @@ const LEDGER_TIME = 100;
 export const HASH = "cd".repeat(32);
 export const credential = { id: "id", publicKeySpki: "", registeredAt: "" };
 
-/** The page's own class: each test loads the modules again. */
-export async function failure(kind: Failure) {
-  const { WalletError } = await import("../src/wallet/errors");
-  return new WalletError(kind);
-}
-
-/** Lets everything that is not waiting for a test end. */
-export const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
 export const modeInput = (mode: string) =>
   document.querySelector(`input[value="${mode}"]`) as HTMLInputElement;
 

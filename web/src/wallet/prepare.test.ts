@@ -1,17 +1,23 @@
 import {
   Account,
   Keypair,
-  StrKey,
   TransactionBuilder,
 } from "@stellar/stellar-sdk/base";
 import type { SorobanAuthorizationEntry } from "@stellar/stellar-sdk/xdr";
 import { beforeEach, expect, it, vi } from "vitest";
 import { toBase64Url } from "../spc/encoding";
 import { generateAssertion, generateKeys } from "../spc/test-assertion";
-import { authorizationHash, prepareCall, submitCall } from "./authorization";
+import {
+  authorizationHash,
+  isFresh,
+  type PreparedCall,
+  prepareCall,
+  submitCall,
+} from "./authorization";
 import { type OwnerCall, toOperation } from "./calls";
 import type { WalletState } from "./chain";
 import { NETWORK_PASSPHRASE } from "./network";
+import { contract } from "./test-address";
 import { unsignedTransfer } from "./test-authorization";
 
 const chain = vi.hoisted(() => ({
@@ -22,8 +28,6 @@ const chain = vi.hoisted(() => ({
 vi.mock("./ledger", () => chain);
 vi.mock("./transactions", () => chain);
 
-const contract = (byte: number) =>
-  StrKey.encodeContract(new Uint8Array(32).fill(byte));
 const KARIM = Keypair.random().publicKey();
 const usd = { address: contract(2), currency: "USD", decimals: 7 };
 const wallet: WalletState = {
@@ -113,4 +117,13 @@ it("sends the signed entry, and passes on the hook that records it", async () =>
     signatureExpirationLedger: 1_060,
   });
   expect(auth[0].credentials.value.signature.type).toBe("scvMap");
+});
+
+it("prepares a call again once it is a minute old", () => {
+  const preparedAt = 1_000;
+  vi.spyOn(Date, "now").mockReturnValue(preparedAt + 59_999);
+  expect(isFresh({ preparedAt } as PreparedCall)).toBe(true);
+  vi.spyOn(Date, "now").mockReturnValue(preparedAt + 60_000);
+  expect(isFresh({ preparedAt } as PreparedCall)).toBe(false);
+  vi.restoreAllMocks();
 });

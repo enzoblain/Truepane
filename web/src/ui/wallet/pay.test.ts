@@ -179,6 +179,7 @@ it("refuses a payment whose result is still unknown", async () => {
   await reviewFiveToKarim();
   expect(review().open).toBe(false);
   expect($("pay-message").textContent).toContain("may still arrive");
+  expect($("pay-message").textContent).toContain("about 6 minutes after");
 });
 
 it("warns once about a payment too old to look up", async () => {
@@ -415,6 +416,17 @@ it("waits for a contact about to be shown by name", async () => {
   await open();
   await reviewFiveToKarim();
   expect($("pay-to-error").textContent).toContain("Karim is a new contact");
+  expect(authorization.prepareCall).not.toHaveBeenCalled();
+});
+
+it("refuses in the review a contact that another tab just added", async () => {
+  await open();
+  const soon = { name: "Karim", address: KARIM, activeAt: 1_030 };
+  chain.readWallet.mockResolvedValue(
+    wallet([], undefined, { contacts: [soon] }),
+  );
+  await reviewFiveToKarim();
+  expect($("pay-message").textContent).toContain("Karim is a new contact");
   expect(authorization.prepareCall).not.toHaveBeenCalled();
 });
 

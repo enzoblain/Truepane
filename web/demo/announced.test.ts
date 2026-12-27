@@ -157,6 +157,30 @@ it.each(["healthy", "lying-dialog"])(
   },
 );
 
+it("says to wait for a stranger who is a contact not active yet", async () => {
+  await contactsAre({ name: "Zed", address: STRANGER, activeAt: PENDING });
+  await open();
+  await choose("honest-dialog");
+  expect($("contact-wait").hidden).toBe(false);
+  expect($("contact-wait").textContent).toContain("Zed is a new contact");
+  expect(section()).toBe("Nothing: no dialog opens until Zed is active");
+  await click("truepane-pay");
+  expect(authorization.prepareCall).not.toHaveBeenCalled();
+  expect(message()).toContain("Zed is a new contact");
+  // The lie names Karim, so it does not wait for the stranger.
+  await choose("lying-dialog");
+  expect($("contact-wait").hidden).toBe(true);
+  expect(section()).toContain(KARIM.slice(0, 28));
+});
+
+it("does not wait for Karim when the dialog names the stranger", async () => {
+  await contactsAre({ name: "Karim", address: KARIM, activeAt: PENDING });
+  await open();
+  await choose("honest-dialog");
+  expect($("contact-wait").hidden).toBe(true);
+  expect(section()).toContain(STRANGER.slice(0, 28));
+});
+
 it("says to wait once a click finds a contact added elsewhere", async () => {
   await contactsAre();
   await open();

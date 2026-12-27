@@ -1,4 +1,7 @@
 //! Events, so that the owner can be warned of a change they did not make.
+//!
+//! "Shown" below means what the dialog is asked to show. These comments are
+//! part of the compiled contract, so correcting them would change its hash.
 
 use soroban_sdk::{contractevent, Address, String};
 

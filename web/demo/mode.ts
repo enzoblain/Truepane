@@ -20,22 +20,23 @@ function askedLines(session: DemoSession): string[] {
 
 /** Shows what the dialog is asked to show, and how to get Karim's name there. */
 export function renderShown(session: DemoSession): void {
-  const { mode, own, state, prepared } = session;
-  const karim = state.contacts.find(({ address }) => address === own.karim);
+  const { mode, own, demo, state, prepared } = session;
+  const honest = mode === "honest-dialog";
+  // The payee that the dialog is asked to name, whoever is really paid.
+  const payee = honest ? demo.stranger : own.karim;
+  const contact = state.contacts.find(({ address }) => address === payee);
   // A payment prepared before does not wait for the contact.
   const waits =
-    !prepared && karim && isTooNew(karim.activeAt - state.ledgerTime);
-  const honest = mode === "honest-dialog";
-  const lines =
-    waits && !honest
-      ? [`Nothing: no dialog opens until ${karim.name} is active`]
-      : askedLines(session);
+    !prepared && contact && isTooNew(contact.activeAt - state.ledgerTime);
+  const lines = waits
+    ? [`Nothing: no dialog opens until ${contact.name} is active`]
+    : askedLines(session);
   find("#behind-shown").replaceChildren(
     ...lines.map((line) => create("div", {}, line)),
   );
-  find("#contact-wait").hidden = honest || !waits;
+  find("#contact-wait").hidden = !waits;
   find("#contact-wait").textContent = waits
-    ? `${karim.name} is a new contact, not active yet. Until then, the payment is refused before any dialog opens. Wait one minute, then pay.`
+    ? `${contact.name} is a new contact, not active yet. Until then, the payment is refused before any dialog opens. Wait one minute, then pay.`
     : "";
   find("#contact-tip").hidden =
     honest || Boolean(waits) || nameIn(session.asked()) !== null;

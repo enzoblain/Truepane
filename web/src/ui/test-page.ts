@@ -1,9 +1,12 @@
 /** Loads the real pages in component tests. */
 import { readFileSync } from "node:fs";
-import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
+import { Keypair } from "@stellar/stellar-sdk/base";
 import { vi } from "vitest";
 import { withIncludes } from "../../html-includes";
+import type { Failure } from "../wallet/errors";
 import { forgetWallet, type SavedWallet, saveNewWallet } from "../wallet/store";
+
+export { contract } from "../wallet/test-address";
 
 /**
  * Shows a page as a new tab would, before any script runs. The caller then
@@ -26,9 +29,14 @@ export function showPage(path: string): void {
 export const $ = <T extends HTMLElement = HTMLInputElement>(id: string) =>
   document.getElementById(id) as T;
 
-/** A valid contract address made of one repeated byte. */
-export const contract = (byte: number) =>
-  StrKey.encodeContract(new Uint8Array(32).fill(byte));
+/** Lets everything that is not waiting for a test end. */
+export const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+/** The page's own error: each opening loads the modules again. */
+export async function failure(kind: Failure) {
+  const { WalletError } = await import("../wallet/errors");
+  return new WalletError(kind);
+}
 
 /**
  * What another tab does: remove this wallet, and maybe store another one.

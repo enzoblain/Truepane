@@ -1,12 +1,13 @@
 /** The lifetimes command, with every answer of testnet replaced. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, mock, test } from "node:test";
+import { mock, test } from "node:test";
 import {
   nativeToScVal,
   SorobanDataBuilder,
   StrKey,
 } from "@stellar/stellar-sdk/base";
+import { captureOutput, output } from "../fakes/console.mjs";
 import { fakeTestnet } from "../fakes/testnet.mjs";
 import { codeKey, instanceKey } from "../src/contracts.mjs";
 import { citedContracts, lifetimes } from "../src/lifetimes.mjs";
@@ -65,30 +66,12 @@ function fakeEntries(until = () => LIVE) {
   }));
 }
 
-let printed;
-let errors;
-beforeEach(() => {
-  printed = "";
-  errors = "";
-  mock.method(console, "log", (text) => {
-    printed += `${text}\n`;
-  });
-  mock.method(console, "error", (text) => {
-    errors += `${text}\n`;
-  });
-});
-const { argv } = process;
-// The code is the script's, not the one of this test file.
-afterEach(() => {
-  process.argv = argv;
-  process.exitCode = undefined;
-  mock.restoreAll();
-});
+captureOutput();
 
 test("exits with 0 when everything cited is live", async () => {
   fakeEntries();
   await lifetimes([]);
-  assert.equal(errors, "");
+  assert.equal(output.errors, "");
   assert.equal(process.exitCode, undefined);
   for (const label of [
     `Wallet code ${WALLET_CODE_HASH}`,
@@ -96,7 +79,10 @@ test("exits with 0 when everything cited is live", async () => {
     `Token ${XLM.address}`,
     `XLM balance of ${cited}`,
   ]) {
-    assert.ok(printed.includes(`  ${label}: ledger ${LIVE}, about `), label);
+    assert.ok(
+      output.printed.includes(`  ${label}: ledger ${LIVE}, about `),
+      label,
+    );
   }
 });
 
@@ -105,7 +91,9 @@ test("exits with 1 when an entry is missing", async () => {
   fakeEntries((key) => (key === lost ? null : LIVE));
   await lifetimes([]);
   assert.equal(process.exitCode, 1);
-  assert.ok(printed.includes(`  Contract ${cited}: MISSING or expired\n`));
+  assert.ok(
+    output.printed.includes(`  Contract ${cited}: MISSING or expired\n`),
+  );
 });
 
 test("exits with 1 when an entry has expired, not in its last ledger", async () => {
@@ -113,20 +101,22 @@ test("exits with 1 when an entry has expired, not in its last ledger", async () 
   fakeEntries((key) => (key === CODE ? LEDGER : LIVE));
   await lifetimes([]);
   assert.equal(process.exitCode, undefined);
-  assert.ok(printed.includes(`${label}ledger ${LEDGER}, about `));
+  assert.ok(output.printed.includes(`${label}ledger ${LEDGER}, about `));
 
-  printed = "";
+  output.printed = "";
   fakeEntries((key) => (key === CODE ? LEDGER - 1 : LIVE));
   await lifetimes([]);
   assert.equal(process.exitCode, 1);
-  assert.ok(printed.includes(`${label}MISSING or expired\n`));
+  assert.ok(output.printed.includes(`${label}MISSING or expired\n`));
 });
 
 test("also reads the contracts given as arguments", async () => {
   const other = StrKey.encodeContract(new Uint8Array(32).fill(9));
   fakeEntries();
   await lifetimes([other]);
-  assert.ok(printed.includes(`  Contract ${other}: ledger ${LIVE}, about `));
+  assert.ok(
+    output.printed.includes(`  Contract ${other}: ledger ${LIVE}, about `),
+  );
 });
 
 test("extends only what is live, to just under the maximum", async () => {
@@ -142,7 +132,7 @@ test("extends only what is live, to just under the maximum", async () => {
     createdAt: 60,
   }));
   await lifetimes(["--extend"]);
-  assert.equal(errors, "");
+  assert.equal(output.errors, "");
   // Nobody can extend what has expired.
   assert.equal(process.exitCode, 1);
   assert.equal(sent.operations[0].type, "extendFootprintTtl");
@@ -152,7 +142,7 @@ test("extends only what is live, to just under the maximum", async () => {
   assert.ok(extended.includes(id(instanceKey(cited))));
   assert.ok(!extended.includes(CODE));
   // Listed before, then again with the new lifetimes.
-  assert.match(printed, /^Ledger .+\nExtended in https:\S+\n\nLedger /s);
+  assert.match(output.printed, /^Ledger .+\nExtended in https:\S+\n\nLedger /s);
 });
 
 test("exits with 2 when testnet does not answer", async () => {
@@ -162,7 +152,10 @@ test("exits with 2 when testnet does not answer", async () => {
   });
   await lifetimes([]);
   assert.equal(process.exitCode, 2);
-  assert.match(errors, /Stopped: The testnet RPC .+ did not answer after 4/);
+  assert.match(
+    output.errors,
+    /Stopped: The testnet RPC .+ did not answer after 4/,
+  );
 });
 
 test("the command itself passes its arguments on", async () => {
@@ -170,7 +163,7 @@ test("the command itself passes its arguments on", async () => {
   process.argv = ["node", "lifetimes.mjs", "--unknown"];
   await import("../lifetimes.mjs");
   assert.equal(process.exitCode, 1);
-  assert.match(errors, /Stopped: TypeError.+Unknown option '--unknown'/);
+  assert.match(output.errors, /Stopped: TypeError.+Unknown option '--unknown'/);
 });
 
 test("exits with 1 on a bug", async () => {
@@ -180,5 +173,5 @@ test("exits with 1 on a bug", async () => {
   }));
   await lifetimes([]);
   assert.equal(process.exitCode, 1);
-  assert.match(errors, /Stopped: TypeError/);
+  assert.match(output.errors, /Stopped: TypeError/);
 });

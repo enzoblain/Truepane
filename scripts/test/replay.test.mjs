@@ -4,36 +4,21 @@ import { writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, mock, test } from "node:test";
+import { mock, test } from "node:test";
+import { captureOutput, output } from "../fakes/console.mjs";
 import { fakeTestnet, WALLET } from "../fakes/testnet.mjs";
+import { address } from "../src/calls.mjs";
 import { createContract } from "../src/contracts.mjs";
 import { generateOwner } from "../src/dialog.mjs";
 import { NetworkError, Refusal } from "../src/errors.mjs";
-import { WALLET_CODE_HASH } from "../src/network.mjs";
+import { SITE, WALLET_CODE_HASH, XLM } from "../src/network.mjs";
 import { fundedAccount } from "../src/payer.mjs";
 import { replay } from "../src/replay.mjs";
 import { server } from "../src/rpc.mjs";
-import { createWallet, findCode } from "../src/wallet.mjs";
+import { read } from "../src/transactions.mjs";
+import { createWallet, findCode, spentBy } from "../src/wallet.mjs";
 
-let printed;
-let errors;
-beforeEach(() => {
-  printed = "";
-  errors = "";
-  mock.method(console, "log", (text) => {
-    printed += `${text}\n`;
-  });
-  mock.method(console, "error", (text) => {
-    errors += `${text}\n`;
-  });
-});
-const { argv } = process;
-// The code is the script's, not the one of this test file.
-afterEach(() => {
-  process.argv = argv;
-  process.exitCode = undefined;
-  mock.restoreAll();
-});
+captureOutput();
 
 /** Fails if one of these texts is missing, or before the one it follows. */
 function assertInOrder(text, parts) {
@@ -49,14 +34,17 @@ test("prepares a wallet, tries every case, then counts the money", async () => {
   const { sent } = fakeTestnet();
   mock.method(globalThis, "fetch", async () => {
     // Said before the wait, not after it.
-    assert.match(printed, /Asking Friendbot/);
+    assert.match(output.printed, /Asking Friendbot/);
     return new Response("{}");
   });
   await replay([]);
-  assert.equal(errors, "");
+  assert.equal(output.errors, "");
   assert.equal(process.exitCode, undefined);
 
-  assert.deepEqual(sent.slice(0, 2), ["open 15 accounts", "CreateContractV2"]);
+  assert.deepEqual(sent.slice(0, 2), [
+    "open 15 accounts of 300.0000000 XLM",
+    "CreateContractV2",
+  ]);
   assert.deepEqual(sent.slice(2, 4).sort(), ["add_contact", "transfer"]);
   // Two honest payments, six lies and a replay; two lies are never sent.
   assert.deepEqual(sent.slice(4).sort(), [
@@ -66,7 +54,7 @@ test("prepares a wallet, tries every case, then counts the money", async () => {
     "refused approve",
     ...Array(5).fill("refused transfer"),
   ]);
-  assertInOrder(printed, [
+  assertInOrder(output.printed, [
     "Signatures are GENERATED",
     "Asking Friendbot",
     `Creating a wallet from code ${WALLET_CODE_HASH}`,
@@ -80,15 +68,15 @@ test("prepares a wallet, tries every case, then counts the money", async () => {
     "11 of 11 cases behaved as expected",
     "Signatures are GENERATED",
   ]);
-  assert.doesNotMatch(printed, /FAIL/);
+  assert.doesNotMatch(output.printed, /FAIL/);
 });
 
 test("exits with 1 when the wallet accepts a lie", async () => {
   const { sent } = fakeTestnet({ accepts: ({ name }) => name === "approve" });
   await replay([]);
   assert.equal(process.exitCode, 1);
-  assert.match(printed, /FAIL {2}Lie: approve\n/);
-  assert.match(printed, /\n10 of 11 cases behaved as expected/);
+  assert.match(output.printed, /FAIL {2}Lie: approve\n/);
+  assert.match(output.printed, /\n10 of 11 cases behaved as expected/);
   // What the simulation accepts is never sent.
   assert.ok(!sent.includes("approve"));
 });
@@ -102,8 +90,11 @@ test("exits with 2 when testnet stops during the cases", async () => {
   });
   await replay([]);
   assert.equal(process.exitCode, 2);
-  assert.match(errors, /Not finished: Lie: wrong payee\. .+ did not answer/);
-  assert.doesNotMatch(printed, /The wallet lost/);
+  assert.match(
+    output.errors,
+    /Not finished: Lie: wrong payee\. .+ did not answer/,
+  );
+  assert.doesNotMatch(output.printed, /The wallet lost/);
 });
 
 test("exits with 2 when only the final balance is missing", async () => {
@@ -118,18 +109,18 @@ test("exits with 2 when only the final balance is missing", async () => {
   });
   await replay([]);
   assert.equal(process.exitCode, 2);
-  assert.match(errors, /Not finished: Final balance\./);
+  assert.match(output.errors, /Not finished: Final balance\./);
 });
 
 test("exits with 1, not 2, when a case failed before testnet stopped", async () => {
   fakeTestnet({ accepts: ({ name }) => name === "approve" });
   const force = server.sendTransaction;
   mock.method(server, "sendTransaction", async (transaction) => {
-    if (printed.includes("FAIL")) throw new Error("down");
+    if (output.printed.includes("FAIL")) throw new Error("down");
     return force.call(server, transaction);
   });
   await replay([]);
-  assert.match(errors, /Not finished/);
+  assert.match(output.errors, /Not finished/);
   assert.equal(process.exitCode, 1);
 });
 
@@ -138,7 +129,10 @@ test("exits with 1 on a bug", async () => {
   mock.method(server, "getAccount", async () => undefined);
   await replay([]);
   assert.equal(process.exitCode, 1);
-  assert.match(errors, /Stopped: Error: must specify source account.+\n +at /);
+  assert.match(
+    output.errors,
+    /Stopped: Error: must specify source account.+\n +at /,
+  );
 });
 
 test("exits with 2 when Friendbot does not answer", async () => {
@@ -148,7 +142,10 @@ test("exits with 2 when Friendbot does not answer", async () => {
   });
   await replay([]);
   assert.equal(process.exitCode, 2);
-  assert.match(errors, /Stopped: Friendbot .+ did not answer after 4 attempts/);
+  assert.match(
+    output.errors,
+    /Stopped: Friendbot .+ did not answer after 4 attempts/,
+  );
 });
 
 test("the command itself passes its arguments on", async () => {
@@ -156,7 +153,7 @@ test("the command itself passes its arguments on", async () => {
   process.argv = ["node", "replay.mjs", "--unknown"];
   await import("../replay.mjs");
   assert.equal(process.exitCode, 1);
-  assert.match(errors, /Stopped: TypeError.+Unknown option '--unknown'/);
+  assert.match(output.errors, /Stopped: TypeError.+Unknown option '--unknown'/);
 });
 
 test("uses the published code, or says how to install it", async () => {
@@ -189,9 +186,9 @@ test("installs the code of a file once, from the folder npm started in", async (
     assert.deepEqual(sent, ["UploadContractWasm"]);
 
     await replay(["--wasm", "code.wasm"]);
-    assert.equal(errors, "");
+    assert.equal(output.errors, "");
     assert.match(
-      printed,
+      output.printed,
       new RegExp(`Creating a wallet from code ${expected}`),
     );
   } finally {
@@ -202,16 +199,45 @@ test("installs the code of a file once, from the folder npm started in", async (
 });
 
 test("creates a contract at the address the simulation gives", async () => {
-  const { sent } = fakeTestnet();
+  const testnet = fakeTestnet();
   const payer = await fundedAccount();
-  const { contract, created } = await createContract(
-    payer,
-    WALLET_CODE_HASH,
-    [],
-  );
+  const create = () => createContract(payer, WALLET_CODE_HASH, []);
+  const { contract, created } = await create();
   assert.equal(contract, WALLET);
   assert.match(created.hash, /^[0-9a-f]{64}$/);
-  assert.deepEqual(sent, ["CreateContractV2"]);
+  assert.deepEqual(testnet.sent, ["CreateContractV2"]);
+  // Another salt each time, so another address.
+  await create();
+  assert.equal(new Set(testnet.created.map(({ salt }) => salt)).size, 2);
+});
+
+test("creates a wallet with the settings that the cases rely on", async () => {
+  const { created } = fakeTestnet();
+  const funder = await fundedAccount();
+  const contactPayer = await fundedAccount();
+  const owner = generateOwner();
+  await createWallet({
+    funder,
+    contactPayer,
+    owner,
+    codeHash: WALLET_CODE_HASH,
+    karim: contactPayer.address,
+  });
+  assert.equal(owner.point.length, 65);
+  assert.equal(owner.point[0], 4);
+  const { origin, rpId, icon } = SITE;
+  assert.deepEqual(created[0].settings, [
+    new Uint8Array(owner.point),
+    { origin, rp_id: rpId, icon },
+    [{ address: XLM.address, currency: XLM.currency }],
+    funder.address,
+    60n,
+    60n,
+  ]);
+  // Spent since then: nothing. It holds 1,000 XLM.
+  assert.equal(await spentBy(WALLET), 0n);
+  const balance = await read(XLM.address, "balance", [address(WALLET)]);
+  assert.equal(balance, 10_000_000_000n);
 });
 
 test("creates no wallet when the network refuses it", async () => {

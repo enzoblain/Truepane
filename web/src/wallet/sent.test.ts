@@ -3,6 +3,7 @@ import type { Lookup } from "./chain";
 import {
   LIFETIME_LEDGERS,
   paymentKey,
+  refuseTwin,
   resultOf,
   sameUnknown,
   settle,
@@ -62,6 +63,19 @@ it("recognizes the same payment only while its result is unknown", () => {
   expect(sameUnknown(activity, pay(50_000_001n))).toBeUndefined();
   expect(sameUnknown(activity, undefined)).toBeUndefined();
   expect(sameUnknown([sent("a", "expired")], pay(50_000_000n))).toBeUndefined();
+});
+
+it("refuses a payment that another tab made since the review started", () => {
+  const arrived = [sent("a", "done")];
+  const at = Date.parse(sent("a").at);
+  const key = sent("a").payment;
+  for (const since of [at - 1, at]) {
+    expect(() => refuseTwin(arrived, key, since)).toThrow();
+  }
+  // Made before the review: asked for again on purpose.
+  expect(() => refuseTwin(arrived, key, at + 1)).not.toThrow();
+  // It may still arrive, whenever it was made.
+  expect(() => refuseTwin([sent("a")], key, at + 1)).toThrow();
 });
 
 it("updates a transaction in place and never drops an unknown one", () => {

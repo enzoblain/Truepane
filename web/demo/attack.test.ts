@@ -1,12 +1,13 @@
-import { Keypair, StrKey } from "@stellar/stellar-sdk/base";
+import { Keypair } from "@stellar/stellar-sdk/base";
 import { expect, it } from "vitest";
 import type { PreparedCall } from "../src/wallet/authorization";
+import { contract } from "../src/wallet/test-address";
 import { lie, planPayment, shownLines } from "./attack";
 
 const KARIM = Keypair.random().publicKey();
 const STRANGER = Keypair.random().publicKey();
 const usd = {
-  address: StrKey.encodeContract(new Uint8Array(32).fill(2)),
+  address: contract(2),
   currency: "USD",
   decimals: 7,
 };

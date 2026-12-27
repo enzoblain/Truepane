@@ -1,5 +1,5 @@
-//! Compares the signed text with what the dialog must have shown. The rule and
-//! its sources are in docs/dialog-spike.md.
+//! Compares the signed text with what the dialog must have been asked to show.
+//! The rule and its sources are in docs/dialog-spike.md.
 
 use crate::{display::Shown, errors::Error, text::Text};
 
@@ -24,7 +24,7 @@ const COMPARED: [&[u8]; 6] = [
 ];
 
 /// Requires `text` to be the `clientDataJSON` of a payment dialog opened by
-/// `site`, for `challenge`, and showing `shown`.
+/// `site`, for `challenge`, and asked to show `shown`.
 ///
 /// # Errors
 /// The first difference found, from [`Error::WrongType`] to
@@ -113,7 +113,7 @@ impl Reader<'_> {
         self.expect(b"\"", error)
     }
 
-    /// Closes `payment`. Everything in it is meant to be displayed, so only the
+    /// Closes `payment`. The dialog may show everything in it, so only the
     /// known browser-bound key may follow the instrument.
     fn end_of_payment(&mut self) -> Option<()> {
         if self.skip(b",\"browserBoundPublicKey\":\"") {
@@ -129,8 +129,8 @@ impl Reader<'_> {
         self.skip(b"}").then_some(())
     }
 
-    /// Reads what follows `payment`. None of it is displayed and Chromium adds
-    /// a member there on purpose, so any new name is accepted.
+    /// Reads what follows `payment`. The page asks for none of it, and Chromium
+    /// adds a member there on purpose, so any new name is accepted.
     fn added_members(&mut self) -> Option<()> {
         while self.skip(b",") {
             self.skip(b"\"").then_some(())?;

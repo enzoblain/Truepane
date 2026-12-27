@@ -1,6 +1,7 @@
 /** The verdict of a case: an accepted lie can never look like a refusal. */
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, mock, test } from "node:test";
+import { beforeEach, mock, test } from "node:test";
+import { captureOutput, output } from "../fakes/console.mjs";
 import { refuse } from "../src/approval.mjs";
 import { toOperation } from "../src/calls.mjs";
 import { ACCEPTED, REPLAY } from "../src/cases.mjs";
@@ -64,18 +65,9 @@ const run = (item, ...payers) =>
     contactActive: Promise.resolve(),
   });
 
-let printed;
+captureOutput();
 beforeEach(() => {
-  printed = "";
-  mock.method(console, "log", (text) => {
-    printed += `${text}\n`;
-  });
   mock.method(server, "getHealth", async () => ({ latestLedger: 1 }));
-});
-// The code is the script's, not the one of this test file.
-afterEach(() => {
-  process.exitCode = undefined;
-  mock.restoreAll();
 });
 
 /** @type {any} the footprint is only passed on */
@@ -139,7 +131,7 @@ test("a lie passes only when it is refused", async () => {
   simulations(unsigned, accepted);
   assert.deepEqual(await run(lie, fakePayer()), { passed: 0, stopped: [] });
   assert.equal(process.exitCode, 1);
-  assert.match(printed, /FAIL {2}Lie\n/);
+  assert.match(output.printed, /FAIL {2}Lie\n/);
 });
 
 test("sends an honest payment, then tries its approval again", async () => {
@@ -150,16 +142,20 @@ test("sends an honest payment, then tries its approval again", async () => {
   assert.deepEqual(await run(item, first, second), { passed: 2, stopped: [] });
   assert.equal(first.submit.mock.callCount(), 1);
   assert.equal(second.force.mock.callCount(), 1);
+  // Until 60 ledgers after the latest one, which is 1 here.
+  const [{ body }] = first.submit.mock.calls[0].arguments;
+  const { value } = body.value.auth[0].credentials;
+  assert.equal(value.signatureExpirationLedger, 61);
   // The very same approval, not a new one.
   assert.equal(
     second.force.mock.calls[0].arguments[0],
     first.submit.mock.calls[0].arguments[0],
   );
   assert.match(
-    printed,
+    output.printed,
     /PASS {2}Honest\n(.+\n){3} +Observed +accepted, on chain/,
   );
-  assert.ok(printed.includes(`PASS  ${REPLAY.title}\n`));
+  assert.ok(output.printed.includes(`PASS  ${REPLAY.title}\n`));
 });
 
 test("a refused honest payment fails, and is not tried again", async () => {
@@ -171,7 +167,7 @@ test("a refused honest payment fails, and is not tried again", async () => {
   const item = { ...honest, replayed: true };
   assert.deepEqual(await run(item, payer), { passed: 0, stopped: [] });
   assert.equal(process.exitCode, 1);
-  assert.ok(!printed.includes(REPLAY.title));
+  assert.ok(!output.printed.includes(REPLAY.title));
 });
 
 test("a case that cannot finish does not stop the others", async () => {
@@ -182,7 +178,10 @@ test("a case that cannot finish does not stop the others", async () => {
   const nowhere = {};
   const { passed, stopped } = await runCases([broken, lie], nowhere);
   assert.equal(passed, 1);
-  assert.match(printed, /Signed text {2}none, refused before any signature/);
+  assert.match(
+    output.printed,
+    /Signed text {2}none, refused before any signature/,
+  );
   assert.deepEqual(
     stopped.map(({ title }) => title),
     ["Broken"],

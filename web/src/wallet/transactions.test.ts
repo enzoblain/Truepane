@@ -53,6 +53,34 @@ it("returns the hash of a transaction that succeeded", async () => {
   await expect(run).resolves.toMatch(/^[0-9a-f]{64}$/);
 });
 
+it("signs a transaction that the network may include for a minute", async () => {
+  server.sendTransaction.mockResolvedValue({ status: "PENDING" });
+  server.pollTransaction.mockResolvedValue({ status: "SUCCESS" });
+  const now = Math.floor(Date.now() / 1000);
+  expect(await failureOf(submit())).toBeNull();
+  const [sent] = server.sendTransaction.mock.calls[0] ?? [];
+  expect(Number(sent.timeBounds.maxTime)).toBe(now + 60);
+  expect(sent.signatures).toHaveLength(1);
+  expect(payer.verify(sent.hash(), sent.signatures[0].signature)).toBe(true);
+  // Looked up until it can no longer be included, and a little after.
+  expect(server.pollTransaction.mock.calls[0]?.[1]).toMatchObject({
+    attempts: 75,
+  });
+});
+
+it("stops waiting for a result after two and a half minutes", async () => {
+  server.sendTransaction.mockResolvedValue({ status: "PENDING" });
+  server.pollTransaction.mockReturnValue(new Promise(() => {}));
+  const failed = vi.fn();
+  submit().catch(failed);
+  await vi.advanceTimersByTimeAsync(149_999);
+  expect(failed).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(failed.mock.calls[0]?.[0].failure).toMatchObject({
+    kind: "unknown-outcome",
+  });
+});
+
 it.each([
   ["the answer to the sending is lost", null, null],
   ["the result cannot be read", { status: "PENDING" }, null],
@@ -120,8 +148,10 @@ it("sends nothing when the simulation refuses the call", async () => {
 it("gives no hash for a transaction the network did not take", async () => {
   server.sendTransaction.mockResolvedValue({ status: "ERROR" });
   expect(await failureOf(submit())).toEqual({ kind: "failed" });
+  server.sendTransaction.mockClear();
   server.sendTransaction.mockResolvedValue({ status: "TRY_AGAIN_LATER" });
   expect(await failureOf(submit())).toEqual({ kind: "network" });
+  expect(server.sendTransaction).toHaveBeenCalledTimes(6);
 });
 
 it("names a transaction that failed on the network", async () => {
