@@ -38,14 +38,18 @@ describe("toLowS", () => {
   });
 });
 
-/**
- * A few vectors of Project Wycheproof; the file names its source and licence.
- * `derToRaw` is more tolerant than DER on one point: it accepts an integer with
- * a sign byte missing or in excess, which is still the same number.
- */
+/** A few vectors of Project Wycheproof; the file names its source and licence. */
 describe("Wycheproof vectors", () => {
+  /**
+   * Invalid in DER, yet converted. A missing sign byte makes the integer
+   * negative there: it is read as the positive number that was meant. Zeros in
+   * excess are dropped. The network still verifies what comes out.
+   */
+  const TOLERATED = [6, 84, 128];
   const named = (result: string) =>
-    wycheproof.tests.filter((vector) => vector.result === result);
+    wycheproof.tests.filter(
+      (vector) => vector.result === result && !TOLERATED.includes(vector.tcId),
+    );
 
   it.each(named("valid"))(
     "converts a signature that stays valid: $tcId, $comment",
@@ -78,4 +82,14 @@ describe("Wycheproof vectors", () => {
       expect(() => derToRaw(fromHex(sig))).toThrow();
     },
   );
+
+  it.each(TOLERATED)("reads vector %i as the valid vector 7", (id) => {
+    const raw = (tcId: number) =>
+      derToRaw(
+        fromHex(
+          wycheproof.tests.find((vector) => vector.tcId === tcId)?.sig ?? "",
+        ),
+      );
+    expect(raw(id)).toEqual(raw(7));
+  });
 });

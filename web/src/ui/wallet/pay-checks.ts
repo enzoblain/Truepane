@@ -2,8 +2,7 @@
 import { addressProblem, cleanAddress } from "../../wallet/address";
 import { amountText, parseAmount } from "../../wallet/amount";
 import { isTooNew } from "../../wallet/payee";
-import { checkField, setFieldError } from "../dom";
-import { firstWrong } from "./fields";
+import { checkField, firstWrong, setFieldError } from "../fields";
 import type { WalletSession } from "./session";
 import { waitText } from "./time";
 

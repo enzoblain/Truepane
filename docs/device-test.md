@@ -34,7 +34,7 @@ Use **one** of these, on a Mac with Touch ID.
 
 The page must say **This browser can open the payment dialog.** If it does not, stop and note the message.
 
-**On the wallet and demo pages, confirm within three minutes of opening the dialog.** It may stay open longer, but the approval expires after about five minutes: if so, cancel and start that step again. The fingerprint prompt itself times out after three minutes.
+**On the wallet and demo pages, confirm within three minutes of opening the dialog.** It may stay open longer, but the approval expires after about five minutes: if so, cancel and start that step again. If you confirmed too late, the page says that testnet would refuse this and that nothing was sent: select **Check again**. And if more than a minute passes between the review and **Open payment dialog**, the first click only checks again: select it a second time to open the dialog. The fingerprint prompt itself times out after three minutes.
 
 When the browser asks where to save a passkey, choose this device or this browser's profile, not a phone, a security key, iCloud Keychain or Google Password Manager. On macOS, [Chrome's payment dialog](https://developer.chrome.com/docs/payments/secure-payment-confirmation) only uses the profile's passkeys.
 
@@ -78,12 +78,14 @@ On the [wallet page](https://enzoblain.github.io/Truepane/), in the same window.
    | Total | Zero, in `XXX`: note exactly how it is written, for example `XXX 0.00` |
 
    Write in `notes.txt`: first half complete or cut, second half complete or cut, and the last characters visible. Does it look like a message, or like a free payment? Then confirm, and select **Close**.
-3. **Try the longest name, at no cost.** While Karim's one-minute delay runs, type `Maximilian Weber` under **Name**: 16 characters, the most the contract accepts. As the address, paste the test page's `GC6XUHBK4VZYBESNN74SEWQBZKFU2PU7VGI4UHXKTCTSKZ5S4SG7CWFE`. Select **Review contact**, then **Open payment dialog**. The first line should be `Add contact Maximilian Weber`, 28 characters: note whether it is complete or cut, and check the two halves again. Take a screenshot, then **cancel** in the dialog and on the page. The page says that nothing was sent. Empty both fields.
+3. **Try the longest name, added then removed.** No need to wait for Karim's one-minute delay. Two dialogs, one fingerprint:
+   - **Add it.** Type `Maximilian Weber` under **Name**: 16 characters, the most the contract accepts. As the address, paste the test page's `GC6XUHBK4VZYBESNN74SEWQBZKFU2PU7VGI4UHXKTCTSKZ5S4SG7CWFE`. Select **Review contact**, then **Open payment dialog**. The first line should be `Add contact Maximilian Weber`, 28 characters: note whether it is complete or cut, and check the two halves again. Take a screenshot, confirm, and select **Close**. The next dialog needs this contact to exist.
+   - **Open its removal, then cancel.** Under **Contacts**, select **Remove** next to `Maximilian Weber`, even if it is still pending, then **Open payment dialog**. The first line should be `Remove contact Maximilian Weber`, 31 characters: the longest first line by number of characters, not the widest, since letters have different widths. It shows whether this name fits, and nothing about other names. Note whether it is complete or cut, the last letter visible, and the room left after it: the screenshots are what allows the width available to be measured. Take a screenshot, then **cancel** in the dialog and on the page. The page says that nothing was sent. The contact stays, which changes nothing below: never pay it, since nobody uses this address.
 4. **Pay.** Wait until Karim is **Active**. Select **Fill in 5 USD to Karim**, **Review payment**, then **Open payment dialog**. Take a screenshot: `Karim`, `Truepane wallet`, `Stellar testnet`, 5 US dollars. Confirm. The balance goes from 1,000 to 995 USD.
 5. **Lie.** Open the [demo](https://enzoblain.github.io/Truepane/demo/) and choose **Hacked, with a lying dialog**. Select **Pay 5.00 USD to Karim** under **Truepane wallet**, then **Open payment dialog**. Take a screenshot: the dialog should show 5 US dollars to `Karim`, although the page asks for 500 to a stranger. Confirm. The page must say that the contract refused it, with `WrongPayee, 147`.
 6. **Honest dialog.** Choose **Hacked**, pay the same way, and take a screenshot: it should show 500 US dollars and the stranger's address in two halves. Compare their last characters with **Truepane's payment dialog is asked to show**, on the page. Then **cancel**: confirming would pay.
 
-Copy the **View transaction** links into `notes.txt`, with one word each: wallet, contact, payment, lie. They are all on the wallet page, under **Transactions from this browser**; the one for the wallet is `Create the wallet contract`. Add the browser's name and full version, from its About page, and the macOS version.
+Copy the **View transaction** links into `notes.txt`, with one word each: wallet, contact (the one for Karim), payment, lie. They are all on the wallet page, under **Transactions from this browser**; the one for the wallet is `Create the wallet contract`. Add the browser's name and full version, from its About page, and the macOS version.
 
 ## What to do with what you saw
 
@@ -91,11 +93,13 @@ The contract alone decides these lines, in [`display.rs`](../soroban/wallet/src/
 
 | What you saw | What to do |
 |---|---|
-| Both halves complete, for the split address **and** for the contact | Nothing to change: the format becomes final |
+| Both halves complete with room left, for the split address **and** for the contact | Nothing to change: the format becomes final |
 | A half barely fits | Count it as uncertain, and say so in the README's limits: another address could be cut |
 | A half cut for the split address, but complete for the contact | The app can offer payments to contacts only. The contract would still accept an unknown address, so a hacked page could ask for one: anyone who sees a cut address must cancel |
 | **A half cut when a contact is added** | Paying contacts only does **not** solve it, since adding one relies on the same two halves. It takes a contract change: another layout, new code on testnet, and every proof made again. Finish the test, then decide. Without that change, the README and the submission must say that a new address cannot be fully checked in the dialog |
-| `Add contact Maximilian Weber` cut | Write down how many letters are visible. The app can accept shorter names, but only a contract change can enforce it. In this message, two names that differ only after the cut would look the same |
+| `Add contact Maximilian Weber` cut | Write down the last letter visible, and measure the width of the line on the screenshot. The app can refuse names that are too wide, but only a contract change can enforce it. No number of letters is safe, since wide letters take more room. In this message, two names that differ only after the cut would look the same |
+| Only `Remove contact Maximilian Weber` cut | Write down the last letter visible, and say so in the README's limits. It is less serious: a removal moves no money, and the two halves below still give the address. As above, no number of letters is safe, and only a contract change can enforce a limit |
+| Both lines with `Maximilian Weber` complete | This name fits. It does not prove that every 16-letter name does: compare the room left on the screenshots with the width of a name in wide letters before saying so |
 | The full address complete on one line | Nothing to change: the two halves work too, and one line would take a contract change |
 
 ## After the tests
@@ -106,7 +110,7 @@ Look at each screenshot first: no name, account, notification or other window sh
 |---|---|---|
 | `dialog-samples.json` | `contracts/dialog-samples.json`, and the answers in [the result table](dialog-spike.md#result) | T1b |
 | Screenshots of the dialog | `docs/images/`, under 5 MB each | T1b |
-| What `notes.txt` says of the halves, the long name and the zero total | [The result table](dialog-spike.md#result) | T1b, T3b |
+| What `notes.txt` says of the halves, the two lines with the long name and the zero total | [The result table](dialog-spike.md#result) | T1b, T3b |
 | Links in `notes.txt` | A new series in [testnet.md](testnet.md), marked as approved by a person | T3b |
 
 Then update every place that says it has not been done:

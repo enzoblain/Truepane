@@ -126,7 +126,7 @@ Read in the desktop source, **not yet observed**. From top to bottom, each row h
 
 - **Name or origin.** `payeeName` is free text that the browser does not check. `payeeOrigin` must be an HTTPS address, so it cannot carry a Stellar address as written.
 - **The instrument text is free too.** A lying page could write anything there, so the contract compares the name and details as strictly as the payee. For the icon it can only compare the URL, so the picture proves nothing.
-- **Long text is likely cut.** The dialog has a fixed width and each line is a single-line label, which by default ends with `…` when it does not fit. A 56-character address probably does not fit; 28 characters probably do. Only the test by a person can tell.
+- **Long text is likely cut.** The dialog has a fixed width and each line is a single-line label, which by default ends with `…` when it does not fit. The limit is a width, not a number of characters: wide letters take more room, so a line that fits proves nothing for another of the same length. A 56-character address probably does not fit; half of one probably does. Only the test by a person can tell.
 - **The signed text is never cut.** If the dialog hides characters, the signature still covers them, so the contract cannot detect that the user did not see them. This is why the display matters.
 - Windows and macOS share this code. Android has its own dialog and is not covered here.
 
@@ -152,9 +152,9 @@ Changes to the wallet are approved in the same dialog. Their total is always `0.
 | Remove or cancel a contact | `Remove contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
 | Cancel a recovery | `Cancel recovery <YYYY-MM-DD>`, the UTC day it is ready | Destination, characters 1 to 28 | Destination, characters 29 to 56 |
 
-How Chrome shows a zero total in `XXX` has only been read in its source. T3b, the [first payment by a person](device-test.md#t3b-a-first-real-payment), opens one of these.
+How Chrome shows a zero total in `XXX` has only been read in its source. T3b, the [first payment by a person](device-test.md#t3b-a-first-real-payment), opens three of these.
 
-**If 28 characters are cut.** [`display.rs`](../soroban/wallet/src/display.rs) decides every line, and the contract refuses any other. It writes an address in the same two halves for a payment to an unknown address and for a contact being added.
+**If half an address is cut.** [`display.rs`](../soroban/wallet/src/display.rs) decides every line, and the contract refuses any other. It writes an address in the same two halves for a payment to an unknown address and for a contact being added.
 
 - **Cut for a payment only:** the app can offer payments to contacts only, without a contract change. The contract would still accept a payment to an unknown address, so a hacked page could ask for one.
 - **Cut when a contact is added:** paying contacts only does not solve it, because the address of a new contact cannot be read in full either. That takes a contract change: another layout, new code on testnet and new evidence.
@@ -175,9 +175,10 @@ How Chrome shows a zero total in `XXX` has only been read in its source. T3b, th
 | Browser and system version | Pending |
 | Contact name readable | Pending |
 | 56-character address readable on one line | Pending |
-| 28 + 28 characters readable on two lines, for a payment | Pending |
-| 28 + 28 characters readable on two lines, when a contact is added, from T3b | Pending |
-| `Add contact` with a 16-character name readable, from T3b | Pending |
+| Two halves of the test address readable, for a payment, and room left | Pending |
+| Two halves of Karim's address readable, when he is added, from T3b, and room left | Pending |
+| `Add contact Maximilian Weber` readable, from T3b, and room left. Says nothing about other names | Pending |
+| `Remove contact Maximilian Weber` readable, from T3b, and room left. Says nothing about other names | Pending |
 | Signed text matches the layout above | Pending |
 | `browserBoundPublicKey` present | Pending |
 | Extra member seen, out of how many signatures | Pending |

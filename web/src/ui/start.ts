@@ -17,7 +17,8 @@ import {
   saveNewWallet,
   saveWallet,
 } from "../wallet/store";
-import { checkField, create, find, say, whileBusy } from "./dom";
+import { create, find, say, whileBusy } from "./dom";
+import { checkField } from "./fields";
 import { explain, failureText, wasCancelled } from "./messages";
 import { showRecoveryKey } from "./recovery-key";
 import { appendLink } from "./transactions";
