@@ -216,6 +216,8 @@ export function createPayments(session: DemoSession): Payments {
     } catch (error) {
       sayPreparationFailure(account, error);
     } finally {
+      // Nothing opens at the next click, even if an old approval was ready.
+      if (!ready[account]) payButton(account).textContent = PAY;
       // The wallet was read again: its contacts may have changed.
       renderShown(session);
     }
