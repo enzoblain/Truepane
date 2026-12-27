@@ -19,9 +19,9 @@ import {
 } from "../wallet/store";
 import { create, find, say, whileBusy } from "./dom";
 import { checkField } from "./fields";
-import { explain, failureText, wasCancelled } from "./messages";
+import { explain, failureText, RESUME_LATER, wasCancelled } from "./messages";
 import { showRecoveryKey } from "./recovery-key";
-import { appendLink } from "./transactions";
+import { sayUnconfirmed } from "./transactions";
 import { showWallet } from "./wallet/page";
 
 const message = find("#create-message");
@@ -204,18 +204,7 @@ function run(part: () => Promise<void>): void {
         return;
       }
       if (saved) button.textContent = "Resume creation";
-      if (
-        error instanceof WalletError &&
-        error.failure.kind === "unknown-outcome"
-      ) {
-        say(
-          message,
-          "Testnet did not confirm this step in time. Resume in a minute: the page first looks at what was done.",
-          "error",
-        );
-        appendLink(message, error.failure.hash);
-        return;
-      }
+      if (sayUnconfirmed(message, error, RESUME_LATER)) return;
       const { text, details } = explain(error);
       say(message, text, "error", details);
     }

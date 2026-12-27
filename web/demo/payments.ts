@@ -38,6 +38,7 @@ import {
   readyText,
   resultLabel,
   sayPaymentFailure,
+  sayPreparationFailure,
 } from "./texts";
 
 const PAY = "Pay 5.00 USD to Karim";
@@ -211,7 +212,7 @@ export function createPayments(session: DemoSession): Payments {
       payButton(account).textContent = OPEN[account];
       say(message, readyText(account, session.mode, nameIn(call.lines)));
     } catch (error) {
-      sayPaymentFailure(account, error);
+      sayPreparationFailure(account, error);
     } finally {
       // The wallet was read again: its contacts may have changed.
       renderShown(session);

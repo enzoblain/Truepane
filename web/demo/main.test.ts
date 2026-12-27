@@ -214,3 +214,39 @@ it("keeps the mode locked when a payment button is clicked twice", async () => {
   expect($("refill").disabled).toBe(false);
   expect(authorization.submitCall).toHaveBeenCalledTimes(1);
 });
+
+/** Promises that only the results of payments keep. */
+const LOOKED_UP_LATER = /looked up again|keeps checking/;
+
+it.each([
+  ["refill", "refill", "refill-message", "only what is still missing"],
+  ["create-plain", "setUp", "setup-message", "first looks at what was done"],
+] as const)(
+  "promises no later check when the result of %s is unknown",
+  async (button, action, message, next) => {
+    localStorage.removeItem("truepane.demo.v1");
+    await open();
+    plain[action].mockRejectedValue(
+      await failure({ kind: "unknown-outcome", hash: HASH }),
+    );
+    await click(button);
+    expect($(message).textContent).not.toMatch(LOOKED_UP_LATER);
+    expect($(message).textContent).toContain("in time");
+    expect($(message).textContent).toContain(next);
+    expect($(message).querySelector("a")?.href).toContain(HASH);
+  },
+);
+
+it("says that no payment left when the stranger's account is uncertain", async () => {
+  localStorage.removeItem("truepane.demo.v1");
+  await open();
+  plain.openStranger.mockRejectedValue(
+    await failure({ kind: "unknown-outcome", hash: HASH }),
+  );
+  await choose("lying-dialog");
+  await click("truepane-pay");
+  const message = $("truepane-message");
+  expect(message.textContent).not.toMatch(LOOKED_UP_LATER);
+  expect(message.textContent).toContain("No payment was sent");
+  expect(spc.openDialog).not.toHaveBeenCalled();
+});
