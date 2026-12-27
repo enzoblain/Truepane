@@ -159,7 +159,26 @@ it("reads the wallet again when the first read failed", async () => {
   expect($("demo").hidden).toBe(true);
   expect($("demo-message").dataset.tone).toBe("error");
   expect($("demo-retry").hidden).toBe(false);
+  let fail = () => {};
+  const error = await failure({ kind: "network" });
+  chain.readWallet.mockReturnValueOnce(
+    new Promise((_, reject) => {
+      fail = () => reject(error);
+    }),
+  );
+  $("retry").focus();
   await click("retry");
+  // The button that has the focus stays until there is something to show.
+  expect($("demo-retry").hidden).toBe(false);
+  expect($("retry").textContent).toBe("Trying again…");
+  expect($("demo-message").textContent).toContain("Reading your wallet");
+  expect($("demo-message").dataset.tone).toBe("neutral");
+  fail();
+  await settled();
+  expect($("demo-message").dataset.tone).toBe("error");
+  expect(document.activeElement).toBe($("retry"));
+  await click("retry");
+  expect(document.activeElement).toBe($("mode-title"));
   expect($("demo").hidden).toBe(false);
   expect($("demo-retry").hidden).toBe(true);
   expect($("truepane-balance").textContent).toBe("1000.00 USD");
@@ -251,4 +270,15 @@ it("says that no payment left when the stranger's account is uncertain", async (
   expect(message.textContent).not.toMatch(LOOKED_UP_LATER);
   expect(message.textContent).toContain("No payment was sent");
   expect(spc.openDialog).not.toHaveBeenCalled();
+});
+
+it("says that the ordinary account was cancelled when its prompt is closed", async () => {
+  localStorage.removeItem("truepane.demo.v1");
+  plain.setUp.mockRejectedValue(new DOMException("", "NotAllowedError"));
+  await open();
+  await click("create-plain");
+  expect($("setup-message").textContent).toContain("nothing was created");
+  expect($("setup-message").dataset.tone).toBe("error");
+  expect($("setup-message").querySelector("button")).toBeNull();
+  expect($("create-plain").textContent).toContain("Create ordinary account");
 });

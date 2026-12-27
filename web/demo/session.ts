@@ -4,7 +4,7 @@ import type { DialogLines } from "../src/wallet/display";
 import { WalletError } from "../src/wallet/errors";
 import { type SavedWallet, walletProblem } from "../src/wallet/store";
 import { type Mode, type Plan, planPayment, shownLines } from "./attack";
-import { type Demo, type Result, saveDemo } from "./store";
+import { type Demo, type Result, saveDemo, syncResults } from "./store";
 
 /** The two accounts under attack. */
 export type Account = Result["account"];
@@ -78,6 +78,15 @@ export class DemoSession {
   save(): void {
     const problem = saveDemo(this.own, this.demo);
     if (problem) throw new WalletError({ kind: problem });
+  }
+
+  /**
+   * Stores an account just opened. That took a while, and another tab may have
+   * paid meanwhile: its results are taken in first.
+   */
+  saveAccount(): void {
+    syncResults(this.own, this.demo);
+    this.save();
   }
 
   /** Stops a tab whose wallet was removed or replaced by another tab. */

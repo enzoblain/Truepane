@@ -45,6 +45,7 @@ function removeButton(contact: Contact, ask: Ask): HTMLButtonElement {
   button.addEventListener("click", () =>
     ask(button, find("#contacts-message"), {
       title: `Remove contact ${name}`,
+      heading: find("#contacts-title"),
       success: `${name} is removed. Payments to this address show it in full again.`,
       label: `Remove contact ${name}`,
       call: ({ revision }) => ({

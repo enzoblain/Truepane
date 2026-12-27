@@ -168,3 +168,26 @@ it("reads nothing while its tab is hidden", async () => {
   await vi.advanceTimersByTimeAsync(1_000);
   expect(chain.readWallet).toHaveBeenCalledTimes(2);
 });
+
+it("says what still moves the funds before it removes the wallet", async () => {
+  await open();
+  await click("forget");
+  expect($("forget-text").textContent).toContain(
+    "except with the recovery key",
+  );
+  await click("forget-cancel");
+  expect($<HTMLDialogElement>("forget-dialog").open).toBe(false);
+  expect(loadWallet()?.wallet).toBe(ID);
+
+  const own = loadWallet();
+  if (!own) throw new Error("No wallet");
+  await show({
+    ...visitor,
+    own: { ...own, wallet: ID, ownRecovery: LEA },
+  });
+  await click("forget");
+  expect($("forget-text").textContent).toContain(
+    "except through the recovery address",
+  );
+  expect($("forget-text").textContent).not.toContain("recovery key");
+});

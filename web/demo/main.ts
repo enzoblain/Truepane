@@ -18,9 +18,17 @@ import { loadDemo } from "./store";
 
 const message = find("#demo-message");
 
-/** Reads the wallet, then shows the demo. */
-async function open(session: DemoSession, payments: Payments): Promise<void> {
-  find("#demo-retry").hidden = true;
+/**
+ * Reads the wallet, then shows the demo.
+ *
+ * @param onShown called as soon as the demo is there to use
+ */
+async function open(
+  session: DemoSession,
+  payments: Payments,
+  onShown: () => void = () => {},
+): Promise<void> {
+  say(message, "Reading your wallet on testnet…");
   try {
     session.state = await readWallet(session.own.wallet);
     await refreshBalances(session);
@@ -29,7 +37,9 @@ async function open(session: DemoSession, payments: Payments): Promise<void> {
     renderMode(session);
     renderResults(session);
     find("#demo").hidden = false;
+    find("#demo-retry").hidden = true;
     say(message, "");
+    onShown();
     await settleResults(session);
   } catch (error) {
     const { text, details } = explain(error);
@@ -92,7 +102,10 @@ async function start(): Promise<void> {
   connectAccounts(session);
   const retry = find<HTMLButtonElement>("#retry");
   retry.addEventListener("click", () =>
-    whileBusy(retry, "Trying again…", () => open(session, payments)),
+    whileBusy(retry, "Trying again…", () =>
+      // The button is gone, and the focus with it.
+      open(session, payments, () => find("#mode-title").focus()),
+    ),
   );
   await open(session, payments);
 }

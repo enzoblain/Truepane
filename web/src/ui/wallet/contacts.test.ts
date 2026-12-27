@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { loadWallet } from "../../wallet/store";
+import { loadWallet, saveWallet } from "../../wallet/store";
 import { $ } from "../test-page";
 import {
   authorization,
@@ -150,4 +150,39 @@ it("removes a contact", async () => {
   await click("review-confirm");
   expect($("contacts-empty").hidden).toBe(false);
   expect($("contacts").hidden).toBe(true);
+  await click("review-close");
+  // The button that opened the review is gone.
+  expect(document.activeElement).toBe($("contacts-title"));
+});
+
+it("leaves the focus on the button when a removal is given up", async () => {
+  await open();
+  const remove = document.querySelector<HTMLButtonElement>(
+    '[aria-label="Remove contact Karim"]',
+  );
+  remove?.focus();
+  remove?.click();
+  await vi.advanceTimersByTimeAsync(10);
+  await click("review-close");
+  expect(document.activeElement).not.toBe($("contacts-title"));
+});
+
+it("fills in the test address, ready to review", async () => {
+  await open();
+  const saved = loadWallet();
+  if (!saved) throw new Error("No wallet");
+  saveWallet({ ...saved, karim: NORA });
+  chain.readWallet.mockResolvedValue(wallet([]));
+  await reload();
+  await click("contact-review");
+  expect($("contact-name-error").textContent).not.toBe("");
+  await click("contact-example");
+  expect($("contact-name").value).toBe("Karim");
+  expect($("contact-address").value).toBe(NORA);
+  expect($("contact-name-error").textContent).toBe("");
+  expect($("contact-address-error").textContent).toBe("");
+  expect(document.activeElement).toBe($("contact-review"));
+  // Kept like what is typed.
+  await reload();
+  expect($("contact-address").value).toBe(NORA);
 });

@@ -297,3 +297,26 @@ it("still exports what the browser refused to save", async () => {
     samples: [{ case: "contact" }],
   });
 });
+
+it("does not call an unexpected error a cancellation", async () => {
+  await open();
+  await register();
+  spc.openDialog.mockRejectedValueOnce(new TypeError("Broken"));
+  await contact().openDialog();
+  expect(contact().message()).toContain("did not finish");
+  expect(contact().message()).not.toContain("cancelled");
+  expect(contact().get(".message").querySelector("button")).not.toBeNull();
+  expect($("export-summary").textContent).toContain("No samples yet");
+});
+
+it("does not say that a refused copy worked", async () => {
+  await open();
+  type(0, "Mine");
+  vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+    new DOMException("Refused", "NotAllowedError"),
+  );
+  $("copy").click();
+  await vi.waitFor(() => expect($("export-message").textContent).not.toBe(""));
+  expect($("export-message").textContent).toContain("refused to copy");
+  expect($("export-message").dataset.tone).toBe("error");
+});

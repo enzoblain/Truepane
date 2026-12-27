@@ -60,9 +60,10 @@ export function loadWallet(): SavedWallet | null {
 export type SaveProblem = "storage" | "wallet-replaced";
 
 /**
- * Tells whether the browser still stores this wallet. Every write asks first: a
- * tab left open must not write its old wallet over the one made since, whose
- * only copy of the passkey's id and of the throwaway key is there.
+ * Tells whether the browser still stores this wallet, as far along as here.
+ * Every write asks first: a tab left open must not write its old wallet over the
+ * one made since, whose only copy of the passkey's id and of the throwaway key
+ * is there, nor over the same one once another tab finished it.
  */
 export function walletProblem(saved: SavedWallet): SaveProblem | null {
   try {
@@ -73,9 +74,27 @@ export function walletProblem(saved: SavedWallet): SaveProblem | null {
   }
   const stored = loadWallet();
   if (stored?.payerSecret !== saved.payerSecret) return "wallet-replaced";
+  if (stored.wallet && stored.wallet !== saved.wallet) return "wallet-replaced";
   // The salt changes until the recovery is confirmed, then fixes the address.
   const settled = stored.ownRecovery ?? stored.savedRecovery ?? stored.wallet;
-  return stored.salt === saved.salt || !settled ? null : "wallet-replaced";
+  const same =
+    stored.salt === saved.salt &&
+    stored.ownRecovery === saved.ownRecovery &&
+    stored.savedRecovery === saved.savedRecovery;
+  return same || !settled ? null : "wallet-replaced";
+}
+
+/**
+ * Tells whether writing this wallet would erase a transaction that another tab
+ * stored. A full list drops its oldest ones, but never an unknown result: it is
+ * what stops the same payment from being sent twice.
+ */
+function losesActivity({ activity }: SavedWallet): boolean {
+  const kept = new Set(activity.map(({ hash }) => hash));
+  const full = activity.length >= MAX_ACTIVITY;
+  return (loadWallet()?.activity ?? []).some(
+    ({ hash, result }) => !kept.has(hash) && (!full || result === "unknown"),
+  );
 }
 
 function write(saved: SavedWallet): SaveProblem | null {
@@ -92,9 +111,16 @@ export function saveNewWallet(saved: SavedWallet): SaveProblem | null {
   return loadWallet() ? "wallet-replaced" : write(saved);
 }
 
-/** Saves the wallet again. Returns why it could not, or null. */
+/**
+ * Saves the wallet again, unless another tab changed it since: see
+ * {@link syncActivity} to take in its transactions first.
+ *
+ * @returns why it could not, or null
+ */
 export function saveWallet(saved: SavedWallet): SaveProblem | null {
-  return walletProblem(saved) ?? write(saved);
+  const problem = walletProblem(saved);
+  if (problem) return problem;
+  return losesActivity(saved) ? "wallet-replaced" : write(saved);
 }
 
 /**
@@ -128,7 +154,8 @@ export function addActivity(saved: SavedWallet, activity: Activity): void {
 export function forgetActivity(saved: SavedWallet, hash: string): void {
   syncActivity(saved);
   saved.activity = saved.activity.filter((sent) => sent.hash !== hash);
-  saveWallet(saved);
+  // Not `saveWallet`, which refuses to lose a transaction.
+  if (!walletProblem(saved)) write(saved);
 }
 
 /** Takes in what another tab recorded for the same wallet. */

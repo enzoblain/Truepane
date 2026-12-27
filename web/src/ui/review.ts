@@ -32,6 +32,8 @@ export interface Approval extends SendGuards {
   call: (wallet: WalletState) => OwnerCall;
   /** Throws the reason why the call would be asked for too early. */
   check?: (wallet: WalletState) => void;
+  /** Runs once the review is closed. */
+  onClosed?: () => void;
 }
 
 const dialog = find<HTMLDialogElement>("#review");
@@ -182,6 +184,8 @@ confirmButton.addEventListener("click", () => {
 closeButton.addEventListener("click", () => {
   if (!isBusy(confirmButton)) dialog.close();
 });
+// The browser has already tried to give the focus back.
+dialog.addEventListener("close", () => approval?.onClosed?.());
 // Chrome lets a second Escape through `cancel`, so the key is stopped as well.
 dialog.addEventListener("cancel", (event) => {
   if (isBusy(confirmButton)) event.preventDefault();

@@ -53,7 +53,7 @@ async function createPlain(session: DemoSession): Promise<void> {
       own,
       demo,
       (text) => say(message, text),
-      () => session.save(),
+      () => session.saveAccount(),
     );
     await refreshBalances(session);
     say(message, "");

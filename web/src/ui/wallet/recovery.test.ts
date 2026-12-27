@@ -46,6 +46,9 @@ it("warns about a recovery and cancels the one that was read", async () => {
   expect(sent).toHaveLength(1);
   expect($("recovery-alert").hidden).toBe(true);
   expect($("recovery-state").textContent).toBe("None in progress");
+  await click("review-close");
+  // The alert is gone, with the button that opened the review.
+  expect(document.activeElement).toBe($("recovery-title"));
 });
 
 it("says when the funds can already move", async () => {

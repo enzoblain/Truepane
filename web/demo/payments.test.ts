@@ -402,3 +402,14 @@ it("reads the balances again after a payment", async () => {
   await click("plain-pay");
   expect($("plain-balance").textContent).toBe("995.00 USD");
 });
+
+it("offers to pay again when an old approval could not be prepared again", async () => {
+  await open();
+  await click("truepane-pay");
+  expect($("truepane-pay").textContent).toBe("Open payment dialog");
+  authorization.isFresh.mockReturnValue(false);
+  chain.readWallet.mockRejectedValue(await failure({ kind: "network" }));
+  await click("truepane-pay");
+  expect($("truepane-message").dataset.tone).toBe("error");
+  expect($("truepane-pay").textContent).toBe("Pay 5.00 USD to Karim");
+});
