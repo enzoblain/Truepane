@@ -50,7 +50,7 @@ No person has approved any of these yet; tests did, [automatically](#not-done-or
 | The signed text has the layout that Chromium writes | [Samples from Chromium code](contracts/chromium-samples.json), tested in [the contract](soroban/wallet/src/test/chromium.rs) and [the web app](web/src/spc/chromium-samples.test.ts) |
 | The wallet's own pages never load the attack | [`isolation.test.ts`](web/demo/isolation.test.ts) |
 
-[docs/testnet.md](docs/testnet.md) lists every contract and transaction. CI rebuilds both contracts and compares them with their [published hashes](docs/testnet.md#published-code).
+[docs/testnet.md](docs/testnet.md) lists the main contracts and transactions. CI compares both rebuilt contracts with their [published hashes](docs/testnet.md#published-code).
 
 ## The problem
 
