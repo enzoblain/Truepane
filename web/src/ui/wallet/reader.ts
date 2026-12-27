@@ -16,7 +16,11 @@ interface Page {
 
 /** Reads the wallet, now or when it is time. */
 export interface Reader {
-  /** Reads the wallet again. An error keeps the last values, with their time. */
+  /**
+   * Reads the wallet again. During a read, it waits for its end and reads once
+   * more: the first may have missed what was just sent. An error keeps the last
+   * values, with their time.
+   */
   refresh: () => Promise<void>;
   /** Reads again when it is time: see {@link nextRead}. */
   tick: () => void;
@@ -80,16 +84,17 @@ export function createReader(
   session: WalletSession,
   { show, settleSent }: Page,
 ): Reader {
-  let reading = false;
+  /** The read going on. One at a time, so that no old state comes last. */
+  let running: Promise<void> | null = null;
+  /** The read asked for meanwhile, which starts when that one ends. */
+  let next: Promise<void> | null = null;
   /** Browser time when the last read ended, whatever its result. */
   let triedAt = 0;
   /** Reads that failed since the last success. */
   let failures = 0;
   let gone = false;
 
-  const refresh = async () => {
-    if (reading) return;
-    reading = true;
+  const read = async () => {
     try {
       const wallet = await readWallet(session.page.id);
       session.update(wallet);
@@ -102,10 +107,23 @@ export function createReader(
       gone = isGone(error);
       showReadError(session, error);
     } finally {
-      reading = false;
       triedAt = Date.now();
       find("#wallet-loading").hidden = true;
     }
+  };
+
+  const refresh = (): Promise<void> => {
+    if (!running) {
+      running = read().finally(() => {
+        running = null;
+      });
+      return running;
+    }
+    next ??= running.then(() => {
+      next = null;
+      return refresh();
+    });
+    return next;
   };
 
   /** Reads again because the person asked. */
@@ -135,6 +153,7 @@ export function createReader(
   return {
     refresh,
     tick: () => {
+      if (running) return;
       const wait = gone ? null : nextRead(failures, isDue());
       if (wait !== null && Date.now() - triedAt > wait) {
         refresh().then(settleSent);
