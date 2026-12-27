@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from "vitest";
-import { $, contract, showPage } from "./ui/test-page";
+import { $, contract, settled, showPage } from "./ui/test-page";
 import { newWallet } from "./wallet/setup";
 import { type SavedWallet, saveNewWallet } from "./wallet/store";
 
@@ -19,7 +19,7 @@ async function open(search = ""): Promise<void> {
   history.replaceState(null, "", `/${search}`);
   showPage("index.html");
   await import("./main");
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await settled();
 }
 
 /** Stores a wallet in this browser, finished when it has an address. */

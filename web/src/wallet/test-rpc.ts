@@ -10,6 +10,7 @@ const unexpected = (method: string) =>
 /** The methods that the app calls. */
 export const server = {
   getAccount: unexpected("getAccount"),
+  getAccountEntry: unexpected("getAccountEntry"),
   getLatestLedger: unexpected("getLatestLedger"),
   getLedgerEntries: unexpected("getLedgerEntries"),
   getTransaction: unexpected("getTransaction"),

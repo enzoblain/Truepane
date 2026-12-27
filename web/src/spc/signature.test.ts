@@ -25,6 +25,10 @@ describe("derToRaw", () => {
   it.each([
     ["an empty input", new Uint8Array()],
     ["a cut signature", rawToDer(signature(5n, 9n)).slice(0, -1)],
+    [
+      "a value of 33 bytes",
+      new Uint8Array([0x30, 38, 2, 1, 1, 2, 33, ...Array(33).fill(1)]),
+    ],
     ["trailing bytes", new Uint8Array([0x30, 7, 2, 1, 1, 2, 1, 1, 0])],
   ])("refuses %s", (_, der) => {
     expect(() => derToRaw(der)).toThrow();
@@ -35,6 +39,10 @@ describe("toLowS", () => {
   it("negates a high s and leaves a low one alone", () => {
     expect(toLowS(signature(3n, ORDER - 5n))).toEqual(signature(3n, 5n));
     expect(toLowS(signature(3n, 5n))).toEqual(signature(3n, 5n));
+    // The order is odd: the limit is just below its half.
+    const half = ORDER / 2n;
+    expect(toLowS(signature(3n, half))).toEqual(signature(3n, half));
+    expect(toLowS(signature(3n, half + 1n))).toEqual(signature(3n, half));
   });
 });
 

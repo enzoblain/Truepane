@@ -3,15 +3,13 @@ import { Keypair } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { recoveryFile } from "../wallet/recovery-file";
 import { RECOVERY_DELAY } from "../wallet/setup";
-import { $, contract, showPage } from "./test-page";
+import { $, contract, settled, showPage } from "./test-page";
 import { duration } from "./wallet/time";
 
 const WALLET = contract(1);
 const key = Keypair.random();
 const file = recoveryFile(WALLET, key);
 const onSaved = vi.fn();
-
-const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 /** Ticks "I saved it", then asks to go on. */
 function confirm(): void {

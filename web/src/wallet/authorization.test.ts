@@ -3,7 +3,6 @@ import {
   hash,
   Keypair,
   Networks,
-  StrKey,
   scValToNative,
 } from "@stellar/stellar-sdk/base";
 import { expect, it } from "vitest";
@@ -11,10 +10,11 @@ import examples from "../../../contracts/dialog-examples.json";
 import { generateAssertion, generateKeys } from "../spc/test-assertion";
 import { authorizationHash, signatureValue } from "./authorization";
 import { constructorArgs } from "./setup";
+import { contract } from "./test-address";
 import { unsignedTransfer } from "./test-authorization";
 
-const wallet = StrKey.encodeContract(new Uint8Array(32).fill(1));
-const token = StrKey.encodeContract(new Uint8Array(32).fill(2));
+const wallet = contract(1);
+const token = contract(2);
 
 const entry = (nonce: bigint) => unsignedTransfer(wallet, token, nonce);
 

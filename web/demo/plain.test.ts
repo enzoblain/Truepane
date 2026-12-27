@@ -4,14 +4,13 @@ import {
   Keypair,
   Networks,
   Operation,
-  scValToNative,
   type xdr,
 } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PLAIN_CODE_HASH } from "../src/shared/network.mjs";
-import { toHex } from "../src/spc/encoding";
 import { WalletError } from "../src/wallet/errors";
 import { contractAddress } from "../src/wallet/setup";
+import { readOperation } from "../src/wallet/test-operations";
 import { openPrompt, openStranger, refill, setUp } from "./plain";
 import type { Demo } from "./store";
 
@@ -59,33 +58,17 @@ let demo: Demo;
 const save = vi.fn();
 
 /** Does what testnet would do with a call signed by the wallet's payer. */
-async function execute(signer: Keypair, { body }: xdr.Operation) {
+async function execute(signer: Keypair, operation: xdr.Operation) {
   expect(signer.publicKey()).toBe(payer.publicKey());
-  if (body.type !== "invokeHostFunction") throw new Error(body.type);
-  const call = body.value.hostFunction;
-  if (call.type === "hostFunctionTypeCreateContractV2") {
-    const { contractIdPreimage, executable, constructorArgs } = call.value;
-    if (
-      contractIdPreimage.type !== "contractIdPreimageFromAddress" ||
-      executable.type !== "contractExecutableWasm"
-    ) {
-      throw new Error("Not a contract made from installed code");
-    }
-    const { address, salt } = contractIdPreimage.value;
-    const id = contractAddress(Address.fromScAddress(address), salt.value);
-    contracts.add(id);
-    created.push({
-      address: id,
-      code: toHex(executable.value.value),
-      args: constructorArgs.map((value) => scValToNative(value)),
-    });
-  } else if (call.type === "hostFunctionTypeInvokeContract") {
-    const { contractAddress: token, functionName, args } = call.value;
-    expect(Address.fromScAddress(token).toString()).toBe(
-      USD.contractId(Networks.TESTNET),
-    );
-    expect(String(functionName)).toBe("mint");
-    const [to, units] = args.map((value) => scValToNative(value));
+  const call = readOperation(operation);
+  if (call.kind === "create") {
+    const { address, code, args } = call;
+    contracts.add(address);
+    created.push({ address, code, args });
+  } else if (call.kind === "call") {
+    expect(call.contract).toBe(USD.contractId(Networks.TESTNET));
+    expect(call.name).toBe("mint");
+    const [to, units] = call.args as [string, bigint];
     minted.push({ to, units });
     balances.set(to, (balances.get(to) ?? 0n) + units);
   }

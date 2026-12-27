@@ -5,7 +5,6 @@
 import { Keypair } from "@stellar/stellar-sdk/base";
 import { vi } from "vitest";
 import type { WalletState } from "../../wallet/chain";
-import type { Failure } from "../../wallet/errors";
 import { paymentKey } from "../../wallet/sent";
 import {
   type Activity,
@@ -13,7 +12,7 @@ import {
   saveNewWallet,
   saveWallet,
 } from "../../wallet/store";
-import { $, contract, showPage } from "../test-page";
+import { $, contract, failure, showPage } from "../test-page";
 import type { WalletPage } from "./session";
 
 const chain = vi.hoisted(() => ({ lookUp: vi.fn(), readWallet: vi.fn() }));
@@ -27,7 +26,7 @@ vi.mock("../../wallet/chain", () => chain);
 vi.mock("../../spc/browser", () => spc);
 vi.mock("../../wallet/authorization", () => authorization);
 
-export { authorization, chain, spc };
+export { authorization, chain, failure, spc };
 
 export const ID = contract(1);
 export const KARIM = Keypair.random().publicKey();
@@ -103,12 +102,6 @@ export const draft = (
       "pay-address": address,
     }),
   );
-
-/** The page's own error: each opening loads the modules again. */
-export async function failure(kind: Failure) {
-  const { WalletError } = await import("../../wallet/errors");
-  return new WalletError(kind);
-}
 
 /** Creates a wallet in this browser, then opens its page. */
 export async function open(activity: Activity[] = []): Promise<void> {
