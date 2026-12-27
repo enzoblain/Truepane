@@ -159,6 +159,10 @@ The page then changed so that Truepane can be attacked without the ordinary acco
 | 15:24:34 | The same lie, ordinary account | No payment text | Accepted: **the theft works** | [Success](https://stellar.expert/explorer/testnet/tx/6461551fc2bc39676f9b88646e92a8b4c1888fc2505c87e6ac095823cef91867) |
 | 15:24:39 | Hacked page, Truepane: 500 USD to the stranger, dialog **confirmed** | The stranger's address in two halves, `USD 500.00` | Accepted: the dialog was honest | [Success](https://stellar.expert/explorer/testnet/tx/867a73a9fd9105874c98e13bd400c4827e3bccdfad00aeee2dd6ce6201b8ce1f) |
 
+### Screenshot of the README
+
+[`demo-refusal.png`](images/demo-refusal.png) was taken on 2026-12-27 in Chromium 159, headless, from a local copy of the page. A script clicked, **the approvals were automatic and the authenticator virtual**, on a new wallet with Karim as an active contact. It shows [the refusal](https://stellar.expert/explorer/testnet/tx/50681fa22bb7e206d92975368253c12014f0be03a13502fa969140cd1a8bccfe), `WrongPayee` (147), and [the theft](https://stellar.expert/explorer/testnet/tx/a940cc5d457551656a5c31beb4852446498e671802367e56416873d415694031) from the ordinary account.
+
 ## Recovery from the command line
 
 The commands of [web/README.md](../web/README.md#recovering-a-wallet), run once on 2026-12-25 with Stellar CLI 28.1.0. The wallet [`CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6`](https://stellar.expert/explorer/testnet/contract/CBX5WQSKLZP4G7N4JTHGQDSXIA4TNW5YP72LVSQOIAJD7VUHKVE2YHJ6) was created by a script with the same [published code](#published-code) and a recovery delay of 60 seconds, since a wallet from the app takes one day. Its test `USD` is [`CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH`](https://stellar.expert/explorer/testnet/contract/CCYOTSPN3VNRC4RCRRBWSUIVBGCDFJQ747IF54X3NLMKQ6HW5NJ5YIFH).
@@ -205,7 +209,7 @@ The wallet lost 6.2345 XLM, the sum of the two honest payments. For the replay, 
 
 Neither service promises to keep testnet history. Even without the error code, a failed transaction holds both the real call and the signed text, so the difference can be read again.
 
-A testnet reset deletes all of it, contracts included. The [Stellar documentation](https://developers.stellar.org/docs/networks) says that no more resets are scheduled for 2026 and gives no date for 2027. After a reset, this page and `runs/` remain, and the [replay script](../scripts/README.md) makes new evidence.
+A testnet reset deletes all of it, contracts included. The [Stellar documentation](https://developers.stellar.org/docs/networks) says that resets typically happen 2 to 4 times a year, that no more are scheduled for 2026, and gives no date for 2027. After a reset, this page and `runs/` remain, and the [replay script](../scripts/README.md) makes new evidence.
 
 ## Lifetimes
 
