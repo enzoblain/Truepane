@@ -20,7 +20,7 @@ import { refreshBalances, renderAccounts } from "./accounts";
 import { lie, shownLines } from "./attack";
 import { exclusively, payButton, payMessage } from "./controls";
 import { sendWithoutSimulation } from "./force";
-import { renderMode } from "./mode";
+import { isKarimNamed, renderMode, renderShown } from "./mode";
 import { openPrompt, openStranger } from "./plain";
 import { isLie, refusalOf, refusalText, sayRefusal } from "./refusals";
 import {
@@ -190,7 +190,9 @@ export function createPayments(session: DemoSession): Payments {
       }
       ready[account] = { call, payer, since };
       payButton(account).textContent = OPEN[account];
-      say(message, readyText(account, session.mode));
+      // Karim may have become an active contact since the page opened.
+      renderShown(session);
+      say(message, readyText(account, session.mode, isKarimNamed(session)));
     } catch (error) {
       sayPaymentFailure(account, error);
     }

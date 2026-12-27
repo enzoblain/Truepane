@@ -22,9 +22,24 @@ function askedLines(session: DemoSession): string[] {
   ];
 }
 
+/** Whether Karim is an active contact, so that the dialog gets his name. */
+export function isKarimNamed({ own, state }: DemoSession): boolean {
+  const karim = state.contacts.find(({ address }) => address === own.karim);
+  return Boolean(karim && isActive(karim, state.ledgerTime));
+}
+
+/** Shows what the dialog is asked to show, from the wallet as last read. */
+export function renderShown(session: DemoSession): void {
+  find("#behind-shown").replaceChildren(
+    ...askedLines(session).map((line) => create("div", {}, line)),
+  );
+  find("#contact-tip").hidden =
+    session.mode === "honest-dialog" || isKarimNamed(session);
+}
+
 /** Shows whether the page is hacked, and what really happens behind it. */
 export function renderMode(session: DemoSession): void {
-  const { mode, own, state } = session;
+  const { mode } = session;
   const hacked = mode !== "healthy";
   // Shown first, so that the text is announced once the region exists.
   find("#hacked").hidden = !hacked;
@@ -38,11 +53,5 @@ export function renderMode(session: DemoSession): void {
   find("#behind-paid").textContent = hacked
     ? "500.00 USD to a stranger"
     : "5.00 USD to Karim";
-  find("#behind-shown").replaceChildren(
-    ...askedLines(session).map((line) => create("div", {}, line)),
-  );
-  const karim = state.contacts.find(({ address }) => address === own.karim);
-  find("#contact-tip").hidden =
-    mode === "honest-dialog" ||
-    Boolean(karim && isActive(karim, state.ledgerTime));
+  renderShown(session);
 }
