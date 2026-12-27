@@ -4,8 +4,9 @@
 //! to show. `__check_auth` rebuilds that text from the call being authorized and
 //! refuses any difference. Everything it does not recognise is refused.
 //!
-//! The comment of `__check_auth` says "showed" for "was asked to show": it is
-//! part of the compiled contract, and changing it would change its hash.
+//! In the comments of `add_contact` and `__check_auth`, what the dialog "showed"
+//! or holds means what it was asked to show. They are part of the compiled
+//! contract, so correcting them would change its hash.
 
 #![no_std]
 

@@ -1,6 +1,7 @@
 //! Values stored by the wallet or exchanged with it.
 //!
-//! "Shown" below means what the dialog is asked to show. These comments are
+//! In the comments of `currency`, `contact_delay` and `Contact::active_at`, what
+//! is "shown" or "in the dialog" means what the dialog is asked to show. They are
 //! part of the compiled contract, so correcting them would change its hash.
 
 use soroban_sdk::{contracttype, Address, Bytes, BytesN, String, Vec};
