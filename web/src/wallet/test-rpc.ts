@@ -1,15 +1,21 @@
 /** A testnet RPC whose every answer is chosen by the test. */
 import { vi } from "vitest";
 
+/** Fails when the test did not choose an answer, now or after a reset. */
+const unexpected = (method: string) =>
+  vi.fn(async () => {
+    throw new Error(`Unexpected call to ${method}`);
+  }) as ReturnType<typeof vi.fn>;
+
 /** The methods that the app calls. */
 export const server = {
-  getAccount: vi.fn(),
-  getLatestLedger: vi.fn(),
-  getLedgerEntries: vi.fn(),
-  getTransaction: vi.fn(),
-  pollTransaction: vi.fn(),
-  sendTransaction: vi.fn(),
-  simulateTransaction: vi.fn(),
+  getAccount: unexpected("getAccount"),
+  getLatestLedger: unexpected("getLatestLedger"),
+  getLedgerEntries: unexpected("getLedgerEntries"),
+  getTransaction: unexpected("getTransaction"),
+  pollTransaction: unexpected("pollTransaction"),
+  sendTransaction: unexpected("sendTransaction"),
+  simulateTransaction: unexpected("simulateTransaction"),
 };
 
 /**
