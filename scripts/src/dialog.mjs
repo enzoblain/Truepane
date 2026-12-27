@@ -4,6 +4,7 @@
  */
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { expectedPrefix, paymentFields } from "../../web/src/shared/dialog.mjs";
+import { publicPoint } from "../../web/src/shared/public-key.mjs";
 import { toLowS } from "../../web/src/shared/signature.mjs";
 
 export {
@@ -43,8 +44,8 @@ export function generateOwner() {
   const { publicKey, privateKey } = generateKeyPairSync("ec", {
     namedCurve: "P-256",
   });
-  // An uncompressed point ends every SPKI encoding of the key.
-  const point = publicKey.export({ format: "der", type: "spki" }).subarray(-65);
+  const spki = publicKey.export({ format: "der", type: "spki" });
+  const point = Buffer.from(publicPoint(spki));
   return { point, privateKey };
 }
 

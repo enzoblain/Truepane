@@ -1,4 +1,5 @@
 /** The dialogs confirmed on the test page: how they are kept and exported. */
+import { publicPoint } from "../src/shared/public-key.mjs";
 import type { Confirmation, StoredCredential } from "../src/spc/browser";
 import type { PaymentFields } from "../src/spc/client-data";
 import { fromBase64Url, toBase64Url } from "../src/spc/encoding";
@@ -7,8 +8,6 @@ import type { Check } from "../src/spc/verify";
 import type { CaseId } from "./cases";
 
 const STORAGE_KEY = "truepane.dialog-test.v1";
-/** An uncompressed P-256 point ends every SPKI encoding of the key. */
-const PUBLIC_KEY_BYTES = 65;
 
 export type Visibility = "all" | "part" | "none";
 
@@ -143,7 +142,7 @@ export function toSample(
     requested,
     credentialId: credential.id,
     publicKey: toBase64Url(
-      fromBase64Url(credential.publicKeySpki).slice(-PUBLIC_KEY_BYTES),
+      publicPoint(fromBase64Url(credential.publicKeySpki)),
     ),
     clientDataText: new TextDecoder("utf-8", { ignoreBOM: true }).decode(
       assertion.clientDataJSON,

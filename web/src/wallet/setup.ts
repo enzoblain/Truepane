@@ -18,6 +18,7 @@ import {
   HashIdPreimageContractId,
   type ScVal,
 } from "@stellar/stellar-sdk/xdr";
+import { publicPoint } from "../shared/public-key.mjs";
 import type { StoredCredential } from "../spc/browser";
 import { fromBase64Url, fromHex, toBase64Url } from "../spc/encoding";
 import { balance } from "./chain";
@@ -43,12 +44,10 @@ export const RECOVERY_DELAY = 24 * 60 * 60;
 export const STARTING_USD = 1_000n * 10_000_000n;
 /** XLM lent to the example payee: its account and one trustline need 1.5. */
 const PAYEE_XLM = "10";
-/** An uncompressed P-256 point ends every SPKI encoding of the key. */
-const PUBLIC_KEY_BYTES = 65;
 
 /** The public point of a passkey. */
 const ownerPoint = ({ publicKeySpki }: StoredCredential) =>
-  fromBase64Url(publicKeySpki).slice(-PUBLIC_KEY_BYTES);
+  publicPoint(fromBase64Url(publicKeySpki));
 
 /** The passkey as a contract reads it. */
 export const ownerKey = (credential: StoredCredential): ScVal =>
