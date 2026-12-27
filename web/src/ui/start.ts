@@ -99,11 +99,12 @@ async function createFromForm(): Promise<void> {
     saved = newWallet(credential);
   }
   const current = saved;
-  if (!hasRecovery(current) && own.checked) {
-    current.ownRecovery = cleanAddress(recoveryField.value);
-  }
+  const typed = !hasRecovery(current) && own.checked;
+  if (typed) current.ownRecovery = cleanAddress(recoveryField.value);
   const problem = save(current);
   if (problem) {
+    // Kept, it would hide the address typed for the next attempt.
+    if (typed) delete current.ownRecovery;
     say(message, problemText(problem), "error");
     return;
   }
