@@ -2,7 +2,7 @@
 
 Who builds what, and when, until the Stellar Hacks: Full Orbit submission. Every agent picks its task here and works only on it.
 
-Last updated: 2026-12-26. All times are Europe/Paris (UTC+1). Days are targets.
+Last updated: 2026-12-27. All times are Europe/Paris (UTC+1). Days are targets.
 
 ## Who is who
 | Person | Role | Time zone | Owns (folders) |
@@ -67,6 +67,7 @@ Defects found by the reviews. They go straight to `main`, one pull request each.
 | # | Task | When | Depends on | Branch | Files | Done when | Status |
 |---|------|------|------------|--------|-------|-----------|--------|
 | T11 | Two tabs never send the same payment, on the demo or the wallet page (#21) | Dec 26 | T9 | `fix/demo-two-tabs` | web/, docs/roadmap.md | A second tab gets a message and no dialog while another one pays, and after the same payment was sent elsewhere; tested for both accounts, and in two real tabs; the tests that the reviews of #18 and #19 asked for exist | ✅ |
+| T19 | What a first reader could not follow: what the demo's dialog is really asked to show, where to read error 147, the recovery path in the submission, and small inexact texts (#32) | Dec 27 | T15, T18 | `docs/first-reader-fixes` | README.md, docs/, web/ (texts), soroban/README.md | The demo says before the dialog whether it is asked to show Karim's name or his address, tested for both; the submission says how recovery works; every admission of a limit is kept; the test guide is still exact | ✅ |
 
 ## Crunch mode (from Dec 29, 09:00)
 - Only demo-path fixes on `hotfix/...` branches; merge freeze at 20:30; submission at 21:00.

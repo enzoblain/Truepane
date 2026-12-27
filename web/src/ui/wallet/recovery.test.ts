@@ -31,6 +31,8 @@ it("warns about a recovery and cancels the one that was read", async () => {
   const sent = network(HASH);
   await open();
   expect($("recovery-alert").hidden).toBe(false);
+  // The contract has no deadline for the owner.
+  expect($("recovery-text").textContent).toContain("even after the delay");
   expect($("recovery-alert-text").textContent).toContain(
     `can move all the funds to ${STRANGER} from`,
   );

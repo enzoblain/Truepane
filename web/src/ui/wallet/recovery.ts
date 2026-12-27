@@ -29,7 +29,7 @@ export function renderRecovery(wallet: WalletState, canApprove: boolean): void {
     : "None in progress";
   find("#recovery-delay").textContent = duration(recoveryDelay);
   find("#recovery-text").textContent =
-    "If the passkey is lost, the recovery address can move the funds to another address. It must announce it first, and the owner can cancel until the delay has passed. It can do nothing else. This app only cancels a recovery: starting or finishing one takes the Stellar command line, and this wallet's address. Keep the address with the recovery key.";
+    "If the passkey is lost, the recovery address can move the funds to another address. It must announce it first, then wait for the delay. It can do nothing else. The owner can cancel at any time, even after the delay, but what has already moved does not come back. This app only cancels a recovery: starting or finishing one takes the Stellar command line, and this wallet's address. Keep the address with the recovery key.";
   find("#recovery-link").replaceChildren(
     externalLink(addressUrl(recoveryAddress), recoveryAddress),
   );

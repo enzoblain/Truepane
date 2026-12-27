@@ -6,14 +6,18 @@ To paste into DoraHacks. Update it with the README after the [device tests](devi
 
 **A web page can lie about what you pay. Truepane is a Stellar smart wallet that pays only what the browser's payment dialog was asked to show.**
 
-Chrome and Edge can open a payment dialog that shows a payee and an amount before you use your fingerprint. The browser draws it, not the page. A hacked page can still ask it to show a lie, but the passkey signs that text, and the wallet's contract refuses a transfer that differs from it.
+A hacked page has two choices: ask the dialog to show the real payment, and you can see it there; or ask it to show a lie, and the contract refuses.
+
+Chrome and Edge can open a payment dialog that shows a payee and an amount before you use your fingerprint. The page chooses its text, but the browser draws it and the passkey signs it. The wallet's contract refuses a transfer that differs from that text.
 
 One attack, two accounts, on testnet. The page says "5 USD to Karim" but asks for 500 test USD, which have no value, to a stranger:
 
-- Truepane refuses it: https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a
+- Truepane refuses it: https://stellar.expert/explorer/testnet/tx/056b37431f80aa0700d1b365c927d8e305aba2ceed38ed2e5e7a7788a655252a. To see why, open the arrows beside the call: error 147, which the contract names `WrongPayee`. To read the signed text: https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#read-a-signed-text
 - An ordinary passkey account, our own minimal contract made for comparison, loses them: https://stellar.expert/explorer/testnet/tx/b69ee7183311ae99a350085a52f16d6d9c45b114eede15b9236651c439b040cc
 
-Nobody has used the real dialog with a fingerprint yet: a browser's test mode approved both attempts. The contract checks what the browser was asked to show, not what a person read.
+Screenshot of the demo page after the same attack on two new accounts, with automatic approvals (this is not the browser's payment dialog): https://github.com/enzoblain/Truepane/blob/main/docs/images/demo-refusal.png
+
+Nobody has used the real dialog with a fingerprint yet: a browser's test mode approved every attempt. The contract checks what the browser was asked to show, not what a person read.
 
 - Live wallet: https://enzoblain.github.io/Truepane/
 - Hacked-page demo: https://enzoblain.github.io/Truepane/demo/
@@ -29,7 +33,11 @@ It has happened on other chains. In 2021, a script injected in BadgerDAO's site 
 
 The dialog is the browser's Secure Payment Confirmation. The wallet is a Soroban smart account: its `__check_auth` rebuilds that text from the transfer itself and refuses any difference. It accepts one transfer per approval. The only other calls it accepts are adding or removing a contact and cancelling a recovery, which the dialog is asked to show too.
 
+One path does not use the dialog: the recovery address chosen when the wallet is created can announce a move of all the funds to another address, then make it after a delay (one day in this app, 60 seconds to 90 days in the contract); it stays open, even for tokens that arrive later, until the owner cancels it in the dialog.
+
 ## Demo
+
+For the clearest demo, first add Karim as a contact in the wallet and wait one minute. Otherwise the dialog is asked to show his address in two halves, not his name.
 
 1. A healthy page asks for 5 USD to Karim. The contract accepts.
 2. A hacked page asks for 500 USD to a stranger, and asks the dialog to show 5 USD to Karim. The contract refuses, with a failed transaction as proof.
@@ -68,7 +76,7 @@ Contracts on testnet:
 
 - Paying needs Chrome or Edge on macOS, Windows or Android, with a built-in fingerprint reader, face unlock or device PIN.
 - Someone who confirms the dialog without reading it still pays.
-- A hacked page can give a thief's address when a contact is added: compare the address with one you got from the payee outside the page.
+- A hacked page can give a thief's address when a contact is added, or when an unknown address is paid directly: compare the address with one you got from the payee outside the page.
 - A hacked page can keep an approval and send it later, and two identical approvals are two payments.
 - The page that creates a wallet must be trusted at that moment.
 - Transfers only: no swap and no deposit.

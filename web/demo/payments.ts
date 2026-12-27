@@ -17,10 +17,10 @@ import { checkPayee } from "../src/wallet/payee";
 import { type Ending, sendOnce } from "../src/wallet/send-once";
 import { paymentKey, sameUnknown } from "../src/wallet/sent";
 import { refreshBalances, renderAccounts } from "./accounts";
-import { lie, shownLines } from "./attack";
+import { lie, nameIn, shownLines } from "./attack";
 import { exclusively, payButton, payMessage } from "./controls";
 import { sendWithoutSimulation } from "./force";
-import { renderMode } from "./mode";
+import { renderMode, renderShown } from "./mode";
 import { openPrompt, openStranger } from "./plain";
 import { isLie, refusalOf, refusalText, sayRefusal } from "./refusals";
 import {
@@ -168,11 +168,30 @@ export interface Payments {
 export function createPayments(session: DemoSession): Payments {
   /** What each account is ready to sign. */
   const ready: Partial<Record<Account, Prepared>> = {};
+  const keep = (account: Account, prepared: Prepared) => {
+    ready[account] = prepared;
+    if (account === "truepane") session.prepared = prepared.call.lines;
+  };
+  const drop = (account: Account) => {
+    delete ready[account];
+    if (account === "truepane") session.prepared = null;
+  };
+  const forget = (account: Account) => {
+    drop(account);
+    payButton(account).textContent = PAY;
+    say(payMessage(account), "");
+  };
 
   const prepareFor = async (account: Account) => {
     const message = payMessage(account);
     const since = Date.now();
     say(message, "");
+    drop(account);
+    for (const other of ACCOUNTS) {
+      const prepared = ready[other];
+      // What it announced may not be true of the payment prepared next.
+      if (prepared && !isFresh(prepared.call)) forget(other);
+    }
     try {
       session.refuseReplaced();
       const payer = Keypair.fromSecret(session.own.payerSecret);
@@ -188,11 +207,14 @@ export function createPayments(session: DemoSession): Payments {
         say(message, pendingText(account), "error");
         return;
       }
-      ready[account] = { call, payer, since };
+      keep(account, { call, payer, since });
       payButton(account).textContent = OPEN[account];
-      say(message, readyText(account, session.mode));
+      say(message, readyText(account, session.mode, nameIn(call.lines)));
     } catch (error) {
       sayPaymentFailure(account, error);
+    } finally {
+      // The wallet was read again: its contacts may have changed.
+      renderShown(session);
     }
   };
 
@@ -208,11 +230,12 @@ export function createPayments(session: DemoSession): Payments {
         await pay(account, prepared, session);
       } finally {
         // An approval serves once: the next payment is prepared again.
-        delete ready[account];
+        drop(account);
         button.textContent = PAY;
       }
       // The payment is over: a failed read only leaves the old balances.
       await refreshBalances(session).catch(() => {});
+      renderShown(session);
     });
   };
 
@@ -222,11 +245,7 @@ export function createPayments(session: DemoSession): Payments {
 
   return {
     reset: () => {
-      for (const account of ACCOUNTS) {
-        delete ready[account];
-        payButton(account).textContent = PAY;
-        say(payMessage(account), "");
-      }
+      for (const account of ACCOUNTS) forget(account);
     },
   };
 }

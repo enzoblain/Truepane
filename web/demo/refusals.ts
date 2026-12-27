@@ -51,7 +51,11 @@ export function sayRefusal(
   const message = payMessage(account);
   const { text } = explain(error);
   if (isProof(account, refusal, session)) {
-    say(message, `${text} The proof is a failed transaction.`, "success");
+    say(
+      message,
+      `${text} The proof is a failed transaction: in the explorer, open the arrows beside the call to see error ${LIE_CODE}.`,
+      "success",
+    );
     return;
   }
   say(

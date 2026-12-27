@@ -72,6 +72,10 @@
                 >View the refused transaction</a
               >
             </div>
+            <p class="hint">
+              In the explorer, open the arrows beside the call to see error 147, which the contract
+              names WrongPayee.
+            </p>
           </section>
           <section class="panel" aria-labelledby="recorded-plain">
             <h3 id="recorded-plain">Ordinary account: 500 USD lost</h3>
@@ -106,7 +110,8 @@
               <input type="radio" name="mode" value="lying-dialog" autocomplete="off" />
               <span
                 ><strong>Hacked, with a lying dialog: try this first</strong><br />It asks for 500 USD
-                to a stranger, and asks the payment dialog to show 5 USD to Karim.</span
+                to a stranger, and asks the payment dialog to show 5 USD to Karim: his name if he is an
+                active contact, or else his address.</span
               >
             </label>
             <label class="choice">
@@ -129,6 +134,12 @@
             <section class="panel" aria-labelledby="truepane-title">
               <h3 id="truepane-title">Truepane wallet</h3>
               <p class="amount" id="truepane-balance"></p>
+              <p id="contact-tip" class="hint" hidden>
+                Karim is not an active contact, so the dialog is asked to show his address in two
+                halves. To see his name instead, <a href="../">add him in the wallet</a> and wait one
+                minute.
+              </p>
+              <p id="contact-wait" class="hint" hidden></p>
               <div class="actions">
                 <button type="button" id="truepane-pay" aria-describedby="truepane-title"></button>
               </div>
@@ -180,10 +191,6 @@
             <dt>An ordinary passkey prompt can show</dt>
             <dd>The site and the passkey's name. It has no place for an amount or a payee.</dd>
           </dl>
-          <p id="contact-tip" class="hint" hidden>
-            Karim is not an active contact, so the dialog shows his address in two halves.
-            <a href="../">Add him in the wallet</a> to see his name instead.
-          </p>
         </section>
 
         <section id="results-section" aria-labelledby="results-title" hidden>

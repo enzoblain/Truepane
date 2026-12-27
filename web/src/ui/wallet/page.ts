@@ -29,6 +29,7 @@ function renderBalances({ tokens }: WalletState): void {
       ),
     ),
   );
+  find("#usd-note").hidden = !tokens.some(({ currency }) => currency === "USD");
 }
 
 /** Says that the address of the page holds no contract ID. */

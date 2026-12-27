@@ -61,6 +61,7 @@ it("sends the lie and shows why the contract refused it", async () => {
   expect(authorization.submitCall).not.toHaveBeenCalled();
   expect($("truepane-message").textContent).toContain("WrongPayee, 147");
   expect($("truepane-message").textContent).toContain("The proof");
+  expect($("truepane-message").textContent).toContain("open the arrows");
   expect($("truepane-message").dataset.tone).toBe("success");
   expect($("truepane-message").querySelector("a")?.href).toContain(HASH);
   expect(loadDemo(WALLET).results).toMatchObject([

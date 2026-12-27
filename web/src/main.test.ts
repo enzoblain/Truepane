@@ -103,6 +103,14 @@ it("says why it cannot create a wallet in an unsupported browser", async () => {
   expect($("look-form").hidden).toBe(false);
 });
 
+it("does not call an unsupported browser an error", async () => {
+  spc.checkSupport.mockResolvedValue({ ok: false, message: "No dialog here." });
+  await open();
+  expect($("support").dataset.tone).toBe("neutral");
+  expect($("support").textContent).toContain("No dialog here.");
+  expect($("support").querySelector("button")).toBeNull();
+});
+
 it("still opens a saved wallet in an unsupported browser", async () => {
   spc.checkSupport.mockResolvedValue(NO_DIALOG);
   store(OWN);

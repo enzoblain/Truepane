@@ -1,9 +1,9 @@
 <div id="start" hidden>
   <h1>A wallet that pays only what the payment dialog was asked to show</h1>
   <p>
-    For each payment, your browser opens its own dialog, which this page cannot draw or change.
-    The wallet is a contract: it compares the payment with what the dialog was asked to show,
-    and refuses any difference.
+    For each payment, this page chooses what your browser's payment dialog is asked to show, but
+    the browser draws it and your passkey signs that text. The wallet is a contract: it compares
+    the payment with what the dialog was asked to show, and refuses any difference.
   </p>
   <p id="support" class="message" role="status"></p>
 
@@ -24,7 +24,8 @@
       <a class="action secondary" href="demo/">Try the hacked-page demo</a>
     </div>
     <p class="hint">
-      The transaction opens in any browser. The demo attacks your own test wallet, so create one
+      The transaction opens in any browser: open the arrows beside the call to see error 147,
+      which the contract names WrongPayee. The demo attacks your own test wallet, so create one
       first. Without the payment dialog, it shows a recorded run.
     </p>
   </section>

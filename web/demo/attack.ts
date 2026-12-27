@@ -2,6 +2,7 @@
  * What a hacked page changes. The wallet's own pages never import this folder:
  * `isolation.test.ts` checks it.
  */
+import { StrKey } from "@stellar/stellar-sdk/base";
 import type { PreparedCall } from "../src/wallet/authorization";
 import type { OwnerCall, Token } from "../src/wallet/calls";
 import type { WalletState } from "../src/wallet/chain";
@@ -64,6 +65,12 @@ export function shownLines(
   { contacts, ledgerTime }: Pick<WalletState, "contacts" | "ledgerTime">,
 ): DialogLines {
   return dialogLines(shown, contacts, ledgerTime);
+}
+
+/** The name in these lines, or null when they hold an address in two halves. */
+export function nameIn({ payeeName, instrument }: DialogLines): string | null {
+  const address = payeeName + instrument.details;
+  return StrKey.isValidEd25519PublicKey(address) ? null : payeeName;
 }
 
 /**
