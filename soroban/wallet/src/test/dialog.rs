@@ -96,14 +96,19 @@ fn refuses_every_cut_of_an_accepted_text() {
 }
 
 #[test]
-fn refuses_a_text_too_long_to_read() {
+fn reads_a_text_up_to_2048_bytes() {
     let fixture = Fixture::new();
     let mut text = Dialog::contact("Karim", "5.00").text(&PAYLOAD);
     text.pop();
-    text.push_str(&format!(r#","later":"{}"}}"#, "x".repeat(2048)));
-    let call = fixture.transfer(&fixture.karim, 50_000_000);
-    let result = fixture.check(&PAYLOAD, &fixture.sign(&text), vec![&fixture.env, call]);
-    assert_eq!(result, Err(Some(Error::TextTooLong)));
+    text.push_str(r#","later":""#);
+    for (length, expected) in [(2048, Ok(())), (2049, Err(Some(Error::TextTooLong)))] {
+        // Two more bytes close the text.
+        let filler = "x".repeat(length - text.len() - 2);
+        let text = format!(r#"{text}{filler}"}}"#);
+        let call = fixture.transfer(&fixture.karim, 50_000_000);
+        let result = fixture.check(&PAYLOAD, &fixture.sign(&text), vec![&fixture.env, call]);
+        assert_eq!(result, expected, "{length}");
+    }
 }
 
 #[test]

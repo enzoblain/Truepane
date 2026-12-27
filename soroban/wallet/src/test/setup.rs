@@ -1,6 +1,24 @@
-//! Settings refused at creation.
+//! Settings accepted and refused at creation.
 
 use super::*;
+use soroban_sdk::{contract, contractimpl, symbol_short};
+
+/// A token that only tells its decimals: a Stellar asset always has 7.
+#[contract]
+struct Coin;
+
+#[contractimpl]
+impl Coin {
+    pub fn __constructor(env: Env, decimals: u32) {
+        let key = symbol_short!("decimals");
+        env.storage().instance().set(&key, &decimals);
+    }
+
+    pub fn decimals(env: Env) -> u32 {
+        let key = symbol_short!("decimals");
+        env.storage().instance().get(&key).unwrap()
+    }
+}
 
 /// Settings of a wallet that would be accepted.
 struct Settings {
@@ -17,7 +35,7 @@ fn create(change: impl FnOnce(&Env, &Address, &mut Settings)) -> Result<(), Erro
         .register_stellar_asset_contract_v2(Address::generate(&env))
         .address();
     let mut settings = Settings {
-        key: public_key(&env, &SigningKey::from_slice(&[7; 32]).unwrap()),
+        key: public_key(&env, &key(7)),
         site: site(&env, ORIGIN),
         tokens: vec![&env, token(&env, &usd, "USD")],
         recovery: Address::generate(&env),
@@ -48,10 +66,22 @@ fn accepts_valid_settings() {
 fn refuses_an_unusable_key_or_site() {
     let key = create(|env, _, settings| settings.key = BytesN::from_array(env, &[2; 65]));
     assert_eq!(key, Err(Error::InvalidKey));
-    let long = "x".repeat(129);
-    for origin in ["", "https://a\"b", "https://a\\b", "https://a b", &long] {
-        let result = create(|env, _, settings| settings.site = site(env, origin));
-        assert_eq!(result, Err(Error::InvalidSite), "{origin}");
+    // Each part of the site, with the longest text it may hold.
+    type Part = fn(&mut Site) -> &mut String;
+    let parts: [(Part, usize); 3] = [
+        (|site| &mut site.origin, 128),
+        (|site| &mut site.rp_id, 128),
+        (|site| &mut site.icon, 256),
+    ];
+    for (part, longest) in parts {
+        let with = |text: &str| {
+            create(|env, _, settings| *part(&mut settings.site) = String::from_str(env, text))
+        };
+        assert_eq!(with(&"x".repeat(longest)), Ok(()));
+        let long = "x".repeat(longest + 1);
+        for text in ["", "https://a\"b", "https://a\\b", "https://a b", &long] {
+            assert_eq!(with(text), Err(Error::InvalidSite), "{text}");
+        }
     }
 }
 
@@ -60,7 +90,7 @@ fn accepts_any_key_of_the_curve() {
     // Enough keys to meet both forms of the signature used by the check.
     for seed in 1..=20 {
         let result = create(|env, _, settings| {
-            settings.key = public_key(env, &SigningKey::from_slice(&[seed; 32]).unwrap());
+            settings.key = public_key(env, &key(seed));
         });
         assert_eq!(result, Ok(()));
     }
@@ -93,9 +123,52 @@ fn refuses_unusable_tokens() {
 }
 
 #[test]
-fn refuses_delays_out_of_range() {
-    for delays in [(59, 60), (60, 59), (60, u64::MAX), (u64::MAX, 60)] {
-        let result = create(|_, _, settings| settings.delays = delays);
-        assert_eq!(result, Err(Error::InvalidDelay));
+fn accepts_only_the_decimals_that_the_dialog_can_show() {
+    for (decimals, expected) in [
+        (0, Ok(())),
+        (10, Ok(())),
+        (11, Err(Error::InvalidToken)),
+        (u32::MAX, Err(Error::InvalidToken)),
+    ] {
+        let result = create(|env, _, settings| {
+            let coin = env.register(Coin, (decimals,));
+            settings.tokens = vec![env, token(env, &coin, "EUR")];
+        });
+        assert_eq!(result, expected, "{decimals}");
     }
+}
+
+#[test]
+fn accepts_delays_from_one_minute_to_90_days() {
+    const LONGEST: u64 = 90 * 86_400;
+    for (delay, expected) in [
+        (59, Err(Error::InvalidDelay)),
+        (60, Ok(())),
+        (LONGEST, Ok(())),
+        (LONGEST + 1, Err(Error::InvalidDelay)),
+        (u64::MAX, Err(Error::InvalidDelay)),
+    ] {
+        for delays in [(delay, 3_600), (3_600, delay)] {
+            let result = create(|_, _, settings| settings.delays = delays);
+            assert_eq!(result, expected, "{delays:?}");
+        }
+    }
+}
+
+#[test]
+fn refuses_to_be_its_own_recovery_address() {
+    let fixture = Fixture::new();
+    let env = &fixture.env;
+    let result = env.as_contract(&fixture.wallet, || {
+        Wallet::__constructor(
+            env.clone(),
+            public_key(env, &fixture.key),
+            site(env, ORIGIN),
+            vec![env, token(env, &fixture.usd, "USD")],
+            fixture.wallet.clone(),
+            CONTACT_DELAY,
+            RECOVERY_DELAY,
+        )
+    });
+    assert_eq!(result, Err(Error::InvalidRecovery));
 }

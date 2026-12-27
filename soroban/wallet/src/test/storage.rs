@@ -21,12 +21,31 @@ fn aging() -> Fixture {
     fixture
 }
 
+/// The owner approves a payment.
+fn approve_payment(fixture: &Fixture) {
+    let transfer = fixture.transfer(&fixture.karim, 10_000_000);
+    let asked = Dialog::contact("Karim", "1.00");
+    assert_eq!(fixture.check_dialog(transfer, &asked), Ok(()));
+}
+
 #[test]
 fn an_approved_call_keeps_the_wallet_for_90_days() {
     let fixture = aging();
-    let transfer = fixture.transfer(&fixture.karim, 10_000_000);
-    let shown = Dialog::contact("Karim", "1.00");
-    assert_eq!(fixture.check_dialog(transfer, &shown), Ok(()));
+    approve_payment(&fixture);
+    assert_eq!(lifetime(&fixture), RENEWED);
+}
+
+#[test]
+fn a_call_renews_the_wallet_only_from_30_days_before_its_end() {
+    let fixture = aging();
+    approve_payment(&fixture);
+    let ledger = fixture.env.ledger();
+    let renewed_at = ledger.sequence();
+    ledger.set_sequence_number(renewed_at + 60 * DAY_IN_LEDGERS - 1);
+    approve_payment(&fixture);
+    assert_eq!(lifetime(&fixture), 30 * DAY_IN_LEDGERS + 1);
+    ledger.set_sequence_number(renewed_at + 60 * DAY_IN_LEDGERS);
+    approve_payment(&fixture);
     assert_eq!(lifetime(&fixture), RENEWED);
 }
 

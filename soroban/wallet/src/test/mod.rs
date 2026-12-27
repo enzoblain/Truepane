@@ -8,11 +8,12 @@ mod dialog;
 mod events;
 mod recovery;
 mod setup;
+mod signing;
 mod storage;
 
 extern crate std;
 
-use p256::ecdsa::{signature::Signer, SigningKey};
+use p256::ecdsa::SigningKey;
 use soroban_sdk::{
     auth::{Context, ContractContext},
     testutils::{Address as _, Ledger},
@@ -27,6 +28,8 @@ use soroban_sdk::{
 };
 use std::format;
 
+pub use signing::{key, public_key, PRESENT_AND_VERIFIED};
+
 use crate::{AllowedToken, Error, Signature, Site, Wallet, WalletClient};
 
 pub const ORIGIN: &str = "http://localhost:5173";
@@ -34,9 +37,8 @@ pub const ICON: &str = "http://localhost:5173/instrument.png";
 pub const CONTACT_DELAY: u64 = 3_600;
 pub const RECOVERY_DELAY: u64 = 86_400;
 const START: u64 = 1_700_000_000;
-const PRESENT_AND_VERIFIED: u8 = 0x05;
 
-/// What a dialog displayed.
+/// What a dialog was asked to show.
 #[derive(Clone)]
 pub struct Dialog {
     pub payee: std::string::String,
@@ -129,7 +131,7 @@ impl Fixture {
     }
 
     pub fn with_karim(env: Env, karim: Address) -> Self {
-        let owner = public_key(&env, &signing_key());
+        let owner = public_key(&env, &key(7));
         let site = site(&env, ORIGIN);
         Self::with_owner(env, karim, owner, site)
     }
@@ -167,7 +169,7 @@ impl Fixture {
             usd,
             karim,
             recovery,
-            key: signing_key(),
+            key: key(7),
             nonce: core::cell::Cell::new(1),
         }
     }
@@ -206,22 +208,7 @@ impl Fixture {
     }
 
     pub fn sign_with(&self, key: &SigningKey, rp_id: &str, flags: u8, text: &str) -> Signature {
-        let env = &self.env;
-        let sha256 = |bytes: &[u8]| {
-            env.crypto()
-                .sha256(&Bytes::from_slice(env, bytes))
-                .to_array()
-        };
-        let mut data = sha256(rp_id.as_bytes()).to_vec();
-        data.extend([flags, 0, 0, 0, 0]);
-        let signed = [data.as_slice(), &sha256(text.as_bytes())].concat();
-        let signature: p256::ecdsa::Signature = key.sign(&signed);
-        let signature = signature.normalize_s().unwrap_or(signature);
-        Signature {
-            authenticator_data: Bytes::from_slice(env, &data),
-            client_data_json: Bytes::from_slice(env, text.as_bytes()),
-            signature: BytesN::from_array(env, &signature.to_bytes().into()),
-        }
+        signing::sign(&self.env, key, rp_id, flags, text)
     }
 
     /// Runs `__check_auth` alone. `Err(None)` is a refusal by the host, such as
@@ -323,15 +310,6 @@ impl Fixture {
         let entry = self.entry(&self.wallet, function, args, dialog);
         self.env.set_auths(&[entry]);
     }
-}
-
-fn signing_key() -> SigningKey {
-    SigningKey::from_slice(&[7; 32]).unwrap()
-}
-
-pub fn public_key(env: &Env, key: &SigningKey) -> BytesN<65> {
-    let point = key.verifying_key().to_encoded_point(false);
-    BytesN::from_array(env, point.as_bytes().try_into().unwrap())
 }
 
 pub fn site(env: &Env, origin: &str) -> Site {

@@ -2,9 +2,12 @@
 
 extern crate std;
 
-use p256::ecdsa::{signature::Signer, SigningKey};
+// The wallet's own test file, so that both accounts get the same signatures.
+#[path = "../../wallet/src/test/signing.rs"]
+mod signing;
+
 use soroban_sdk::{
-    testutils::{storage::Instance as _, Address as _},
+    testutils::{storage::Instance as _, Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
     vec,
     xdr::{
@@ -17,19 +20,10 @@ use soroban_sdk::{
 use std::format;
 
 use crate::{passkey, Config, Error, PlainAccount, PlainAccountClient, Signature};
+use signing::{key, public_key, sign, PRESENT_AND_VERIFIED};
 
 const ORIGIN: &str = "http://localhost:5173";
-const PRESENT_AND_VERIFIED: u8 = 0x05;
 const PAYLOAD: [u8; 32] = [9; 32];
-
-fn key(seed: u8) -> SigningKey {
-    SigningKey::from_slice(&[seed; 32]).unwrap()
-}
-
-fn public_key(env: &Env, key: &SigningKey) -> BytesN<65> {
-    let point = key.verifying_key().to_encoded_point(false);
-    BytesN::from_array(env, point.as_bytes().try_into().unwrap())
-}
 
 fn create(env: &Env) -> Address {
     env.register(
@@ -51,24 +45,6 @@ fn text(kind: &str, payload: &[u8; 32], origin: &str, end: &str) -> std::string:
 
 fn honest(payload: &[u8; 32]) -> std::string::String {
     text("webauthn.get", payload, ORIGIN, r#","crossOrigin":false}"#)
-}
-
-fn sign(env: &Env, key: &SigningKey, rp_id: &str, flags: u8, text: &str) -> Signature {
-    let sha256 = |bytes: &[u8]| {
-        env.crypto()
-            .sha256(&Bytes::from_slice(env, bytes))
-            .to_array()
-    };
-    let mut data = sha256(rp_id.as_bytes()).to_vec();
-    data.extend([flags, 0, 0, 0, 0]);
-    let signed = [data.as_slice(), &sha256(text.as_bytes())].concat();
-    let signature: p256::ecdsa::Signature = key.sign(&signed);
-    let signature = signature.normalize_s().unwrap_or(signature);
-    Signature {
-        authenticator_data: Bytes::from_slice(env, &data),
-        client_data_json: Bytes::from_slice(env, text.as_bytes()),
-        signature: BytesN::from_array(env, &signature.to_bytes().into()),
-    }
 }
 
 /// Runs `__check_auth` alone. `Err(None)` is a refusal by the host, such as a
@@ -126,8 +102,39 @@ fn an_approved_call_keeps_the_account_for_90_days() {
     assert!(lifetime() < 30 * DAY_IN_LEDGERS);
     let text = honest(&PAYLOAD);
     let signature = sign(&env, &key(7), "localhost", PRESENT_AND_VERIFIED, &text);
-    assert_eq!(check_for(&env, &account, signature), Ok(()));
+    let approve = || assert_eq!(check_for(&env, &account, signature.clone()), Ok(()));
+    approve();
     assert_eq!(lifetime(), 90 * DAY_IN_LEDGERS);
+
+    // The next one renews it only once 30 days are left.
+    let renewed_at = env.ledger().sequence();
+    env.ledger()
+        .set_sequence_number(renewed_at + 60 * DAY_IN_LEDGERS - 1);
+    approve();
+    assert_eq!(lifetime(), 30 * DAY_IN_LEDGERS + 1);
+    env.ledger()
+        .set_sequence_number(renewed_at + 60 * DAY_IN_LEDGERS);
+    approve();
+    assert_eq!(lifetime(), 90 * DAY_IN_LEDGERS);
+}
+
+#[test]
+fn reads_a_site_name_up_to_256_bytes() {
+    for (length, expected) in [(256, Ok(())), (257, Err(Some(Error::WrongRelyingParty)))] {
+        let env = Env::default();
+        let rp_id = "x".repeat(length);
+        let account = env.register(
+            PlainAccount,
+            (
+                public_key(&env, &key(7)),
+                String::from_str(&env, ORIGIN),
+                String::from_str(&env, &rp_id),
+            ),
+        );
+        let text = honest(&PAYLOAD);
+        let signature = sign(&env, &key(7), &rp_id, PRESENT_AND_VERIFIED, &text);
+        assert_eq!(check_for(&env, &account, signature), expected, "{length}");
+    }
 }
 
 #[test]
