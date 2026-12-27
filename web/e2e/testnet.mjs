@@ -4,7 +4,10 @@
  * recovery. It also reloads the page at the two worst moments: before the
  * recovery key is confirmed, and right after a payment is sent.
  *
- *   npm run e2e:testnet -- <path to a Chrome, Edge or Chromium binary>
+ *   npm run e2e:testnet -- <path to a Chrome, Edge or Chromium binary> [page]
+ *
+ * `page` is the address of a published copy of the app, with its last slash.
+ * Without it, the script serves this folder at http://localhost:5174/.
  *
  * AUTOMATIC APPROVAL: the browser signs with a virtual authenticator and its
  * own test mode accepts the payment dialog. The signed text and the signature
@@ -30,12 +33,12 @@ import { FRIENDBOT_URL, RPC_URL } from "../src/shared/network.mjs";
 
 const PORT = 5174;
 const DEBUG_PORT = 9392;
-const PAGE = `http://localhost:${PORT}/`;
+const LOCAL_PAGE = `http://localhost:${PORT}/`;
 /** Longest wait for one answer of the browser. */
 const ANSWER_MS = 10_000;
 const TOTAL_MS = 12 * 60 * 1000;
 
-const browserPath = process.argv[2];
+const [browserPath, PAGE = LOCAL_PAGE] = process.argv.slice(2);
 if (!browserPath) {
   console.error("Give the path to a Chrome, Edge or Chromium binary.");
   process.exit(2);
@@ -61,7 +64,7 @@ async function until(label, check, seconds = 90) {
   throw new Error(`Timed out: ${label}`);
 }
 
-/** Opens the page and returns a function that runs code in it, as a click. */
+/** Connects to the page, and returns what a person does and sees there. */
 async function connect() {
   const target = await until("browser", async () => {
     const list = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`);
@@ -133,7 +136,29 @@ async function connect() {
     }
     return result.value;
   };
-  return { inPage, answerDialogs };
+  /**
+   * Runs code on one element.
+   * @param {string} selector
+   * @param {string} code what follows the element, such as `.click()`
+   */
+  const on = (selector, code) =>
+    inPage(`document.querySelector(${JSON.stringify(selector)})${code}`);
+  return {
+    inPage,
+    answerDialogs,
+    /** @param {string} selector */
+    text: (selector) => on(selector, ".innerText"),
+    /** @param {string} selector */
+    click: (selector) => on(selector, ".click()"),
+    /**
+     * Whether an element is visible. It fails when the page has no such
+     * element, so that a wrong selector is never taken for a hidden one.
+     * @param {string} selector
+     */
+    shown: (selector) => on(selector, ".checkVisibility()"),
+    /** The review dialog opens once the transaction is prepared. */
+    reviewOpens: () => until("review", () => on("#review", ".open")),
+  };
 }
 
 /** @typedef {Awaited<ReturnType<typeof connect>>} Page */
@@ -173,21 +198,9 @@ async function startRecovery(wallet, secret) {
  * Goes through the hacked-page demo, from the wallet page and back. The dialog
  * is refused once, as a person who reads it would, then always accepted.
  *
- * @param {Page["inPage"]} inPage
- * @param {Page["answerDialogs"]} answerDialogs
+ * @param {Page} page
  */
-async function runDemo(inPage, answerDialogs) {
-  /** @param {string} selector */
-  const text = (selector) =>
-    inPage(`document.querySelector(${JSON.stringify(selector)}).innerText`);
-  /** @param {string} selector */
-  const click = (selector) =>
-    inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
-  /** @param {string} selector */
-  const shown = (selector) =>
-    inPage(
-      `Boolean(document.querySelector(${JSON.stringify(selector)})?.checkVisibility())`,
-    );
+async function runDemo({ inPage, answerDialogs, text, click, shown }) {
   /**
    * Pays from one account and prints what the page says of it.
    *
@@ -268,30 +281,17 @@ async function runDemo(inPage, answerDialogs) {
 /**
  * Goes through the whole wallet page, with the demo in the middle.
  *
- * @param {Page["inPage"]} inPage
- * @param {Page["answerDialogs"]} answerDialogs
+ * @param {Page} page
  */
-async function run(inPage, answerDialogs) {
-  /** @param {string} selector */
-  const text = (selector) =>
-    inPage(`document.querySelector(${JSON.stringify(selector)}).innerText`);
-  /** @param {string} selector */
-  const click = (selector) =>
-    inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
-  /** @param {string} selector */
-  const shown = (selector) =>
-    inPage(
-      `document.querySelector(${JSON.stringify(selector)}).checkVisibility()`,
-    );
+async function run(page) {
+  const { inPage, text, click, shown, reviewOpens } = page;
   /**
    * Goes through the review and the dialog, and prints the transaction.
    * @param {string} button
    */
   const approve = async (button) => {
     await click(button);
-    await until(`review after ${button}`, () =>
-      inPage(`document.querySelector("#review").open`),
-    );
+    await reviewOpens();
     const title = await text("#review-title");
     const lines = (await text("#review-lines")).replace(/\s*\n+\s*/g, " | ");
     await click("#review-confirm");
@@ -363,7 +363,7 @@ async function run(inPage, answerDialogs) {
   // The same payment again, but the page is reloaded as soon as it is sent.
   await click("#pay-example");
   await click("#pay-review");
-  await until("review", () => inPage(`document.querySelector("#review").open`));
+  await reviewOpens();
   await click("#review-confirm");
   const hash = await until("sent payment", () =>
     inPage(
@@ -379,7 +379,7 @@ async function run(inPage, answerDialogs) {
   }
   console.log(`Reloaded right after sending: found again\n  ${hash}`);
 
-  await runDemo(inPage, answerDialogs);
+  await runDemo(page);
 
   console.log(`Recovery started\n  ${await startRecovery(wallet, secret)}`);
   // A reload also proves that the wallet comes back from storage.
@@ -392,22 +392,27 @@ async function run(inPage, answerDialogs) {
 
 const profile = await mkdtemp(join(tmpdir(), "truepane-e2e-"));
 const web = fileURLToPath(new URL("..", import.meta.url));
-const processes = [
-  spawn(
-    process.execPath,
-    [
-      "node_modules/vite/bin/vite.js",
-      "--port",
-      String(PORT),
-      "--strictPort",
-      "--bypass-lock",
-    ],
-    { cwd: web, stdio: "ignore" },
-  ),
-];
+/** @type {import("node:child_process").ChildProcess[]} */
+const processes = [];
 let failed = false;
 try {
-  await until("local server", async () => (await fetch(PAGE)).ok);
+  if (PAGE === LOCAL_PAGE) {
+    processes.push(
+      spawn(
+        process.execPath,
+        [
+          "node_modules/vite/bin/vite.js",
+          "--port",
+          String(PORT),
+          "--strictPort",
+          "--bypass-lock",
+        ],
+        { cwd: web, stdio: "ignore" },
+      ),
+    );
+  }
+  console.log(`Page ${PAGE}`);
+  await until("page", async () => (await fetch(PAGE)).ok);
   processes.push(
     spawn(
       browserPath,
@@ -429,11 +434,11 @@ try {
   const limit = sleep(TOTAL_MS).then(() => {
     throw new Error("The run took too long");
   });
-  const { inPage, answerDialogs } = await connect();
+  const page = await connect();
   await Promise.race([
-    run(inPage, answerDialogs).catch(async (error) => {
+    run(page).catch(async (error) => {
       // Only the messages: the page itself may be showing the recovery key.
-      const messages = await inPage(
+      const messages = await page.inPage(
         `[...document.querySelectorAll(".message, .step, .field-error, .contact-state")].map((m) => m.innerText).filter(Boolean).join("\\n")`,
       );
       throw new Error(`${error.message}\nThe page says:\n${messages}`);
