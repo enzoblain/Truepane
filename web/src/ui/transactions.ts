@@ -1,7 +1,8 @@
 /** How the pages show the transactions sent from this browser. */
+import { WalletError } from "../wallet/errors";
 import { explorerUrl } from "../wallet/network";
 import type { Activity } from "../wallet/store";
-import { create, externalLink } from "./dom";
+import { create, externalLink, say } from "./dom";
 
 /** What is said of a transaction that no contract accepted or refused. */
 export const UNSETTLED = {
@@ -16,6 +17,27 @@ const linkTo = (hash: string) =>
 /** Ends a message with a link to its transaction. */
 export function appendLink(message: HTMLElement, hash: string): void {
   message.append(" ", linkTo(hash));
+}
+
+/**
+ * Says what to do after a transaction that testnet did not confirm in time.
+ *
+ * @returns whether this was the failure. If not, nothing is said.
+ */
+export function sayUnconfirmed(
+  message: HTMLElement,
+  error: unknown,
+  text: string,
+): boolean {
+  if (
+    !(error instanceof WalletError) ||
+    error.failure.kind !== "unknown-outcome"
+  ) {
+    return false;
+  }
+  say(message, text, "error");
+  appendLink(message, error.failure.hash);
+  return true;
 }
 
 /** One line of a list of transactions, with its outcome in words. */

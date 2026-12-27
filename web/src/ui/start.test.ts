@@ -159,6 +159,75 @@ it("checks the addresses typed on this page", async () => {
   expect($("look-id-error").textContent).toContain("Enter a contract ID");
 });
 
+it("opens the wallet whose ID was typed", async () => {
+  await open();
+  const search = vi.spyOn(location, "search", "set").mockReturnValue();
+  // Pasted in two parts, as from a message.
+  $("look-id").value = ` ${WALLET.slice(0, 28)} ${WALLET.slice(28)}`;
+  $("look-form").querySelector("button")?.click();
+  expect(search).toHaveBeenCalledExactlyOnceWith(`?wallet=${WALLET}`);
+  search.mockRestore();
+});
+
+it("shows the address to correct when its options were closed", async () => {
+  await open();
+  const details = $("create-form").querySelector("details");
+  // What a browser can bring back with the page: the choice, without its event.
+  $("recovery-own").checked = true;
+  expect(details?.open).toBe(false);
+  expect($("recovery-field").hidden).toBe(true);
+  await submit();
+  expect(details?.open).toBe(true);
+  expect($("recovery-field").hidden).toBe(false);
+  expect(document.activeElement).toBe($("recovery-address"));
+  expect($("recovery-address-error").textContent).not.toBe("");
+});
+
+it("asks the browser not to bring back a choice without its field", async () => {
+  await open();
+  for (const id of ["recovery-new", "recovery-own"]) {
+    expect($(id).getAttribute("autocomplete")).toBe("off");
+  }
+});
+
+/** The browser refuses to store anything, until the returned function is called. */
+function refuseStorage(): () => void {
+  const refusal = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+    throw new DOMException("Full", "QuotaExceededError");
+  });
+  return () => refusal.mockRestore();
+}
+
+it("takes a corrected recovery address after the browser refused to store", async () => {
+  const [typo, corrected] = [contract(5), contract(6)];
+  await open();
+  $("recovery-own").click();
+  $("recovery-address").value = typo;
+  const allowStorage = refuseStorage();
+  await submit();
+  allowStorage();
+  expect($("create-message").textContent).toContain("refused to store");
+  expect(testnet.createWallet).not.toHaveBeenCalled();
+  $("recovery-address").value = corrected;
+  await submit();
+  expect(testnet.createWallet.mock.calls[0]?.[0].ownRecovery).toBe(corrected);
+  expect(loadWallet()?.ownRecovery).toBe(corrected);
+});
+
+it("asks to save a new key when the last confirmation was not stored", async () => {
+  await open();
+  await submit();
+  const allowStorage = refuseStorage();
+  await saveKey();
+  allowStorage();
+  expect($("create-message").textContent).toContain("refused to store");
+  await submit();
+  expect(testnet.createWallet).not.toHaveBeenCalled();
+  expect($("recovery-key").hidden).toBe(false);
+  await saveKey();
+  expect(testnet.createWallet).toHaveBeenCalledTimes(1);
+});
+
 it("stores the passkey, then goes on with it after a reload", async () => {
   await open();
   await submit();

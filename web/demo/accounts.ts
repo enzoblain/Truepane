@@ -1,6 +1,7 @@
 /** The accounts of the demo: who they are, what they hold, and their setup. */
 import { externalLink, find, say } from "../src/ui/dom";
-import { explain, wasCancelled } from "../src/ui/messages";
+import { explain, RESUME_LATER, wasCancelled } from "../src/ui/messages";
+import { sayUnconfirmed } from "../src/ui/transactions";
 import { amountText } from "../src/wallet/amount";
 import { balance, readWallet } from "../src/wallet/chain";
 import { addressUrl } from "../src/wallet/network";
@@ -69,6 +70,7 @@ async function createPlain(session: DemoSession): Promise<void> {
       return;
     }
     if (demo.credential) createButton.textContent = "Resume creation";
+    if (sayUnconfirmed(message, error, RESUME_LATER)) return;
     const { text, details } = explain(error);
     say(message, `${text} Finished steps are kept.`, "error", details);
   }
@@ -88,7 +90,9 @@ async function refillAccounts(session: DemoSession): Promise<void> {
       "success",
     );
   } catch (error) {
-    sayFailure(message, error);
+    const uncertain =
+      "Testnet did not confirm the refill in time. Wait a minute, then refill again: only what is still missing is added.";
+    if (!sayUnconfirmed(message, error, uncertain)) sayFailure(message, error);
   }
 }
 

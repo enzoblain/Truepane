@@ -1,6 +1,7 @@
 /** What the page says of a payment, before and after it is sent. */
 import { say } from "../src/ui/dom";
 import { explain } from "../src/ui/messages";
+import { sayUnconfirmed } from "../src/ui/transactions";
 import { WalletError } from "../src/wallet/errors";
 import type { Mode } from "./attack";
 import { payMessage } from "./controls";
@@ -101,6 +102,16 @@ export function sayPaymentFailure(account: Account, error: unknown): void {
     `The same payment was sent at ${time} from ${tab}. Nothing was sent from here. Check its result there before you pay again.`,
     "error",
   );
+}
+
+/** Explains why a payment could not be prepared. Nothing was signed yet. */
+export function sayPreparationFailure(account: Account, error: unknown): void {
+  // Before the prompt, only the stranger's account is sent to testnet.
+  const uncertain =
+    "Testnet did not confirm the stranger's test account in time. No payment was sent. Wait a minute, then try again: the page opens another account.";
+  if (!sayUnconfirmed(payMessage(account), error, uncertain)) {
+    sayPaymentFailure(account, error);
+  }
 }
 
 /** Explains a failure that is not a refusal by the contract on testnet. */

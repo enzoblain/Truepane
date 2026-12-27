@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, it } from "vitest";
-import { $ } from "../src/ui/test-page";
+import { $, settled } from "../src/ui/test-page";
 import { loadDemo, saveDemo } from "./store";
 import {
   authorization,
@@ -44,6 +44,8 @@ it("restores the page from the banner", async () => {
   await click("restore");
   expect($("hacked").hidden).toBe(true);
   expect($("behind-paid").textContent).toBe("5.00 USD to Karim");
+  // The button is gone with the banner.
+  expect(document.activeElement).toBe(modeInput("healthy"));
 });
 
 it("keeps the ordinary account that another tab created", async () => {
@@ -188,4 +190,65 @@ it("refills both accounts, or says why it could not", async () => {
   plain.refill.mockRejectedValue(await failure({ kind: "network" }));
   await click("refill");
   expect($("refill-message").dataset.tone).toBe("error");
+});
+
+it("keeps the mode locked when a payment button is clicked twice", async () => {
+  await open();
+  await click("truepane-pay");
+  let arrive = () => {};
+  authorization.submitCall.mockImplementation(async (...args: unknown[]) => {
+    (args.at(-1) as (hash: string) => void)(HASH);
+    await new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    return HASH;
+  });
+  await click("truepane-pay");
+  await click("truepane-pay");
+  for (const id of ["plain-pay", "refill", "create-plain", "restore"]) {
+    expect($(id).disabled).toBe(true);
+  }
+  await choose("lying-dialog");
+  expect(modeInput("healthy").checked).toBe(true);
+  arrive();
+  await settled();
+  expect($("truepane-message").textContent).toContain("Paid 5.00 USD to Karim");
+  expect($("refill").disabled).toBe(false);
+  expect(authorization.submitCall).toHaveBeenCalledTimes(1);
+});
+
+/** Promises that only the results of payments keep. */
+const LOOKED_UP_LATER = /looked up again|keeps checking/;
+
+it.each([
+  ["refill", "refill", "refill-message", "only what is still missing"],
+  ["create-plain", "setUp", "setup-message", "first looks at what was done"],
+] as const)(
+  "promises no later check when the result of %s is unknown",
+  async (button, action, message, next) => {
+    localStorage.removeItem("truepane.demo.v1");
+    await open();
+    plain[action].mockRejectedValue(
+      await failure({ kind: "unknown-outcome", hash: HASH }),
+    );
+    await click(button);
+    expect($(message).textContent).not.toMatch(LOOKED_UP_LATER);
+    expect($(message).textContent).toContain("in time");
+    expect($(message).textContent).toContain(next);
+    expect($(message).querySelector("a")?.href).toContain(HASH);
+  },
+);
+
+it("says that no payment left when the stranger's account is uncertain", async () => {
+  localStorage.removeItem("truepane.demo.v1");
+  await open();
+  plain.openStranger.mockRejectedValue(
+    await failure({ kind: "unknown-outcome", hash: HASH }),
+  );
+  await choose("lying-dialog");
+  await click("truepane-pay");
+  const message = $("truepane-message");
+  expect(message.textContent).not.toMatch(LOOKED_UP_LATER);
+  expect(message.textContent).toContain("No payment was sent");
+  expect(spc.openDialog).not.toHaveBeenCalled();
 });

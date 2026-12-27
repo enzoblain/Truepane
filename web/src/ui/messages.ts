@@ -103,6 +103,10 @@ export function explain(error: unknown): { text: string; details?: string } {
   };
 }
 
+/** For a creation whose step was not confirmed: resuming never repeats it. */
+export const RESUME_LATER =
+  "Testnet did not confirm this step in time. Resume in a minute: the page first looks at what was done.";
+
 /** Tells whether the person or the browser closed a prompt. */
 export function wasCancelled(error: unknown): boolean {
   return (

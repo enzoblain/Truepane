@@ -18,6 +18,7 @@ import {
   HashIdPreimageContractId,
   type ScVal,
 } from "@stellar/stellar-sdk/xdr";
+import { publicPoint } from "../shared/public-key.mjs";
 import type { StoredCredential } from "../spc/browser";
 import { fromBase64Url, fromHex, toBase64Url } from "../spc/encoding";
 import { balance } from "./chain";
@@ -43,12 +44,10 @@ export const RECOVERY_DELAY = 24 * 60 * 60;
 export const STARTING_USD = 1_000n * 10_000_000n;
 /** XLM lent to the example payee: its account and one trustline need 1.5. */
 const PAYEE_XLM = "10";
-/** An uncompressed P-256 point ends every SPKI encoding of the key. */
-const PUBLIC_KEY_BYTES = 65;
 
 /** The public point of a passkey. */
 const ownerPoint = ({ publicKeySpki }: StoredCredential) =>
-  fromBase64Url(publicKeySpki).slice(-PUBLIC_KEY_BYTES);
+  publicPoint(fromBase64Url(publicKeySpki));
 
 /** The passkey as a contract reads it. */
 export const ownerKey = (credential: StoredCredential): ScVal =>
@@ -210,7 +209,8 @@ export async function createWallet(
   if (!(await accountExists(payer.publicKey()))) await fund(payer.publicKey());
 
   onStep("payee");
-  if (!saved.karim) {
+  // Testnet may have been erased since the last attempt.
+  if (!saved.karim || !(await accountExists(saved.karim))) {
     // Without this flag, the issuer could later freeze the wallet's USD. Once
     // set, asking for it again is an error.
     const locked = (await accountFlags(payer.publicKey())) & AuthImmutableFlag;
@@ -257,13 +257,18 @@ export async function createWallet(
     balance(usdContract, wallet),
     balance(XLM.address, wallet),
   ]);
-  await Promise.all([
+  const sent = await Promise.allSettled([
     usdBalance > 0n ||
       mint(payer, usdContract, wallet, STARTING_USD).then((hash) =>
         record("Send 1,000 test USD to the wallet", hash),
       ),
     xlmBalance > 0n || fund(wallet),
   ]);
+  // Only once both ended: resuming while the USD is in flight would issue it
+  // twice.
+  for (const result of sent) {
+    if (result.status === "rejected") throw result.reason;
+  }
   saved.wallet = wallet;
   save();
 }

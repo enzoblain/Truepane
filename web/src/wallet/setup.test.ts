@@ -62,7 +62,11 @@ beforeEach(() => {
   chain.fund.mockImplementation(async (id) => {
     accounts.add(id);
   });
-  chain.submitClassic.mockResolvedValue("payee");
+  // The other signer is the account that the transaction opens.
+  chain.submitClassic.mockImplementation(async (_payer, _operations, keys) => {
+    for (const key of keys) accounts.add(key.publicKey());
+    return "payee";
+  });
   chain.submitContractCall.mockResolvedValue("call");
 });
 
@@ -160,6 +164,34 @@ it("gives nothing more to a wallet that already holds something", async () => {
   expect(chain.fund).toHaveBeenCalledTimes(1);
 });
 
+it("waits for the USD in flight before it says what failed", async () => {
+  const { saved } = confirmedWallet();
+  const refusal = new WalletError({ kind: "friendbot" });
+  chain.fund.mockImplementation(async (id) => {
+    if (id === walletAddress(saved)) throw refusal;
+    accounts.add(id);
+  });
+  let issue = (_hash: string) => {};
+  chain.submitContractCall.mockImplementation((_, operation) =>
+    readOperation(operation).kind === "call"
+      ? new Promise((resolve) => {
+          issue = resolve;
+        })
+      : Promise.resolve("call"),
+  );
+  const failed = vi.fn();
+  const creation = run(saved).catch(failed);
+  await vi.waitFor(() => expect(chain.fund).toHaveBeenCalledTimes(2));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  // Resumed now, the creation would find no USD and issue it again.
+  expect(failed).not.toHaveBeenCalled();
+  issue("mint");
+  await creation;
+  expect(failed).toHaveBeenCalledExactlyOnceWith(refusal);
+  expect(saved.activity[0]?.hash).toBe("mint");
+  expect(saved.wallet).toBeUndefined();
+});
+
 it("stops when testnet no longer has the wallet's code", async () => {
   const { saved } = confirmedWallet();
   chain.codeExists.mockImplementation(
@@ -227,6 +259,26 @@ it("resumes at the step that failed, with the same address and key", async () =>
     "token",
     "payee",
   ]);
+});
+
+it("opens Karim's account again when testnet no longer has it", async () => {
+  const { saved } = confirmedWallet();
+  const erased = Keypair.random().publicKey();
+  saved.karim = erased;
+  await run(saved);
+  expect(chain.submitClassic).toHaveBeenCalledTimes(1);
+  expect(saved.karim).not.toBe(erased);
+  expect(accounts).toContain(saved.karim);
+});
+
+it("keeps Karim's account when testnet has it", async () => {
+  const { saved } = confirmedWallet();
+  const karim = Keypair.random().publicKey();
+  saved.karim = karim;
+  accounts.add(karim);
+  await run(saved);
+  expect(chain.submitClassic).not.toHaveBeenCalled();
+  expect(saved.karim).toBe(karim);
 });
 
 it("draws the salt of each wallet at random", () => {
