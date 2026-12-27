@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, it } from "vitest";
-import { $ } from "../src/ui/test-page";
+import { $, settled } from "../src/ui/test-page";
 import { loadDemo, saveDemo } from "./store";
 import {
   authorization,
@@ -188,4 +188,29 @@ it("refills both accounts, or says why it could not", async () => {
   plain.refill.mockRejectedValue(await failure({ kind: "network" }));
   await click("refill");
   expect($("refill-message").dataset.tone).toBe("error");
+});
+
+it("keeps the mode locked when a payment button is clicked twice", async () => {
+  await open();
+  await click("truepane-pay");
+  let arrive = () => {};
+  authorization.submitCall.mockImplementation(async (...args: unknown[]) => {
+    (args.at(-1) as (hash: string) => void)(HASH);
+    await new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    return HASH;
+  });
+  await click("truepane-pay");
+  await click("truepane-pay");
+  for (const id of ["plain-pay", "refill", "create-plain", "restore"]) {
+    expect($(id).disabled).toBe(true);
+  }
+  await choose("lying-dialog");
+  expect(modeInput("healthy").checked).toBe(true);
+  arrive();
+  await settled();
+  expect($("truepane-message").textContent).toContain("Paid 5.00 USD to Karim");
+  expect($("refill").disabled).toBe(false);
+  expect(authorization.submitCall).toHaveBeenCalledTimes(1);
 });

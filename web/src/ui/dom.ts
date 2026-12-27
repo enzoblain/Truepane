@@ -59,6 +59,10 @@ export function say(
   element.append(copy);
 }
 
+/** Whether the action of a button is still running. */
+export const isBusy = (button: HTMLButtonElement): boolean =>
+  button.getAttribute("aria-busy") === "true";
+
 /**
  * Runs an action once at a time. The button keeps the focus and says what is
  * going on; a disabled one would lose both.
@@ -68,7 +72,7 @@ export async function whileBusy(
   label: string,
   run: () => Promise<void>,
 ): Promise<void> {
-  if (button.getAttribute("aria-busy") === "true") return;
+  if (isBusy(button)) return;
   const before = button.textContent;
   button.setAttribute("aria-busy", "true");
   button.textContent = label;

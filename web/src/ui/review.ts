@@ -14,7 +14,7 @@ import type { OwnerCall } from "../wallet/calls";
 import { readWallet, type WalletState } from "../wallet/chain";
 import type { DialogLines } from "../wallet/display";
 import { type Ending, type SendGuards, sendOnce } from "../wallet/send-once";
-import { create, find, say, whileBusy } from "./dom";
+import { create, find, isBusy, say, whileBusy } from "./dom";
 import { explain, wasCancelled } from "./messages";
 import { appendLink } from "./transactions";
 
@@ -44,8 +44,6 @@ const CHECK = "Check again";
 
 let approval: Approval | null = null;
 let prepared: PreparedCall | null = null;
-
-const isBusy = () => confirmButton.getAttribute("aria-busy") === "true";
 
 /** Whether the lines hold an address that the person must recognize. */
 const showsNewAddress = ({ call, lines }: PreparedCall) =>
@@ -175,19 +173,19 @@ function sayFailure(ending: Exclude<Ending, { outcome: "done" }>): void {
 }
 
 confirmButton.addEventListener("click", () => {
-  if (!approval || isBusy()) return;
+  if (!approval || isBusy(confirmButton)) return;
   // The browser opens its dialog only right after a click, so a new
   // preparation needs another one.
   if (prepared && isFresh(prepared)) approve(approval, prepared);
   else refresh(approval);
 });
 closeButton.addEventListener("click", () => {
-  if (!isBusy()) dialog.close();
+  if (!isBusy(confirmButton)) dialog.close();
 });
 // Chrome lets a second Escape through `cancel`, so the key is stopped as well.
 dialog.addEventListener("cancel", (event) => {
-  if (isBusy()) event.preventDefault();
+  if (isBusy(confirmButton)) event.preventDefault();
 });
 dialog.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && isBusy()) event.preventDefault();
+  if (event.key === "Escape" && isBusy(confirmButton)) event.preventDefault();
 });

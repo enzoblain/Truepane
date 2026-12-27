@@ -1,5 +1,5 @@
 /** The controls of the demo page, of which only one works at a time. */
-import { find, whileBusy } from "../src/ui/dom";
+import { find, isBusy, whileBusy } from "../src/ui/dom";
 import { ACCOUNTS, type Account } from "./session";
 
 export const payButton = (account: Account) =>
@@ -21,6 +21,8 @@ export async function exclusively(
   label: string,
   run: () => Promise<void>,
 ): Promise<void> {
+  // A second click must not free the other controls during the first action.
+  if (isBusy(button)) return;
   const others = [
     ...ACCOUNTS.map(payButton),
     refillButton,
