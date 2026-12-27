@@ -177,7 +177,8 @@ How Chrome shows a zero total in `XXX` has only been read in its source. T3b, th
 | 56-character address readable on one line | Pending |
 | 28 + 28 characters readable on two lines, for a payment | Pending |
 | 28 + 28 characters readable on two lines, when a contact is added, from T3b | Pending |
-| `Add contact` with a 16-character name readable, from T3b | Pending |
+| `Add contact` with a 16-character name (28 characters) readable, from T3b | Pending |
+| `Remove contact` with a 16-character name (31 characters) readable, from T3b | Pending |
 | Signed text matches the layout above | Pending |
 | `browserBoundPublicKey` present | Pending |
 | Extra member seen, out of how many signatures | Pending |
