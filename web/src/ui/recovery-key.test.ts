@@ -99,3 +99,12 @@ it("shows the key instead when the browser refuses to copy", async () => {
   confirm();
   expect(onSaved).toHaveBeenCalledTimes(1);
 });
+
+it("clears the error once the box is ticked", () => {
+  $("show-key").click();
+  $("key-continue").click();
+  expect($("key-saved-error").textContent).toContain("Tick this box");
+  $("key-saved").click();
+  expect($("key-saved-error").textContent).toBe("");
+  expect(onSaved).not.toHaveBeenCalled();
+});

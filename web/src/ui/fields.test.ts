@@ -21,3 +21,15 @@ it("never keeps a secret key in the draft, even an incomplete one", () => {
   const address = `G${"A".repeat(55)}`;
   expect(kept(address)).toBe(address);
 });
+
+it("ignores a draft that cannot be read, and keeps the next one", () => {
+  document.body.innerHTML = '<form><input id="name" value="" /></form>';
+  const form = document.querySelector("form") as HTMLFormElement;
+  const input = document.querySelector("input") as HTMLInputElement;
+  sessionStorage.setItem("draft", '{"name":');
+  keepDraft(form, "draft");
+  expect(input.value).toBe("");
+  input.value = "Nora";
+  form.dispatchEvent(new Event("input"));
+  expect(sessionStorage.getItem("draft")).toBe('{"name":"Nora"}');
+});

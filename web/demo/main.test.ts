@@ -271,3 +271,14 @@ it("says that no payment left when the stranger's account is uncertain", async (
   expect(message.textContent).toContain("No payment was sent");
   expect(spc.openDialog).not.toHaveBeenCalled();
 });
+
+it("says that the ordinary account was cancelled when its prompt is closed", async () => {
+  localStorage.removeItem("truepane.demo.v1");
+  plain.setUp.mockRejectedValue(new DOMException("", "NotAllowedError"));
+  await open();
+  await click("create-plain");
+  expect($("setup-message").textContent).toContain("nothing was created");
+  expect($("setup-message").dataset.tone).toBe("error");
+  expect($("setup-message").querySelector("button")).toBeNull();
+  expect($("create-plain").textContent).toContain("Create ordinary account");
+});
