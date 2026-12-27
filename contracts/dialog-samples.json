@@ -1,0 +1,564 @@
+{
+  "format": "truepane-dialog-samples/1",
+  "exportedAt": "2026-12-27T16:01:02.203Z",
+  "browser": {
+    "brands": [
+      {
+        "brand": "Google Chrome",
+        "version": "159"
+      },
+      {
+        "brand": "Not/A)Brand",
+        "version": "8"
+      },
+      {
+        "brand": "Chromium",
+        "version": "159"
+      }
+    ],
+    "fullVersionList": [
+      {
+        "brand": "Google Chrome",
+        "version": "159.0.8154.113"
+      },
+      {
+        "brand": "Not/A)Brand",
+        "version": "8.0.0.0"
+      },
+      {
+        "brand": "Chromium",
+        "version": "159.0.8154.113"
+      }
+    ],
+    "mobile": false,
+    "platform": "macOS",
+    "platformVersion": "27.2.1"
+  },
+  "observations": {},
+  "samples": [
+    {
+      "case": "contact",
+      "capturedAt": "2026-12-27T16:00:30.382Z",
+      "requested": {
+        "challenge": "2W3664uA8GdVevBhNIcabbKg_k1XmFTnl8g0oWUXoQo",
+        "origin": "https://enzoblain.github.io",
+        "rpId": "enzoblain.github.io",
+        "payeeName": "Karim",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "https://enzoblain.github.io/Truepane/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "credentialId": "HStThO3v5mC_Pqk9bm7SALQLSCpQBknkjGVNdeW2Hkc",
+      "publicKey": "BACAjm5yRe7x-uwkn8qGVtjKYDyXpmylZxTY7G2S3MT9KYvYqoQA77rncWtUEo5KBMK_xgRU2xyCr3NYcnq96Y0",
+      "clientDataText": "{\"type\":\"payment.get\",\"challenge\":\"2W3664uA8GdVevBhNIcabbKg_k1XmFTnl8g0oWUXoQo\",\"origin\":\"https://enzoblain.github.io\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"enzoblain.github.io\",\"topOrigin\":\"https://enzoblain.github.io\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"https://enzoblain.github.io/Truepane/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"},\"browserBoundPublicKey\":\"pQECAyYgASFYICHenReFWbZ_UUmJFf10zijuibMqMD50FSfHZi_GrpKNIlgg8duWoJe2Zu-2b3pwTlDmYVt-mOU__nluDorpStOUeKA\"}}",
+      "clientDataJSON": "eyJ0eXBlIjoicGF5bWVudC5nZXQiLCJjaGFsbGVuZ2UiOiIyVzM2NjR1QThHZFZldkJoTkljYWJiS2dfazFYbUZUbmw4ZzBvV1VYb1FvIiwib3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJwYXltZW50Ijp7InJwSWQiOiJlbnpvYmxhaW4uZ2l0aHViLmlvIiwidG9wT3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwicGF5ZWVOYW1lIjoiS2FyaW0iLCJwYXltZW50RW50aXRpZXNMb2dvcyI6W10sInRvdGFsIjp7InZhbHVlIjoiNS4wMCIsImN1cnJlbmN5IjoiVVNEIn0sImluc3RydW1lbnQiOnsiaWNvbiI6Imh0dHBzOi8vZW56b2JsYWluLmdpdGh1Yi5pby9UcnVlcGFuZS9pbnN0cnVtZW50LnBuZyIsImRpc3BsYXlOYW1lIjoiVHJ1ZXBhbmUgd2FsbGV0IiwiZGV0YWlscyI6IlN0ZWxsYXIgdGVzdG5ldCJ9LCJicm93c2VyQm91bmRQdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJQ0hlblJlRldiWl9VVW1KRmYxMHppanVpYk1xTUQ1MEZTZkhaaV9HcnBLTklsZ2c4ZHVXb0plMlp1LTJiM3B3VGxEbVlWdC1tT1VfX25sdURvcnBTdE9VZUtBIn19",
+      "authenticatorData": "vwy2jRy-rDQURqr_r2lk9MNgv2gisoFMjm9bFnwvQ3IFAAAAAA",
+      "signatureDer": "MEUCIAufe13vV8R2GCbGE6-wF9tHXc5hB46GCciiqs3LCexgAiEA7HSMYoJ0ztXaFT8aNLgF_atU0l8vpKvgInH8L-QDeIs",
+      "signatureLowS": "C597Xe9XxHYYJsYTr7AX20ddzmEHjoYJyKKqzcsJ7GATi3OcfYsxKyXqwOXLR_oCEZIoTndy8qTRR86TGF-sxg",
+      "browserBoundSignature": "MEYCIQCVOKMRnNSzbDfFqHs_R00Qc1XB7uCYAHoNfaIKkzdYIgIhAO17c-qQr8hYDIuKC0O5cLtb4TTnXnwYCeVAS_cDpDfj",
+      "checks": [
+        {
+          "id": "signature",
+          "label": "Signature",
+          "ok": true,
+          "detail": "Valid for the registered P-256 key"
+        },
+        {
+          "id": "type",
+          "label": "Type",
+          "ok": true,
+          "detail": "payment.get"
+        },
+        {
+          "id": "challenge",
+          "label": "Challenge",
+          "ok": true,
+          "detail": "2W3664uA8GdVevBhNIcabbKg_k1XmFTnl8g0oWUXoQo"
+        },
+        {
+          "id": "origin",
+          "label": "Origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "crossOrigin",
+          "label": "Cross-origin",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "id": "rpIdHash",
+          "label": "Relying party hash",
+          "ok": true,
+          "detail": "SHA-256 of enzoblain.github.io"
+        },
+        {
+          "id": "flags",
+          "label": "User present and verified",
+          "ok": true,
+          "detail": "Flags 0x05: present, verified"
+        },
+        {
+          "id": "payment.rpId",
+          "label": "Payment relying party",
+          "ok": true,
+          "detail": "enzoblain.github.io"
+        },
+        {
+          "id": "payment.topOrigin",
+          "label": "Top origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "payment.payeeName",
+          "label": "Payee name",
+          "ok": true,
+          "detail": "Karim"
+        },
+        {
+          "id": "payment.payeeOrigin",
+          "label": "Payee origin",
+          "ok": true,
+          "detail": "Absent, as requested"
+        },
+        {
+          "id": "payment.total.value",
+          "label": "Amount",
+          "ok": true,
+          "detail": "5.00"
+        },
+        {
+          "id": "payment.total.currency",
+          "label": "Currency",
+          "ok": true,
+          "detail": "USD"
+        },
+        {
+          "id": "payment.instrument.icon",
+          "label": "Instrument icon",
+          "ok": true,
+          "detail": "https://enzoblain.github.io/Truepane/instrument.png"
+        },
+        {
+          "id": "payment.instrument.displayName",
+          "label": "Instrument name",
+          "ok": true,
+          "detail": "Truepane wallet"
+        },
+        {
+          "id": "payment.instrument.details",
+          "label": "Instrument details",
+          "ok": true,
+          "detail": "Stellar testnet"
+        },
+        {
+          "id": "layout",
+          "label": "Exact text layout",
+          "ok": true,
+          "detail": "Matches byte for byte. Empty logo list: written. Browser-bound key: present. Extra members: none."
+        }
+      ]
+    },
+    {
+      "case": "contact",
+      "capturedAt": "2026-12-27T16:00:38.255Z",
+      "requested": {
+        "challenge": "vIRoZeggFmYnQVvHIFcIomtSdFICNizTy9AlNYL8r30",
+        "origin": "https://enzoblain.github.io",
+        "rpId": "enzoblain.github.io",
+        "payeeName": "Karim",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "https://enzoblain.github.io/Truepane/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "credentialId": "HStThO3v5mC_Pqk9bm7SALQLSCpQBknkjGVNdeW2Hkc",
+      "publicKey": "BACAjm5yRe7x-uwkn8qGVtjKYDyXpmylZxTY7G2S3MT9KYvYqoQA77rncWtUEo5KBMK_xgRU2xyCr3NYcnq96Y0",
+      "clientDataText": "{\"type\":\"payment.get\",\"challenge\":\"vIRoZeggFmYnQVvHIFcIomtSdFICNizTy9AlNYL8r30\",\"origin\":\"https://enzoblain.github.io\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"enzoblain.github.io\",\"topOrigin\":\"https://enzoblain.github.io\",\"payeeName\":\"Karim\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"https://enzoblain.github.io/Truepane/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"},\"browserBoundPublicKey\":\"pQECAyYgASFYICHenReFWbZ_UUmJFf10zijuibMqMD50FSfHZi_GrpKNIlgg8duWoJe2Zu-2b3pwTlDmYVt-mOU__nluDorpStOUeKA\"}}",
+      "clientDataJSON": "eyJ0eXBlIjoicGF5bWVudC5nZXQiLCJjaGFsbGVuZ2UiOiJ2SVJvWmVnZ0ZtWW5RVnZISUZjSW9tdFNkRklDTml6VHk5QWxOWUw4cjMwIiwib3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJwYXltZW50Ijp7InJwSWQiOiJlbnpvYmxhaW4uZ2l0aHViLmlvIiwidG9wT3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwicGF5ZWVOYW1lIjoiS2FyaW0iLCJwYXltZW50RW50aXRpZXNMb2dvcyI6W10sInRvdGFsIjp7InZhbHVlIjoiNS4wMCIsImN1cnJlbmN5IjoiVVNEIn0sImluc3RydW1lbnQiOnsiaWNvbiI6Imh0dHBzOi8vZW56b2JsYWluLmdpdGh1Yi5pby9UcnVlcGFuZS9pbnN0cnVtZW50LnBuZyIsImRpc3BsYXlOYW1lIjoiVHJ1ZXBhbmUgd2FsbGV0IiwiZGV0YWlscyI6IlN0ZWxsYXIgdGVzdG5ldCJ9LCJicm93c2VyQm91bmRQdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJQ0hlblJlRldiWl9VVW1KRmYxMHppanVpYk1xTUQ1MEZTZkhaaV9HcnBLTklsZ2c4ZHVXb0plMlp1LTJiM3B3VGxEbVlWdC1tT1VfX25sdURvcnBTdE9VZUtBIn19",
+      "authenticatorData": "vwy2jRy-rDQURqr_r2lk9MNgv2gisoFMjm9bFnwvQ3IFAAAAAA",
+      "signatureDer": "MEQCIAbWeYpBk3OeKDA-G66Mv2gSBQDKeJJPh4JGBZpWQitFAiABSI1DTZVv01ue7UfdT-ld8SSxEQ5ssHIKZUNyqB2nEg",
+      "signatureLowS": "BtZ5ikGTc54oMD4broy_aBIFAMp4kk-HgkYFmlZCK0UBSI1DTZVv01ue7UfdT-ld8SSxEQ5ssHIKZUNyqB2nEg",
+      "browserBoundSignature": "MEUCIQCQD8-UqNr5HSC-daAsLK9-R-5uk02U1vgggq0nqFZ5nQIgfgTR7tnzvzrnx_-nmBbq0E5HtTXIopzdYleNFRyIW_E",
+      "checks": [
+        {
+          "id": "signature",
+          "label": "Signature",
+          "ok": true,
+          "detail": "Valid for the registered P-256 key"
+        },
+        {
+          "id": "type",
+          "label": "Type",
+          "ok": true,
+          "detail": "payment.get"
+        },
+        {
+          "id": "challenge",
+          "label": "Challenge",
+          "ok": true,
+          "detail": "vIRoZeggFmYnQVvHIFcIomtSdFICNizTy9AlNYL8r30"
+        },
+        {
+          "id": "origin",
+          "label": "Origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "crossOrigin",
+          "label": "Cross-origin",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "id": "rpIdHash",
+          "label": "Relying party hash",
+          "ok": true,
+          "detail": "SHA-256 of enzoblain.github.io"
+        },
+        {
+          "id": "flags",
+          "label": "User present and verified",
+          "ok": true,
+          "detail": "Flags 0x05: present, verified"
+        },
+        {
+          "id": "payment.rpId",
+          "label": "Payment relying party",
+          "ok": true,
+          "detail": "enzoblain.github.io"
+        },
+        {
+          "id": "payment.topOrigin",
+          "label": "Top origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "payment.payeeName",
+          "label": "Payee name",
+          "ok": true,
+          "detail": "Karim"
+        },
+        {
+          "id": "payment.payeeOrigin",
+          "label": "Payee origin",
+          "ok": true,
+          "detail": "Absent, as requested"
+        },
+        {
+          "id": "payment.total.value",
+          "label": "Amount",
+          "ok": true,
+          "detail": "5.00"
+        },
+        {
+          "id": "payment.total.currency",
+          "label": "Currency",
+          "ok": true,
+          "detail": "USD"
+        },
+        {
+          "id": "payment.instrument.icon",
+          "label": "Instrument icon",
+          "ok": true,
+          "detail": "https://enzoblain.github.io/Truepane/instrument.png"
+        },
+        {
+          "id": "payment.instrument.displayName",
+          "label": "Instrument name",
+          "ok": true,
+          "detail": "Truepane wallet"
+        },
+        {
+          "id": "payment.instrument.details",
+          "label": "Instrument details",
+          "ok": true,
+          "detail": "Stellar testnet"
+        },
+        {
+          "id": "layout",
+          "label": "Exact text layout",
+          "ok": true,
+          "detail": "Matches byte for byte. Empty logo list: written. Browser-bound key: present. Extra members: none."
+        }
+      ]
+    },
+    {
+      "case": "full-address",
+      "capturedAt": "2026-12-27T16:00:44.774Z",
+      "requested": {
+        "challenge": "y4lWftXkVewQgwTWRNDUERC5A89j1rhYm8MWUvd4Be4",
+        "origin": "https://enzoblain.github.io",
+        "rpId": "enzoblain.github.io",
+        "payeeName": "GC6XUHBK4VZYBESNN74SEWQBZKFU2PU7VGI4UHXKTCTSKZ5S4SG7CWFE",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "https://enzoblain.github.io/Truepane/instrument.png",
+          "displayName": "Truepane wallet",
+          "details": "Stellar testnet"
+        }
+      },
+      "credentialId": "HStThO3v5mC_Pqk9bm7SALQLSCpQBknkjGVNdeW2Hkc",
+      "publicKey": "BACAjm5yRe7x-uwkn8qGVtjKYDyXpmylZxTY7G2S3MT9KYvYqoQA77rncWtUEo5KBMK_xgRU2xyCr3NYcnq96Y0",
+      "clientDataText": "{\"type\":\"payment.get\",\"challenge\":\"y4lWftXkVewQgwTWRNDUERC5A89j1rhYm8MWUvd4Be4\",\"origin\":\"https://enzoblain.github.io\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"enzoblain.github.io\",\"topOrigin\":\"https://enzoblain.github.io\",\"payeeName\":\"GC6XUHBK4VZYBESNN74SEWQBZKFU2PU7VGI4UHXKTCTSKZ5S4SG7CWFE\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"https://enzoblain.github.io/Truepane/instrument.png\",\"displayName\":\"Truepane wallet\",\"details\":\"Stellar testnet\"},\"browserBoundPublicKey\":\"pQECAyYgASFYICHenReFWbZ_UUmJFf10zijuibMqMD50FSfHZi_GrpKNIlgg8duWoJe2Zu-2b3pwTlDmYVt-mOU__nluDorpStOUeKA\"}}",
+      "clientDataJSON": "eyJ0eXBlIjoicGF5bWVudC5nZXQiLCJjaGFsbGVuZ2UiOiJ5NGxXZnRYa1Zld1Fnd1RXUk5EVUVSQzVBODlqMXJoWW04TVdVdmQ0QmU0Iiwib3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJwYXltZW50Ijp7InJwSWQiOiJlbnpvYmxhaW4uZ2l0aHViLmlvIiwidG9wT3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwicGF5ZWVOYW1lIjoiR0M2WFVIQks0VlpZQkVTTk43NFNFV1FCWktGVTJQVTdWR0k0VUhYS1RDVFNLWjVTNFNHN0NXRkUiLCJwYXltZW50RW50aXRpZXNMb2dvcyI6W10sInRvdGFsIjp7InZhbHVlIjoiNS4wMCIsImN1cnJlbmN5IjoiVVNEIn0sImluc3RydW1lbnQiOnsiaWNvbiI6Imh0dHBzOi8vZW56b2JsYWluLmdpdGh1Yi5pby9UcnVlcGFuZS9pbnN0cnVtZW50LnBuZyIsImRpc3BsYXlOYW1lIjoiVHJ1ZXBhbmUgd2FsbGV0IiwiZGV0YWlscyI6IlN0ZWxsYXIgdGVzdG5ldCJ9LCJicm93c2VyQm91bmRQdWJsaWNLZXkiOiJwUUVDQXlZZ0FTRllJQ0hlblJlRldiWl9VVW1KRmYxMHppanVpYk1xTUQ1MEZTZkhaaV9HcnBLTklsZ2c4ZHVXb0plMlp1LTJiM3B3VGxEbVlWdC1tT1VfX25sdURvcnBTdE9VZUtBIn19",
+      "authenticatorData": "vwy2jRy-rDQURqr_r2lk9MNgv2gisoFMjm9bFnwvQ3IFAAAAAA",
+      "signatureDer": "MEUCIQDcbftHuRH11qdx3jYkRECV0H3iqQrQUxdQ4Vw35EMuaAIgXP06uQZgtXJdMkJxcmkmeltMAHd1WwInWpRDqBBdwd8",
+      "signatureLowS": "3G37R7kR9dancd42JERAldB94qkK0FMXUOFcN-RDLmhc_Tq5BmC1cl0yQnFyaSZ6W0wAd3VbAidalEOoEF3B3w",
+      "browserBoundSignature": "MEUCIQCvJfaIPw6aRVj9y0mRHePoBK7NUyRNcnR0OG3LjosLjAIgL4SgF4WHu1LiGrCak3dxAvULMOPNujCwZOR-r3OVQow",
+      "checks": [
+        {
+          "id": "signature",
+          "label": "Signature",
+          "ok": true,
+          "detail": "Valid for the registered P-256 key"
+        },
+        {
+          "id": "type",
+          "label": "Type",
+          "ok": true,
+          "detail": "payment.get"
+        },
+        {
+          "id": "challenge",
+          "label": "Challenge",
+          "ok": true,
+          "detail": "y4lWftXkVewQgwTWRNDUERC5A89j1rhYm8MWUvd4Be4"
+        },
+        {
+          "id": "origin",
+          "label": "Origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "crossOrigin",
+          "label": "Cross-origin",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "id": "rpIdHash",
+          "label": "Relying party hash",
+          "ok": true,
+          "detail": "SHA-256 of enzoblain.github.io"
+        },
+        {
+          "id": "flags",
+          "label": "User present and verified",
+          "ok": true,
+          "detail": "Flags 0x05: present, verified"
+        },
+        {
+          "id": "payment.rpId",
+          "label": "Payment relying party",
+          "ok": true,
+          "detail": "enzoblain.github.io"
+        },
+        {
+          "id": "payment.topOrigin",
+          "label": "Top origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "payment.payeeName",
+          "label": "Payee name",
+          "ok": true,
+          "detail": "GC6XUHBK4VZYBESNN74SEWQBZKFU2PU7VGI4UHXKTCTSKZ5S4SG7CWFE"
+        },
+        {
+          "id": "payment.payeeOrigin",
+          "label": "Payee origin",
+          "ok": true,
+          "detail": "Absent, as requested"
+        },
+        {
+          "id": "payment.total.value",
+          "label": "Amount",
+          "ok": true,
+          "detail": "5.00"
+        },
+        {
+          "id": "payment.total.currency",
+          "label": "Currency",
+          "ok": true,
+          "detail": "USD"
+        },
+        {
+          "id": "payment.instrument.icon",
+          "label": "Instrument icon",
+          "ok": true,
+          "detail": "https://enzoblain.github.io/Truepane/instrument.png"
+        },
+        {
+          "id": "payment.instrument.displayName",
+          "label": "Instrument name",
+          "ok": true,
+          "detail": "Truepane wallet"
+        },
+        {
+          "id": "payment.instrument.details",
+          "label": "Instrument details",
+          "ok": true,
+          "detail": "Stellar testnet"
+        },
+        {
+          "id": "layout",
+          "label": "Exact text layout",
+          "ok": true,
+          "detail": "Matches byte for byte. Empty logo list: written. Browser-bound key: present. Extra members: none."
+        }
+      ]
+    },
+    {
+      "case": "split-address",
+      "capturedAt": "2026-12-27T16:00:51.991Z",
+      "requested": {
+        "challenge": "KEtNMacakqdetD4N_DM9U7XzP6I8GS6Y7FvhDpq_w3E",
+        "origin": "https://enzoblain.github.io",
+        "rpId": "enzoblain.github.io",
+        "payeeName": "GC6XUHBK4VZYBESNN74SEWQBZKFU",
+        "total": {
+          "value": "5.00",
+          "currency": "USD"
+        },
+        "instrument": {
+          "icon": "https://enzoblain.github.io/Truepane/instrument.png",
+          "displayName": "Payee address, second half",
+          "details": "2PU7VGI4UHXKTCTSKZ5S4SG7CWFE"
+        }
+      },
+      "credentialId": "HStThO3v5mC_Pqk9bm7SALQLSCpQBknkjGVNdeW2Hkc",
+      "publicKey": "BACAjm5yRe7x-uwkn8qGVtjKYDyXpmylZxTY7G2S3MT9KYvYqoQA77rncWtUEo5KBMK_xgRU2xyCr3NYcnq96Y0",
+      "clientDataText": "{\"type\":\"payment.get\",\"challenge\":\"KEtNMacakqdetD4N_DM9U7XzP6I8GS6Y7FvhDpq_w3E\",\"origin\":\"https://enzoblain.github.io\",\"crossOrigin\":false,\"payment\":{\"rpId\":\"enzoblain.github.io\",\"topOrigin\":\"https://enzoblain.github.io\",\"payeeName\":\"GC6XUHBK4VZYBESNN74SEWQBZKFU\",\"paymentEntitiesLogos\":[],\"total\":{\"value\":\"5.00\",\"currency\":\"USD\"},\"instrument\":{\"icon\":\"https://enzoblain.github.io/Truepane/instrument.png\",\"displayName\":\"Payee address, second half\",\"details\":\"2PU7VGI4UHXKTCTSKZ5S4SG7CWFE\"},\"browserBoundPublicKey\":\"pQECAyYgASFYICHenReFWbZ_UUmJFf10zijuibMqMD50FSfHZi_GrpKNIlgg8duWoJe2Zu-2b3pwTlDmYVt-mOU__nluDorpStOUeKA\"}}",
+      "clientDataJSON": "eyJ0eXBlIjoicGF5bWVudC5nZXQiLCJjaGFsbGVuZ2UiOiJLRXROTWFjYWtxZGV0RDROX0RNOVU3WHpQNkk4R1M2WTdGdmhEcHFfdzNFIiwib3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJwYXltZW50Ijp7InJwSWQiOiJlbnpvYmxhaW4uZ2l0aHViLmlvIiwidG9wT3JpZ2luIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvIiwicGF5ZWVOYW1lIjoiR0M2WFVIQks0VlpZQkVTTk43NFNFV1FCWktGVSIsInBheW1lbnRFbnRpdGllc0xvZ29zIjpbXSwidG90YWwiOnsidmFsdWUiOiI1LjAwIiwiY3VycmVuY3kiOiJVU0QifSwiaW5zdHJ1bWVudCI6eyJpY29uIjoiaHR0cHM6Ly9lbnpvYmxhaW4uZ2l0aHViLmlvL1RydWVwYW5lL2luc3RydW1lbnQucG5nIiwiZGlzcGxheU5hbWUiOiJQYXllZSBhZGRyZXNzLCBzZWNvbmQgaGFsZiIsImRldGFpbHMiOiIyUFU3VkdJNFVIWEtUQ1RTS1o1UzRTRzdDV0ZFIn0sImJyb3dzZXJCb3VuZFB1YmxpY0tleSI6InBRRUNBeVlnQVNGWUlDSGVuUmVGV2JaX1VVbUpGZjEwemlqdWliTXFNRDUwRlNmSFppX0dycEtOSWxnZzhkdVdvSmUyWnUtMmIzcHdUbERtWVZ0LW1PVV9fbmx1RG9ycFN0T1VlS0EifX0",
+      "authenticatorData": "vwy2jRy-rDQURqr_r2lk9MNgv2gisoFMjm9bFnwvQ3IFAAAAAA",
+      "signatureDer": "MEUCIQCobx9_Gcwp2qfppRid9bK5VLVR62RxrtZS_oRTTzHqFgIgAKWREjRl3PVSeHRezJwbY673NUNcUGIBGO5jhVp9Oho",
+      "signatureLowS": "qG8ffxnMKdqn6aUYnfWyuVS1Uetkca7WUv6EU08x6hYApZESNGXc9VJ4dF7MnBtjrvc1Q1xQYgEY7mOFWn06Gg",
+      "browserBoundSignature": "MEQCIDCkYUfO3GaCkmiDWR8Bqod4LiqffdIe-k2WP5D0B_b9AiB7BG1hqvZo6F-XwWflh1IPgVmrUuURIP6Lc6aUsSbgaw",
+      "checks": [
+        {
+          "id": "signature",
+          "label": "Signature",
+          "ok": true,
+          "detail": "Valid for the registered P-256 key"
+        },
+        {
+          "id": "type",
+          "label": "Type",
+          "ok": true,
+          "detail": "payment.get"
+        },
+        {
+          "id": "challenge",
+          "label": "Challenge",
+          "ok": true,
+          "detail": "KEtNMacakqdetD4N_DM9U7XzP6I8GS6Y7FvhDpq_w3E"
+        },
+        {
+          "id": "origin",
+          "label": "Origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "crossOrigin",
+          "label": "Cross-origin",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "id": "rpIdHash",
+          "label": "Relying party hash",
+          "ok": true,
+          "detail": "SHA-256 of enzoblain.github.io"
+        },
+        {
+          "id": "flags",
+          "label": "User present and verified",
+          "ok": true,
+          "detail": "Flags 0x05: present, verified"
+        },
+        {
+          "id": "payment.rpId",
+          "label": "Payment relying party",
+          "ok": true,
+          "detail": "enzoblain.github.io"
+        },
+        {
+          "id": "payment.topOrigin",
+          "label": "Top origin",
+          "ok": true,
+          "detail": "https://enzoblain.github.io"
+        },
+        {
+          "id": "payment.payeeName",
+          "label": "Payee name",
+          "ok": true,
+          "detail": "GC6XUHBK4VZYBESNN74SEWQBZKFU"
+        },
+        {
+          "id": "payment.payeeOrigin",
+          "label": "Payee origin",
+          "ok": true,
+          "detail": "Absent, as requested"
+        },
+        {
+          "id": "payment.total.value",
+          "label": "Amount",
+          "ok": true,
+          "detail": "5.00"
+        },
+        {
+          "id": "payment.total.currency",
+          "label": "Currency",
+          "ok": true,
+          "detail": "USD"
+        },
+        {
+          "id": "payment.instrument.icon",
+          "label": "Instrument icon",
+          "ok": true,
+          "detail": "https://enzoblain.github.io/Truepane/instrument.png"
+        },
+        {
+          "id": "payment.instrument.displayName",
+          "label": "Instrument name",
+          "ok": true,
+          "detail": "Payee address, second half"
+        },
+        {
+          "id": "payment.instrument.details",
+          "label": "Instrument details",
+          "ok": true,
+          "detail": "2PU7VGI4UHXKTCTSKZ5S4SG7CWFE"
+        },
+        {
+          "id": "layout",
+          "label": "Exact text layout",
+          "ok": true,
+          "detail": "Matches byte for byte. Empty logo list: written. Browser-bound key: present. Extra members: none."
+        }
+      ]
+    }
+  ]
+}

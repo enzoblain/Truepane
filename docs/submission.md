@@ -17,7 +17,9 @@ One attack, two accounts, on testnet. The page says "5 USD to Karim" but asks fo
 
 Screenshot of the demo page after the same attack on two new accounts, with automatic approvals (this is not the browser's payment dialog): https://github.com/enzoblain/Truepane/blob/main/docs/images/demo-refusal.png
 
-Nobody has used the real dialog with a fingerprint yet: a browser's test mode approved every attempt. The contract checks what the browser was asked to show, not what a person read.
+On 2026-12-27 a person repeated the attack on the public site, in Google Chrome's real dialog on a Mac. The dialog showed 5 USD to Karim's address, the page asked for 500 to a stranger, and the contract refused: https://stellar.expert/explorer/testnet/tx/5e26756f0b8226ce9f85ca94ade568cc4e62527a7c31f8fc664d008ca52b58bb. What the dialog showed: https://github.com/enzoblain/Truepane/blob/main/docs/images/dialog-lie.png
+
+A browser's test mode approved the two attempts listed first. The contract checks what the browser was asked to show, not what a person read.
 
 - Live wallet: https://enzoblain.github.io/Truepane/
 - Hacked-page demo: https://enzoblain.github.io/Truepane/demo/
@@ -67,8 +69,8 @@ Contracts on testnet:
 
 ## What is not done or simulated
 
-- What the real dialog displays, and whether an address is readable in it, is not confirmed.
-- The app's runs, the demo included, used real Chromium code with automatic approval and a virtual authenticator: not a real fingerprint, and nobody saw the dialog. Those linked above used a local copy of the site (`http://localhost:5174`). A script also created a wallet and paid on the public site, but no person has yet: https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#on-the-public-site
+- One person, the author, has used the real dialog, once, in Chrome on one Mac. Both halves of each address were readable there: https://github.com/enzoblain/Truepane/blob/main/docs/dialog-spike.md#result. Edge, Windows and Android are untried.
+- The app's other runs used real Chromium code with automatic approval and a virtual authenticator. The two attempts listed first used a local copy of the site (`http://localhost:5174`). Every step made by a person: https://github.com/enzoblain/Truepane/blob/main/docs/testnet.md#by-a-person
 - The replay script writes and signs the texts itself. The transactions are real in both cases.
 - The code is not audited and has no mainnet version.
 

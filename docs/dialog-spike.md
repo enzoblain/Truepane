@@ -6,11 +6,11 @@ What the browser's payment dialog shows and signs, and the format Truepane's con
 |---|---|
 | Field names, order and escaping | Read in the specification and in Chrome's source, linked below |
 | Test page and local verification | Built, tested with **generated** signatures and [samples from Chromium code](#samples-from-chromium-code-t1d) |
-| Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d, and [on the public site](testnet.md#on-the-public-site) in Chrome for Testing), not yet in Google Chrome or Edge |
-| What the real dialog shows, and a real fingerprint | **Pending**: T1b, the [roadmap](roadmap.md)'s name for a [test by a person](device-test.md) in the real dialog |
-| Payee format | **Provisional** until T1b |
+| Signed text and signature | Confirmed in Chromium 159 code with automatic approval (T1d), then in [Google Chrome](#result). Not yet in Edge |
+| What the real dialog shows, and a real fingerprint | Seen by [a person](#result) in Chrome on one Mac |
+| Payee format | Final: [both halves were readable](#result) |
 
-No sample in this repository comes from a dialog that a person saw. Those in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json) were signed by real Chromium code with automatic approval; every other test uses throwaway keys and generated text.
+The four samples in [`contracts/dialog-samples.json`](../contracts/dialog-samples.json) come from a dialog that a person confirmed. Those in [`contracts/chromium-samples.json`](../contracts/chromium-samples.json) were signed by real Chromium code with automatic approval; every other test uses throwaway keys and generated text.
 
 ## Sources
 
@@ -107,16 +107,18 @@ The [contract's tests](../soroban/wallet/src/test/chromium.rs) use the captured 
 
 **This does not prove:**
 
-- what the dialog displays, or whether an address is readable: nobody saw it;
+- what the dialog displays, or whether an address is readable: nobody saw it in this run;
 - that a real fingerprint reader or passkey provider works: the authenticator was virtual;
 - that Google Chrome or Edge behave the same: Helium is another build of Chromium;
 - anything about `browserBoundPublicKey`, which was in none of the 12 samples.
+
+The [test by a person](#result) later covered these points for Google Chrome on one Mac.
 
 The extra member was in 3 of the 12. Its URL reads `https://goo.gl.qjz9zk/yabPex` instead of `https://goo.gl/yabPex` because Helium's build rewrites Google domains. The bytes are kept as captured, since the signature covers them. The rule accepts both, as it does not compare this member's text.
 
 ## What the dialog shows
 
-Read in the desktop source, **not yet observed**. From top to bottom, each row has an icon on the left:
+Read in the desktop source, then [seen in Chrome](#result). From top to bottom, each row has an icon on the left:
 
 | Row | First line | Second line, smaller |
 |---|---|---|
@@ -126,11 +128,11 @@ Read in the desktop source, **not yet observed**. From top to bottom, each row h
 
 - **Name or origin.** `payeeName` is free text that the browser does not check. `payeeOrigin` must be an HTTPS address, so it cannot carry a Stellar address as written.
 - **The instrument text is free too.** A lying page could write anything there, so the contract compares the name and details as strictly as the payee. For the icon it can only compare the URL, so the picture proves nothing.
-- **Long text is likely cut.** The dialog has a fixed width and each line is a single-line label, which by default ends with `…` when it does not fit. The limit is a width, not a number of characters: wide letters take more room, so a line that fits proves nothing for another of the same length. A 56-character address probably does not fit; half of one probably does. Only the test by a person can tell.
+- **Long text is likely cut.** The dialog has a fixed width and each line is a single-line label, which by default ends with `…` when it does not fit. The limit is a width, not a number of characters: wide letters take more room, so a line that fits proves nothing for another of the same length. A 56-character address probably does not fit; half of one did, for the [addresses tried](#result).
 - **The signed text is never cut.** If the dialog hides characters, the signature still covers them, so the contract cannot detect that the user did not see them. This is why the display matters.
 - Windows and macOS share this code. Android has its own dialog and is not covered here.
 
-## Payee format (provisional)
+## Payee format
 
 | Payee | `payeeName` | `instrument.displayName` | `instrument.details` |
 |---|---|---|---|
@@ -142,7 +144,7 @@ Read in the desktop source, **not yet observed**. From top to bottom, each row h
 - The two rows cannot be confused, because the instrument name differs. A contact name must still never look like half an address.
 - `payeeOrigin` was rejected for the second half: the browser lowercases it and shows it as a website.
 
-### Messages that pay nothing (provisional)
+### Messages that pay nothing
 
 Changes to the wallet are approved in the same dialog. Their total is always `0.00` in `XXX`, the ISO 4217 code for "no currency". A payment is never zero and no token may use `XXX`, so neither can pass for the other.
 
@@ -152,9 +154,9 @@ Changes to the wallet are approved in the same dialog. Their total is always `0.
 | Remove or cancel a contact | `Remove contact <name>` | Address, characters 1 to 28 | Address, characters 29 to 56 |
 | Cancel a recovery | `Cancel recovery <YYYY-MM-DD>`, the UTC day it is ready | Destination, characters 1 to 28 | Destination, characters 29 to 56 |
 
-How Chrome shows a zero total in `XXX` has only been read in its source. T3b, the [first payment by a person](device-test.md#t3b-a-first-real-payment), opens three of these.
+In Chrome, a person saw the first of these, with [a total of `XXX 0,00`](images/dialog-add-contact.png).
 
-**If half an address is cut.** [`display.rs`](../soroban/wallet/src/display.rs) decides every line, and the contract refuses any other. It writes an address in the same two halves for a payment to an unknown address and for a contact being added.
+**If half an address is cut**, on another device for example. [`display.rs`](../soroban/wallet/src/display.rs) decides every line, and the contract refuses any other. It writes an address in the same two halves for a payment to an unknown address and for a contact being added.
 
 - **Cut for a payment only:** the app can offer payments to contacts only, without a contract change. The contract would still accept a payment to an unknown address, so a hacked page could ask for one.
 - **Cut when a contact is added:** paying contacts only does not solve it, because the address of a new contact cannot be read in full either. That takes a contract change: another layout, new code on testnet and new evidence.
@@ -168,19 +170,22 @@ How Chrome shows a zero total in `XXX` has only been read in its source. T3b, th
 
 ## Result
 
-**Pending.** T1b fills in this table from the exported file, and T3b from its notes.
+Seen by the author on 2026-12-27 on the [public site](testnet.md#by-a-person). The four samples of the test page are in [`contracts/dialog-samples.json`](../contracts/dialog-samples.json), as exported, and the web app's tests check them. Four more signatures are in the transactions.
 
 | Question | Answer |
 |---|---|
-| Browser and system version | Pending |
-| Contact name readable | Pending |
-| 56-character address readable on one line | Pending |
-| Two halves of the test address readable, for a payment, and room left | Pending |
-| Two halves of Karim's address readable, when he is added, from T3b, and room left | Pending |
-| `Add contact Maximilian Weber` readable, from T3b, and room left. Says nothing about other names | Pending |
-| `Remove contact Maximilian Weber` readable, from T3b, and room left. Says nothing about other names | Pending |
-| Signed text matches the layout above | Pending |
-| `browserBoundPublicKey` present | Pending |
-| Extra member seen, out of how many signatures | Pending |
-| Zero total in `XXX`, from T3b: how it is written | Pending |
-| Final payee format | Pending |
+| Browser and system version | Google Chrome 159.0.8154.113, in French, on macOS 27.2.1 |
+| Two halves of an address readable, for a payment, and room left | **Yes, both complete**, for [Karim](images/dialog-payment.png) and for [the stranger](images/dialog-honest.png). The longer line takes about 70 % of the width |
+| Two halves readable, when a contact is added, and room left | **Yes, both complete**, for [the test address](images/dialog-add-contact.png). The longer line takes about 70 % of the width |
+| `Add contact Maximilian Weber` readable, and room left. Says nothing about other names | Yes, in about 53 % of the width |
+| `Remove contact Maximilian Weber` readable | Not opened |
+| Contact name, and 56-character address on one line, readable | Signed, but what was seen was not recorded |
+| Rows, from top to bottom | Payee, instrument with its icon, total, as read in the source |
+| Total | `USD 5,00 $` and `USD 500,00 $`: the browser's language decides the format |
+| Zero total in `XXX` | `XXX 0,00` |
+| Signed text matches the layout above | Yes, in the four samples, byte for byte. The contract accepted three others and refused the lie |
+| `browserBoundPublicKey` present | Yes, in all eight signatures |
+| Extra member seen, out of how many signatures | In 2 of 8 |
+| Final payee format | The two halves, unchanged |
+
+**What this does not prove.** Letters have different widths, so another address, a larger text size or another system could still be cut. Anyone who sees a cut address must cancel.
