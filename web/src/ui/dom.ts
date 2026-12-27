@@ -28,6 +28,14 @@ export function externalLink(href: string, text: string): HTMLAnchorElement {
   return create("a", { href, target: "_blank", rel: "noreferrer" }, text);
 }
 
+/** Hands a text file to the browser's downloads. */
+export function download(name: string, text: string, type: string): void {
+  const href = URL.createObjectURL(new Blob([text], { type }));
+  create("a", { href, download: name }).click();
+  // The browser reads the file after the click.
+  setTimeout(() => URL.revokeObjectURL(href), 60_000);
+}
+
 /** Shows a message, with technical details to copy rather than to read. */
 export function say(
   element: HTMLElement,

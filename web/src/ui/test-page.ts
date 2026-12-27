@@ -39,6 +39,29 @@ export async function failure(kind: Failure) {
 }
 
 /**
+ * Records the files that the page downloads, instead of downloading them. The
+ * caller restores the globals and the mocks.
+ */
+export function recordDownloads() {
+  const blobs: Blob[] = [];
+  const links: { href: string; download: string }[] = [];
+  const revoke = vi.fn();
+  vi.stubGlobal(
+    "URL",
+    Object.assign(class extends URL {}, {
+      createObjectURL: (blob: Blob) => `blob:test/${blobs.push(blob)}`,
+      revokeObjectURL: revoke,
+    }),
+  );
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    links.push({ href: this.href, download: this.download });
+  });
+  return { blobs, links, revoke };
+}
+
+/**
  * What another tab does: remove this wallet, and maybe store another one.
  *
  * @param changes what differs in the other one, besides its key

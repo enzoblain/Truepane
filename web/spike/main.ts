@@ -6,7 +6,8 @@ import {
 } from "../src/spc/browser";
 import { fromBase64Url } from "../src/spc/encoding";
 import { type Check, verifyAssertion } from "../src/spc/verify";
-import { find, say } from "../src/ui/dom";
+import { create, download, find, say } from "../src/ui/dom";
+import { wasCancelled } from "../src/ui/messages";
 import { CASES, type DialogCase, requestFor, TOTAL } from "./cases";
 import {
   exportJson,
@@ -47,8 +48,7 @@ function sayFailure(element: HTMLElement, error: unknown, action: string) {
   const retry = saved.state.credential
     ? "Try again, or register a new passkey if the browser found none."
     : "Try again when ready.";
-  const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError" || name === "AbortError") {
+  if (wasCancelled(error)) {
     say(
       element,
       `${action} was cancelled or timed out, so nothing was recorded. ${retry}`,
@@ -125,17 +125,15 @@ async function withPrompt(
 function showChecks(list: HTMLElement, checks: Check[]) {
   list.replaceChildren(
     ...checks.map((check) => {
-      const item = document.createElement("li");
+      const status = check.ok ? "Passed" : "Failed";
+      const item = create(
+        "li",
+        {},
+        create("span", { className: "status" }, status),
+        create("span", {}, check.label),
+        create("span", { className: "detail hint" }, check.detail),
+      );
       item.toggleAttribute("data-failed", !check.ok);
-      const status = document.createElement("span");
-      status.className = "status";
-      status.textContent = check.ok ? "Passed" : "Failed";
-      const label = document.createElement("span");
-      label.textContent = check.label;
-      const detail = document.createElement("span");
-      detail.className = "detail hint";
-      detail.textContent = check.detail;
-      item.append(status, label, detail);
       return item;
     }),
   );
@@ -208,17 +206,15 @@ function createCase(dialogCase: DialogCase): Element {
   const observation = saved.state.observations[id];
   find("[data-choices]", panel).append(
     ...VISIBILITY.map(({ value, label }) => {
-      const choice = document.createElement("label");
-      choice.className = "choice";
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = `visibility-${id}`;
-      input.checked = observation?.visibility === value;
+      const input = create("input", {
+        type: "radio",
+        name: `visibility-${id}`,
+        checked: observation?.visibility === value,
+      });
       input.addEventListener("change", () =>
         observe(dialogCase, { visibility: value }),
       );
-      choice.append(input, label);
-      return choice;
+      return create("label", { className: "choice" }, input, label);
     }),
   );
   const notes = find<HTMLTextAreaElement>("textarea", panel);
@@ -253,14 +249,7 @@ function exportAll(): Promise<string> {
 }
 
 find("#download").addEventListener("click", async () => {
-  const url = URL.createObjectURL(
-    new Blob([await exportAll()], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "dialog-samples.json";
-  link.click();
-  URL.revokeObjectURL(url);
+  download("dialog-samples.json", await exportAll(), "application/json");
   say(
     exportMessage,
     "Samples sent to your downloads as dialog-samples.json.",

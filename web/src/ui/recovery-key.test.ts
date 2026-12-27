@@ -3,7 +3,7 @@ import { Keypair } from "@stellar/stellar-sdk/base";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { recoveryFile } from "../wallet/recovery-file";
 import { RECOVERY_DELAY } from "../wallet/setup";
-import { $, contract, settled, showPage } from "./test-page";
+import { $, contract, recordDownloads, settled, showPage } from "./test-page";
 import { duration } from "./wallet/time";
 
 const WALLET = contract(1);
@@ -38,25 +38,14 @@ it("tells the real delay everywhere it is written", () => {
 
 it("downloads a file with the key and the address, then goes on", async () => {
   vi.useFakeTimers();
-  const blobs: Blob[] = [];
-  const revoke = vi.fn();
-  vi.stubGlobal(
-    "URL",
-    Object.assign(class extends URL {}, {
-      createObjectURL: (blob: Blob) => `blob:test/${blobs.push(blob)}`,
-      revokeObjectURL: revoke,
-    }),
-  );
-  const links: HTMLAnchorElement[] = [];
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-    this: HTMLAnchorElement,
-  ) {
-    links.push(this);
-  });
+  const { blobs, links, revoke } = recordDownloads();
 
   $("download-key").click();
-  expect(links.map(({ href, download }) => [href, download])).toEqual([
-    ["blob:test/1", `truepane-recovery-${WALLET.slice(0, 6)}.txt`],
+  expect(links).toEqual([
+    {
+      href: "blob:test/1",
+      download: `truepane-recovery-${WALLET.slice(0, 6)}.txt`,
+    },
   ]);
   expect(await blobs[0]?.text()).toBe(file);
   expect($("key-message").textContent).toContain("Recovery file downloaded");

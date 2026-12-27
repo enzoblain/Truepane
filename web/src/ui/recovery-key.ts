@@ -1,7 +1,7 @@
 /** Hands over the recovery key before the wallet that names it is created. */
 import type { Keypair } from "@stellar/stellar-sdk/base";
 import { recoveryFile } from "../wallet/recovery-file";
-import { create, find, say } from "./dom";
+import { download, find, say } from "./dom";
 
 const panel = find("#recovery-key");
 const secret = find("#recovery-secret");
@@ -32,15 +32,11 @@ function show(): void {
 find("#download-key").addEventListener("click", () => {
   if (!current) return;
   const { key, wallet } = current;
-  const url = URL.createObjectURL(
-    new Blob([recoveryFile(wallet, key)], { type: "text/plain" }),
+  download(
+    `truepane-recovery-${wallet.slice(0, 6)}.txt`,
+    recoveryFile(wallet, key),
+    "text/plain",
   );
-  create("a", {
-    href: url,
-    download: `truepane-recovery-${wallet.slice(0, 6)}.txt`,
-  }).click();
-  // The browser reads the file after the click.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
   take();
   say(message, "Recovery file downloaded. Move it to a safe place.", "success");
 });
