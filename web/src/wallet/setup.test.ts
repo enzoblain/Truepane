@@ -261,6 +261,26 @@ it("resumes at the step that failed, with the same address and key", async () =>
   ]);
 });
 
+it("opens Karim's account again when testnet no longer has it", async () => {
+  const { saved } = confirmedWallet();
+  const erased = Keypair.random().publicKey();
+  saved.karim = erased;
+  await run(saved);
+  expect(chain.submitClassic).toHaveBeenCalledTimes(1);
+  expect(saved.karim).not.toBe(erased);
+  expect(accounts).toContain(saved.karim);
+});
+
+it("keeps Karim's account when testnet has it", async () => {
+  const { saved } = confirmedWallet();
+  const karim = Keypair.random().publicKey();
+  saved.karim = karim;
+  accounts.add(karim);
+  await run(saved);
+  expect(chain.submitClassic).not.toHaveBeenCalled();
+  expect(saved.karim).toBe(karim);
+});
+
 it("draws the salt of each wallet at random", () => {
   const random = vi.spyOn(crypto, "getRandomValues");
   const saved = newWallet(CREDENTIAL);

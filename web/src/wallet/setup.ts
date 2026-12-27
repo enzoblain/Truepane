@@ -210,7 +210,8 @@ export async function createWallet(
   if (!(await accountExists(payer.publicKey()))) await fund(payer.publicKey());
 
   onStep("payee");
-  if (!saved.karim) {
+  // Testnet may have been erased since the last attempt.
+  if (!saved.karim || !(await accountExists(saved.karim))) {
     // Without this flag, the issuer could later freeze the wallet's USD. Once
     // set, asking for it again is an error.
     const locked = (await accountFlags(payer.publicKey())) & AuthImmutableFlag;
