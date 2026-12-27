@@ -1,3 +1,9 @@
+//! Every refusal of the wallet.
+//!
+//! "Showed" and "displayed" below mean what the dialog was asked to show: the
+//! contract cannot know what appeared. These comments are part of the compiled
+//! contract, so correcting them would change its published hash.
+
 use soroban_sdk::contracterror;
 
 /// Every refusal of the wallet. The numbers are part of its interface. They

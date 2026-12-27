@@ -88,7 +88,7 @@ export async function checkSupport(): Promise<Support> {
   };
 }
 
-/** Address of the icon the dialog shows, wherever the site is published. */
+/** Address of the icon the dialog is asked to show, wherever the site is published. */
 export function iconUrl(): string {
   return new URL(`${import.meta.env.BASE_URL}instrument.png`, location.origin)
     .href;

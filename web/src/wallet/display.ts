@@ -1,7 +1,6 @@
 /**
- * What the dialog must show for a call: the same decision as `display.rs`, from
- * the same data. The page asks the dialog for these lines, and the contract
- * refuses any others.
+ * What the dialog must be asked to show for a call: the same decision as
+ * `display.rs`, from the same data. The contract refuses any other lines.
  */
 import {
   addressLines,
@@ -25,13 +24,13 @@ export interface Contact {
   activeAt: number;
 }
 
-/** Tells whether a contact is shown by name at a ledger time. */
+/** Tells whether the dialog is asked to show a contact by name at a ledger time. */
 export function isActive(contact: Contact, ledgerTime: number): boolean {
   return contact.activeAt <= ledgerTime;
 }
 
 /**
- * Returns the lines the dialog must show.
+ * Returns the lines the dialog must be asked to show.
  *
  * @param ledgerTime close time of the latest ledger, in seconds. The computer's
  *   clock would be wrong near the moment a contact becomes active.

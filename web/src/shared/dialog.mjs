@@ -1,5 +1,5 @@
 /**
- * What the payment dialog shows for a call, and the exact text that Chrome
+ * What the payment dialog is asked to show for a call, and the text that Chrome
  * signs for it. The contract decides the same in `display.rs` and `dialog.rs`;
  * contracts/dialog-examples.json keeps both sides together.
  */
@@ -135,9 +135,9 @@ export function chromiumJsonString(text) {
 
 /**
  * Rebuilds clientDataJSON up to and including the brace that closes
- * `instrument`. Everything the user saw is before that point. The browser
- * builds the text by string concatenation in a fixed order, so it can be
- * compared byte for byte. See docs/dialog-spike.md for the sources.
+ * `instrument`. Everything the dialog was asked to show is before that point.
+ * The browser builds the text by string concatenation in a fixed order, so it
+ * can be compared byte for byte. See docs/dialog-spike.md for the sources.
  *
  * @param {PaymentFields} fields
  * @param {boolean} [logosMember] whether the empty logo list is written:

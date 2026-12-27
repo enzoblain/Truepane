@@ -39,7 +39,7 @@ The host refuses an authorization used twice. Two authorizations with the same t
 | `site` | `Site { icon, origin, rp_id }`, strings | The only page accepted. Exactly as the browser writes them: no trailing slash on `origin`, normalised URL for `icon`. At most 128 characters each, 256 for `icon` |
 | `tokens` | `Vec<AllowedToken { address, currency }>` | The only tokens that can be paid. `currency` is three uppercase letters, used once, not `XXX`: `USD` for USDC, `XLM` for XLM |
 | `recovery` | `Address` | May move the funds out after `recovery_delay`. Not the wallet itself. It must be able to sign, but it receives nothing |
-| `contact_delay` | `u64` | Seconds before a new contact is shown by name, from 60 to 7,776,000 (90 days) |
+| `contact_delay` | `u64` | Seconds before the dialog is asked to show a new contact by name, from 60 to 7,776,000 (90 days) |
 | `recovery_delay` | `u64` | Seconds during which the owner can cancel a recovery, same range |
 
 None of these can be changed, and the contract cannot be upgraded.
@@ -48,13 +48,13 @@ None of these can be changed, and the contract cannot be upgraded.
 
 | Function | Approved by | Effect |
 |---|---|---|
-| `add_contact(name: String, address: Address, revision: u64)` | Owner, in the dialog | The name replaces the address in the dialog after `contact_delay` |
+| `add_contact(name: String, address: Address, revision: u64)` | Owner, in the dialog | The dialog is asked to show the name instead of the address after `contact_delay` |
 | `remove_contact(address: Address, revision: u64)` | Owner, in the dialog | Removes a contact, or cancels one still waiting. Immediate |
 | `cancel_recovery(to: Address, ready_at: u64)` | Owner, in the dialog | Stops the recovery in progress, which must be exactly this one |
 | `start_recovery(to: Address)` | `recovery` | Announces a move of the funds to `to`. Calling it again replaces it and restarts the delay |
 | `finish_recovery(token: Address)` | `recovery` | After the delay, moves the whole balance of one token to the announced address |
 | `config() -> Config` | Nobody | The settings above. Each token also has its `decimals` |
-| `contacts() -> Vec<Contact { active_at, address, name }>` | Nobody | Every contact. One is shown by name once the ledger time reaches `active_at` |
+| `contacts() -> Vec<Contact { active_at, address, name }>` | Nobody | Every contact. The dialog is asked to show its name once the ledger time reaches `active_at` |
 | `contacts_revision() -> u64` | Nobody | Random number drawn again at each contact change |
 | `recovery() -> Option<Recovery { ready_at, to }>` | Nobody | The recovery in progress |
 
@@ -76,7 +76,7 @@ The `signature` of the authorization entry is a map with these symbol keys, in t
 
 The dialog's `challenge` is the 32-byte hash of the `HashIdPreimage` for the entry (`envelopeTypeSorobanAuthorization`, or `envelopeTypeSorobanAuthorizationWithAddress` for version 2 credentials, which testnet returns by default), so the nonce and the expiration ledger must be set before the dialog opens. **Expiration:** the page should use the latest ledger plus 60, about five minutes.
 
-## What the dialog must show
+## What the dialog must be asked to show
 
 The page must request exactly these values, or the contract refuses. `icon`, `origin` and `rpId` come from `site`.
 
@@ -115,7 +115,7 @@ The page must request exactly these values, or the contract refuses. `icon`, `or
 | 130 | `NotOneCall` | No call, or several |
 | 131 | `CallNotAllowed` | Neither a transfer nor an owner action |
 | 132 | `TokenNotAllowed` | The token is not in the list |
-| 133 | `MuxedPayee` | The destination has a multiplexed id, which would not be shown |
+| 133 | `MuxedPayee` | The destination has a multiplexed id, which is not in the lines to show |
 | 134 | `InvalidAmount` | Zero or negative |
 | 140 | `InvalidAuthenticatorData` | Cut short |
 | 141 | `WrongRelyingParty` | The passkey belongs to another site |
@@ -171,7 +171,7 @@ Constructor: `owner: BytesN<65>`, `origin: String`, `rp_id: String`. The only ot
   - Not feasible for a hacked page or another user: guessing the next revision. An `add_contact` approved before a removal is refused after it, except with a chance of one in 2^64 per try. One try is one draw of the generator, not one transaction: a contract can roll back a draw it does not like and draw again.
   - Not ruled out for validators: the generator's seed comes from the ledger's transactions, which they can predict or influence. One of them would have to work with the hacked page.
   - Until the contacts change, a kept approval still works, and once the new revision is public a page can ask for a new approval, which the user sees.
-- **Kept cancellations.** An approval stops only a recovery with the same destination and the same `ready_at`, to the second. The dialog shows the destination and the day.
+- **Kept cancellations.** An approval stops only a recovery with the same destination and the same `ready_at`, to the second. The dialog is asked to show the destination and the day.
 - **Contact added with a false address.** A hacked page can give the thief's address for a contact. The dialog is asked to show that address, then only the name for later payments. The contract cannot know whose address it is: the person must compare it with one obtained outside the page.
 - `Remove contact <name>` can take 31 characters and may be cut. The limit is a width, not a number of characters, so a shorter line in wide letters may be cut too, and so may half an address. The signed text is always complete.
 - The contract cannot know what the user read. It proves only what the browser was asked to show.

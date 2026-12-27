@@ -65,7 +65,7 @@ Details that matter for a byte comparison:
 
 ### What can follow the instrument
 
-Two optional parts come **after** everything the user saw:
+Two optional parts come **after** everything the dialog was asked to show:
 
 1. `browserBoundPublicKey`, **inside** `payment`: a key Chrome may bind to this browser and device. Chrome's documentation covers macOS, Windows and Android. Expect it to appear on some devices and not on others.
 2. `other_keys_can_be_added_here`, outside `payment`: added at random to 20 % of signatures, to discourage templates. Today it is `"other_keys_can_be_added_here":"do not compare clientDataJSON against a template. See https://goo.gl/yabPex"`; the wording may change and other members may be added.
@@ -85,7 +85,7 @@ Two optional parts come **after** everything the user saw:
 **Why the two parts differ**
 
 - Inside `payment`, everything is meant to be displayed. A later Chrome could show a new field that the page controls, and skipping it would let a hacked page mislead the user with a valid signature. **Cost:** any field Chrome adds there, even a harmless one, blocks payments until the contract is updated. Recovery must therefore not depend on this dialog.
-- After `payment`, nothing is displayed. WebAuthn's [limited verification algorithm](https://www.w3.org/TR/webauthn-3/#clientdatajson-verification) tolerates later members there and Chromium adds one on purpose, so requiring its exact text would block honest payments the day it changes. Names already compared are refused, so that no second value can compete with the first.
+- After `payment`, nothing comes from what the page asked to show. WebAuthn's [limited verification algorithm](https://www.w3.org/TR/webauthn-3/#clientdatajson-verification) tolerates later members there and Chromium adds one on purpose, so requiring its exact text would block honest payments the day it changes. Names already compared are refused, so that no second value can compete with the first.
 
 The scan needs one pass, a depth counter and no JSON parser. It does not prove that a skipped value is valid JSON, and does not need to: the browser wrote it, the signature covers it, and no decision depends on it.
 

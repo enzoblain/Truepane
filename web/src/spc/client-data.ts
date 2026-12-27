@@ -82,9 +82,9 @@ function readExtraMembers(text: string): string[] | null {
 /**
  * Compares signed text with the text rebuilt from what was requested.
  *
- * Everything displayed is inside `payment`, so an unknown member there is
- * refused. Members added after it are accepted, as WebAuthn asks: Chromium adds
- * one to about one signature in five.
+ * Everything the dialog may show is inside `payment`, so an unknown member
+ * there is refused. Members added after it are accepted, as WebAuthn asks:
+ * Chromium adds one to about one signature in five.
  */
 export function matchLayout(text: string, fields: PaymentFields): LayoutMatch {
   const withoutLogos = expectedPrefix(fields, false);

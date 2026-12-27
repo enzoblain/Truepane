@@ -42,7 +42,7 @@ impl Name {
         Ok(Self(text))
     }
 
-    /// Returns the name as it is displayed.
+    /// Returns the name as the dialog is asked to show it.
     pub fn as_slice(&self) -> &[u8] {
         self.0.as_slice()
     }
@@ -77,7 +77,7 @@ pub fn find(contacts: &Vec<Contact>, address: &Address) -> Option<(u32, Contact)
     (0..).zip(contacts).find(|(_, c)| c.address == *address)
 }
 
-/// Returns the name shown instead of `address`, once its delay has passed.
+/// Returns the name to show instead of `address`, once its delay has passed.
 pub fn active_name(env: &Env, address: &Address) -> Result<Option<Name>, Error> {
     match find(&storage::contacts(env), address) {
         Some((_, contact)) if contact.active_at <= env.ledger().timestamp() => {

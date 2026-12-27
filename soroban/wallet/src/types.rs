@@ -1,4 +1,7 @@
 //! Values stored by the wallet or exchanged with it.
+//!
+//! "Shown" below means what the dialog is asked to show. These comments are
+//! part of the compiled contract, so correcting them would change its hash.
 
 use soroban_sdk::{contracttype, Address, Bytes, BytesN, String, Vec};
 

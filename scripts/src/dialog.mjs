@@ -1,6 +1,6 @@
 /**
  * The texts that a browser signs, and a GENERATED signature over them. What the
- * dialog shows is shared with the web app.
+ * dialog is asked to show is shared with the web app.
  */
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { expectedPrefix, paymentFields } from "../../web/src/shared/dialog.mjs";

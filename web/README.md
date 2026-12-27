@@ -48,7 +48,7 @@ If a step fails, or the page is reloaded, the creation resumes where it stopped.
 | Step                                                          | Module                                                                                                             |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Build the contract call                                       | [`calls.ts`](src/wallet/calls.ts)                                                                                  |
-| Decide the lines the dialog must show, as the contract does   | [`display.ts`](src/wallet/display.ts)                                                                              |
+| Decide the lines to ask the dialog for, as the contract does  | [`display.ts`](src/wallet/display.ts)                                                                              |
 | Simulate, set a five-minute expiration, compute the challenge | `prepareCall` in [`authorization.ts`](src/wallet/authorization.ts)                                                 |
 | Show those lines, then open the browser's dialog              | [`review.ts`](src/ui/review.ts), [`browser.ts`](src/spc/browser.ts)                                                |
 | Attach the signature, simulate again and send                 | `submitCall` in [`authorization.ts`](src/wallet/authorization.ts), [`transactions.ts`](src/wallet/transactions.ts) |

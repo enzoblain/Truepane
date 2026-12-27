@@ -5,7 +5,7 @@ import { address, i128, text, u64 } from "./values";
 /** A token the wallet may pay with. */
 export interface Token {
   address: string;
-  /** Three letters, as the dialog shows them. */
+  /** Three letters, as the dialog is asked to show them. */
   currency: string;
   decimals: number;
 }
