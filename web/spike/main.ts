@@ -10,9 +10,8 @@ import { find, say } from "../src/ui/dom";
 import { CASES, type DialogCase, requestFor, TOTAL } from "./cases";
 import {
   exportJson,
-  loadState,
   type Observation,
-  saveState,
+  SavedState,
   toSample,
   type Visibility,
 } from "./samples";
@@ -23,7 +22,7 @@ const VISIBILITY: readonly { value: Visibility; label: string }[] = [
   { value: "none", label: "None of it" },
 ];
 
-const state = loadState();
+const saved = new SavedState();
 let supported = false;
 let busy = false;
 
@@ -31,9 +30,9 @@ const registerButton = find<HTMLButtonElement>("#register");
 const registerMessage = find("#register-message");
 const exportMessage = find("#export-message");
 
-/** Saves the page state and reports a refusal next to the export buttons. */
-function save() {
-  if (!saveState(state)) {
+/** Reports next to the export buttons that something was not saved. */
+function checkSaved(done: boolean) {
+  if (!done) {
     say(
       exportMessage,
       "The browser refused to save the samples. Download them before closing this page.",
@@ -45,7 +44,7 @@ function save() {
 /** Says what an interrupted prompt means and what to do next. */
 function sayFailure(element: HTMLElement, error: unknown, action: string) {
   // The browser reports a cancelled dialog and a missing passkey the same way.
-  const retry = state.credential
+  const retry = saved.state.credential
     ? "Try again, or register a new passkey if the browser found none."
     : "Try again when ready.";
   const name = error instanceof DOMException ? error.name : "";
@@ -69,7 +68,7 @@ function sayFailure(element: HTMLElement, error: unknown, action: string) {
 
 /** Updates every control that depends on support, registration or samples. */
 function render() {
-  const { credential, samples } = state;
+  const { credential, samples, observations } = saved.state;
   registerButton.disabled = !supported || busy;
   registerButton.textContent = credential
     ? "Register a new passkey"
@@ -87,7 +86,7 @@ function render() {
     button.disabled = !supported || !credential || busy;
   }
 
-  const hasNotes = Object.keys(state.observations).length > 0;
+  const hasNotes = Object.keys(observations).length > 0;
   const count = samples.length === 1 ? "1 sample" : `${samples.length} samples`;
   const summary =
     samples.length > 0
@@ -143,12 +142,7 @@ function showChecks(list: HTMLElement, checks: Check[]) {
 }
 
 function observe(dialogCase: DialogCase, change: Partial<Observation>) {
-  const current = state.observations[dialogCase.id] ?? {
-    visibility: null,
-    notes: "",
-  };
-  state.observations[dialogCase.id] = { ...current, ...change };
-  save();
+  checkSaved(saved.observe(dialogCase.id, change));
   render();
 }
 
@@ -172,7 +166,9 @@ function createCase(dialogCase: DialogCase): Element {
   button.textContent = dialogCase.action;
 
   const showLatest = () => {
-    const sample = state.samples.findLast((candidate) => candidate.case === id);
+    const sample = saved.state.samples.findLast(
+      (candidate) => candidate.case === id,
+    );
     find("[data-result]", panel).hidden = !sample;
     if (!sample) return;
     showChecks(find(".checks", panel), sample.checks);
@@ -192,7 +188,7 @@ function createCase(dialogCase: DialogCase): Element {
 
   button.addEventListener("click", () =>
     withPrompt(message, "The payment dialog", async () => {
-      const { credential } = state;
+      const { credential } = saved.state;
       if (!credential) return;
       const confirmation = await openDialog(
         requestFor(dialogCase),
@@ -203,13 +199,13 @@ function createCase(dialogCase: DialogCase): Element {
         fromBase64Url(credential.publicKeySpki),
         confirmation.requested,
       );
-      state.samples.push(toSample(id, credential, confirmation, checks));
-      save();
+      const sample = toSample(id, credential, confirmation, checks);
+      checkSaved(saved.addSample(sample));
       showLatest();
     }),
   );
 
-  const observation = state.observations[id];
+  const observation = saved.state.observations[id];
   find("[data-choices]", panel).append(
     ...VISIBILITY.map(({ value, label }) => {
       const choice = document.createElement("label");
@@ -240,8 +236,7 @@ function createCase(dialogCase: DialogCase): Element {
 
 registerButton.addEventListener("click", () =>
   withPrompt(registerMessage, "Registration", async () => {
-    state.credential = await registerCredential("Dialog test");
-    save();
+    checkSaved(saved.register(await registerCredential("Dialog test")));
     say(
       registerMessage,
       "Passkey registered. Open the dialog for each payee below.",
@@ -250,9 +245,16 @@ registerButton.addEventListener("click", () =>
   }),
 );
 
+/** The file, with what other tabs saved. */
+function exportAll(): Promise<string> {
+  saved.sync();
+  render();
+  return exportJson(saved.state);
+}
+
 find("#download").addEventListener("click", async () => {
   const url = URL.createObjectURL(
-    new Blob([await exportJson(state)], { type: "application/json" }),
+    new Blob([await exportAll()], { type: "application/json" }),
   );
   const link = document.createElement("a");
   link.href = url;
@@ -268,7 +270,7 @@ find("#download").addEventListener("click", async () => {
 
 find("#copy").addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(await exportJson(state));
+    await navigator.clipboard.writeText(await exportAll());
     say(exportMessage, "Samples copied as JSON.", "success");
   } catch {
     say(
@@ -280,8 +282,9 @@ find("#copy").addEventListener("click", async () => {
 });
 
 find("#cases").append(...CASES.map(createCase));
-if (state.credential) {
-  const date = new Date(state.credential.registeredAt).toLocaleString();
+const { credential } = saved.state;
+if (credential) {
+  const date = new Date(credential.registeredAt).toLocaleString();
   say(registerMessage, `Passkey registered ${date}.`, "success");
 }
 render();

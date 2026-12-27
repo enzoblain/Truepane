@@ -9,6 +9,7 @@ import {
   sampleRequest,
 } from "../src/spc/test-assertion";
 import { $, showPage } from "../src/ui/test-page";
+import type { State } from "./samples";
 
 /** The real page; only the browser's prompts are fake. */
 const spc = vi.hoisted(() => ({
@@ -189,5 +190,110 @@ it("exports the samples with what the person could read", async () => {
     format: "truepane-dialog-samples/1",
     observations: { contact: { visibility: "all", notes: "All of it" } },
     samples: [{ case: "contact", credentialId: "AQID" }],
+  });
+});
+
+const STORED = "truepane.dialog-test.v1";
+const stored = (): State =>
+  JSON.parse(localStorage.getItem(STORED) ?? "null") ?? {
+    credential: null,
+    samples: [],
+    observations: {},
+  };
+
+/** Another tab of this page saves something. */
+function otherTab(change: (state: State) => void): void {
+  const state = stored();
+  change(state);
+  localStorage.setItem(STORED, JSON.stringify(state));
+}
+
+function type(index: number, text: string): void {
+  const notes = panel(index).get<HTMLTextAreaElement>("textarea");
+  notes.value = text;
+  notes.dispatchEvent(new Event("input"));
+}
+
+/** What the file would hold now. */
+async function exported() {
+  const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  $("copy").click();
+  await vi.waitFor(() => expect(copy).toHaveBeenCalled());
+  return JSON.parse(copy.mock.calls[0]?.[0] ?? "");
+}
+
+it("keeps the samples and notes that another tab saved", async () => {
+  await open();
+  await register();
+  await contact().openDialog();
+  const [mine] = stored().samples;
+  if (!mine) throw new Error("No sample");
+  const theirs = {
+    ...mine,
+    capturedAt: "2026-12-26T00:00:00.000Z",
+    signatureDer: "theirs",
+  };
+  otherTab(({ samples, observations }) => {
+    samples.push(theirs);
+    observations["full-address"] = { visibility: "part", notes: "Theirs" };
+  });
+
+  type(0, "Mine");
+  expect(stored()).toMatchObject({
+    credential: { id: "AQID" },
+    samples: [theirs, mine],
+    observations: {
+      contact: { visibility: null, notes: "Mine" },
+      "full-address": { visibility: "part", notes: "Theirs" },
+    },
+  });
+  await panel(1).openDialog();
+  expect(stored().samples).toHaveLength(3);
+  expect($("export-summary").textContent).toContain("3 samples");
+});
+
+it("keeps what another tab answered for the same payee", async () => {
+  await open();
+  otherTab(({ observations }) => {
+    observations.contact = { visibility: "all", notes: "" };
+  });
+  type(0, "Mine");
+  expect(stored().observations.contact).toEqual({
+    visibility: "all",
+    notes: "Mine",
+  });
+});
+
+it("exports what another tab saved since this one was opened", async () => {
+  await open();
+  type(0, "Mine");
+  otherTab(({ observations }) => {
+    observations["split-address"] = { visibility: "none", notes: "Theirs" };
+  });
+  expect((await exported()).observations).toEqual({
+    contact: { visibility: null, notes: "Mine" },
+    "split-address": { visibility: "none", notes: "Theirs" },
+  });
+});
+
+it("still exports what the browser refused to save", async () => {
+  await open();
+  await register();
+  type(0, "Before");
+  const refusal = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+    throw new DOMException("Full", "QuotaExceededError");
+  });
+  await contact().openDialog();
+  type(0, "After");
+  expect($("export-message").textContent).toContain("refused to save");
+  expect(await exported()).toMatchObject({
+    observations: { contact: { notes: "After" } },
+    samples: [{ case: "contact" }],
+  });
+  refusal.mockRestore();
+  type(1, "Later");
+  expect(stored()).toMatchObject({
+    observations: { contact: { notes: "After" } },
+    samples: [{ case: "contact" }],
   });
 });

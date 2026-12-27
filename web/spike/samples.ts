@@ -44,7 +44,7 @@ export interface State {
 }
 
 /** Reads the saved state, or an empty one if nothing usable is saved. */
-export function loadState(): State {
+function loadState(): State {
   const empty: State = { credential: null, samples: [], observations: {} };
   try {
     return {
@@ -56,13 +56,69 @@ export function loadState(): State {
   }
 }
 
-/** Saves the state. Returns false when the browser refuses to store it. */
-export function saveState(state: State): boolean {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+/** Keeps every sample of both, oldest first. */
+function mergeSamples(stored: Sample[], known: Sample[]): Sample[] {
+  const key = (sample: Sample) => `${sample.capturedAt} ${sample.signatureDer}`;
+  const seen = new Set(stored.map(key));
+  return [...stored, ...known.filter((sample) => !seen.has(key(sample)))].sort(
+    (a, b) => a.capturedAt.localeCompare(b.capturedAt),
+  );
+}
+
+/** The state of the page, which other tabs of this browser also write. */
+export class SavedState {
+  #state = loadState();
+  /** Answers that the browser refused to store, to store with the next one. */
+  #unsaved: ((state: State) => void)[] = [];
+
+  /** The state as this tab last read it. */
+  get state(): Readonly<State> {
+    return this.#state;
+  }
+
+  /** Takes in what other tabs saved. What this tab could not save stays. */
+  sync(): void {
+    const stored = loadState();
+    this.#state = {
+      credential: stored.credential ?? this.#state.credential,
+      samples: mergeSamples(stored.samples, this.#state.samples),
+      observations: { ...this.#state.observations, ...stored.observations },
+    };
+    for (const change of this.#unsaved) change(this.#state);
+  }
+
+  /** Saves a new passkey. Returns false when the browser refuses. */
+  register(credential: StoredCredential): boolean {
+    return this.#save((state) => {
+      state.credential = credential;
+    });
+  }
+
+  /** Saves a new sample. Returns false when the browser refuses. */
+  addSample(sample: Sample): boolean {
+    return this.#save((state) => {
+      state.samples = mergeSamples(state.samples, [sample]);
+    });
+  }
+
+  /** Saves an answer about one case. Returns false when the browser refuses. */
+  observe(id: CaseId, change: Partial<Observation>): boolean {
+    return this.#save(({ observations }) => {
+      const current = observations[id] ?? { visibility: null, notes: "" };
+      observations[id] = { ...current, ...change };
+    });
+  }
+
+  #save(change: (state: State) => void): boolean {
+    this.#unsaved.push(change);
+    this.sync();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#state));
+    } catch {
+      return false;
+    }
+    this.#unsaved = [];
     return true;
-  } catch {
-    return false;
   }
 }
 
@@ -106,7 +162,7 @@ interface UserAgentData {
 }
 
 /** Serialises samples and notes, with the exact browser version. */
-export async function exportJson(state: State): Promise<string> {
+export async function exportJson(state: Readonly<State>): Promise<string> {
   const { userAgentData } = navigator as Navigator & {
     userAgentData?: UserAgentData;
   };
