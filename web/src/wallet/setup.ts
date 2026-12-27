@@ -257,13 +257,18 @@ export async function createWallet(
     balance(usdContract, wallet),
     balance(XLM.address, wallet),
   ]);
-  await Promise.all([
+  const sent = await Promise.allSettled([
     usdBalance > 0n ||
       mint(payer, usdContract, wallet, STARTING_USD).then((hash) =>
         record("Send 1,000 test USD to the wallet", hash),
       ),
     xlmBalance > 0n || fund(wallet),
   ]);
+  // Only once both ended: resuming while the USD is in flight would issue it
+  // twice.
+  for (const result of sent) {
+    if (result.status === "rejected") throw result.reason;
+  }
   saved.wallet = wallet;
   save();
 }
