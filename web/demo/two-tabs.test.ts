@@ -5,7 +5,7 @@ import { paymentKey } from "../src/wallet/sent";
 import { type Activity, loadWallet, saveWallet } from "../src/wallet/store";
 import { installLocks } from "../src/wallet/test-locks";
 import type { Account } from "./session";
-import { loadDemo, saveDemo } from "./store";
+import { type Demo, loadDemo, saveDemo } from "./store";
 import {
   authorization,
   chain,
@@ -17,6 +17,7 @@ import {
   own,
   PLAIN,
   plain,
+  STRANGER,
   spc,
   startAgain,
   WALLET,
@@ -301,5 +302,36 @@ it.each(accounts)(
     await click(`${account}-pay`);
     expect(during).toBe(1);
     expect(held.size).toBe(0);
+  },
+);
+
+it.each([
+  ["the stranger's account", "truepane-pay", "openStranger"],
+  ["the ordinary account", "create-plain", "setUp"],
+] as const)(
+  "keeps what another tab sent while %s was opened here",
+  async (_, button, step) => {
+    localStorage.removeItem("truepane.demo.v1");
+    await open();
+    await choose("lying-dialog");
+    plain[step].mockImplementation(async (...args: unknown[]) => {
+      const demo = args[1] as Demo;
+      otherDemoSends("truepane", {
+        label: "From another tab",
+        hash: OTHER_HASH,
+        at: "",
+        result: "unknown",
+      });
+      demo.stranger = STRANGER;
+      (args.at(-1) as () => void)();
+    });
+    // What comes after would read the list again.
+    chain.readWallet.mockRejectedValue(new Error("Stop here"));
+    await click(button);
+    expect(plain[step]).toHaveBeenCalledTimes(1);
+    expect(loadDemo(WALLET)).toMatchObject({
+      stranger: STRANGER,
+      results: [{ hash: OTHER_HASH }],
+    });
   },
 );

@@ -199,7 +199,9 @@ export function createPayments(session: DemoSession): Payments {
       await settleResults(session);
       if (!session.demo.stranger && session.mode !== "healthy") {
         say(message, "First attack: opening the stranger's test account…");
-        await openStranger(session.own, session.demo, () => session.save());
+        await openStranger(session.own, session.demo, () =>
+          session.saveAccount(),
+        );
         renderAccounts(session);
         renderMode(session);
       }
